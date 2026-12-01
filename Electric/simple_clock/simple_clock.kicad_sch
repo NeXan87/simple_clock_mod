@@ -5897,6 +5897,12 @@
 		(uuid "46f3f828-ca27-4691-8dcd-c347329d9058")
 	)
 	(junction
+		(at 152.4 128.27)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "477e9447-576d-493b-b70a-f8b2667de8ec")
+	)
+	(junction
 		(at 184.15 27.94)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -6095,6 +6101,12 @@
 		(uuid "a85d5590-4e8f-4225-85a7-9a7960613af3")
 	)
 	(junction
+		(at 152.4 147.32)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a9118d29-c557-4cb8-8d12-11db54935fc5")
+	)
+	(junction
 		(at 198.12 158.75)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -6233,12 +6245,12 @@
 		(uuid "14b78f43-54af-46b4-a9e7-860e8eff06e5")
 	)
 	(no_connect
-		(at 121.92 85.09)
-		(uuid "23e254ad-e37f-411a-959b-6d12bae7d97b")
+		(at 156.21 95.25)
+		(uuid "160daf91-c612-4cad-bf45-7863dea4feb5")
 	)
 	(no_connect
-		(at 156.21 85.09)
-		(uuid "2830bcc6-1aab-45e4-9c09-a372ae141d23")
+		(at 121.92 85.09)
+		(uuid "23e254ad-e37f-411a-959b-6d12bae7d97b")
 	)
 	(no_connect
 		(at 156.21 80.01)
@@ -7186,6 +7198,16 @@
 	)
 	(wire
 		(pts
+			(xy 147.32 138.43) (xy 147.32 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0b35105e-45db-40ed-845a-4ad3be977968")
+	)
+	(wire
+		(pts
 			(xy 267.97 21.59) (xy 270.51 21.59)
 		)
 		(stroke
@@ -7486,6 +7508,16 @@
 	)
 	(wire
 		(pts
+			(xy 157.48 138.43) (xy 157.48 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1de14bc9-1408-456c-8c6d-b551ed27d44f")
+	)
+	(wire
+		(pts
 			(xy 118.11 148.59) (xy 124.46 148.59)
 		)
 		(stroke
@@ -7503,6 +7535,16 @@
 			(type solid)
 		)
 		(uuid "1ec744a7-b90b-4c61-88bc-2c9aac322afd")
+	)
+	(wire
+		(pts
+			(xy 147.32 147.32) (xy 152.4 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "20545c43-78ea-42e6-9949-c2dbb02b16f3")
 	)
 	(wire
 		(pts
@@ -7976,6 +8018,16 @@
 	)
 	(wire
 		(pts
+			(xy 152.4 147.32) (xy 152.4 148.59)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "40b61946-539a-4295-8acf-283d517d5b11")
+	)
+	(wire
+		(pts
 			(xy 134.62 173.99) (xy 139.7 173.99)
 		)
 		(stroke
@@ -8083,16 +8135,6 @@
 			(type default)
 		)
 		(uuid "47d44986-52ca-4a72-b242-af057e752668")
-	)
-	(wire
-		(pts
-			(xy 193.04 63.5) (xy 194.31 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "494c7991-38ea-44d4-a239-5e5dbcf272e2")
 	)
 	(wire
 		(pts
@@ -8236,6 +8278,16 @@
 	)
 	(wire
 		(pts
+			(xy 152.4 128.27) (xy 157.48 128.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5631fa6a-83cc-45de-bed1-1a5a7bb10d2f")
+	)
+	(wire
+		(pts
 			(xy 201.93 135.89) (xy 208.28 135.89)
 		)
 		(stroke
@@ -8346,6 +8398,16 @@
 	)
 	(wire
 		(pts
+			(xy 157.48 146.05) (xy 157.48 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5d27ed68-9ce3-4a98-9e38-1c1a7039c48e")
+	)
+	(wire
+		(pts
 			(xy 135.89 181.61) (xy 135.89 187.96)
 		)
 		(stroke
@@ -8453,6 +8515,16 @@
 			(type default)
 		)
 		(uuid "69f1175c-279a-47c1-aa4d-ca3ab7162014")
+	)
+	(wire
+		(pts
+			(xy 147.32 128.27) (xy 152.4 128.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6a36e348-fe72-4894-9bd8-1601610eb66f")
 	)
 	(wire
 		(pts
@@ -9074,6 +9146,16 @@
 		)
 		(uuid "a15d73e3-c101-4530-98e6-366a90e4c045")
 	)
+	(wire
+		(pts
+			(xy 152.4 147.32) (xy 157.48 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a29e5d7b-5eb0-43d3-98e7-3288e1eb8ab8")
+	)
 	(bus
 		(pts
 			(xy 198.12 158.75) (xy 231.14 158.75)
@@ -9123,6 +9205,16 @@
 			(type default)
 		)
 		(uuid "a4da3b8e-e37d-432e-9c54-ee3dd6bd4cd6")
+	)
+	(wire
+		(pts
+			(xy 147.32 146.05) (xy 147.32 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a5320974-5d2e-4a81-9589-2a135344aaef")
 	)
 	(wire
 		(pts
@@ -9454,6 +9546,16 @@
 		)
 		(uuid "b8463fc0-b996-4c22-b3d5-ee0e89a81c35")
 	)
+	(wire
+		(pts
+			(xy 157.48 128.27) (xy 157.48 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b864fc67-d86f-4057-8c39-aa204bee0366")
+	)
 	(bus
 		(pts
 			(xy 63.5 158.75) (xy 114.3 158.75)
@@ -9533,6 +9635,16 @@
 			(type default)
 		)
 		(uuid "bcdfbbdd-1f84-4e19-a6ea-41bc3c8e20c5")
+	)
+	(wire
+		(pts
+			(xy 147.32 129.54) (xy 147.32 128.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bdef0bc7-4420-4edb-86aa-5bd4260842a8")
 	)
 	(wire
 		(pts
@@ -9796,7 +9908,7 @@
 	)
 	(wire
 		(pts
-			(xy 156.21 124.46) (xy 156.21 127)
+			(xy 152.4 125.73) (xy 152.4 128.27)
 		)
 		(stroke
 			(width 0)
@@ -9886,7 +9998,7 @@
 	)
 	(wire
 		(pts
-			(xy 181.61 63.5) (xy 185.42 63.5)
+			(xy 187.96 63.5) (xy 194.31 63.5)
 		)
 		(stroke
 			(width 0)
@@ -10471,7 +10583,7 @@
 		(uuid "05f6774b-037b-41d0-9d3a-ddb5017dd2d3")
 	)
 	(label "D3"
-		(at 156.21 124.46 270)
+		(at 152.4 125.73 270)
 		(effects
 			(font
 				(size 1 1)
@@ -10526,7 +10638,7 @@
 			)
 		)
 	)
-	(label "D4"
+	(label "D2"
 		(at 245.11 114.3 0)
 		(effects
 			(font
@@ -10876,7 +10988,7 @@
 		)
 	)
 	(label "*D9"
-		(at 181.61 63.5 0)
+		(at 187.96 63.5 0)
 		(effects
 			(font
 				(size 1 1)
@@ -12037,7 +12149,7 @@
 			)
 		)
 	)
-	(label "*D6"
+	(label "D4"
 		(at 245.11 154.94 0)
 		(effects
 			(font
@@ -12673,7 +12785,7 @@
 		)
 		(uuid "f974f73f-e708-451e-8cc0-6823550807c0")
 	)
-	(label "*D5"
+	(label "*D3"
 		(at 245.11 134.62 0)
 		(effects
 			(font
@@ -13017,85 +13129,6 @@
 			(project "simple_clock"
 				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
 					(reference "#PWR03")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 189.23 63.5 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "0a70bbee-c269-43d2-9cc4-4bc6c06415f4")
-		(property "Reference" "R5"
-			(at 189.23 65.786 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "130"
-			(at 189.23 61.214 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal"
-			(at 189.23 65.278 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 189.23 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 189.23 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b985acad-daed-45ff-904a-438167a79b87")
-		)
-		(pin "2"
-			(uuid "8cbc3655-79b4-4c3a-9aa1-bb5502ffbf9d")
-		)
-		(instances
-			(project "simple_clock"
-				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
-					(reference "R5")
 					(unit 1)
 				)
 			)
@@ -14940,7 +14973,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 156.21 130.81 0)
+		(at 157.48 133.35 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14950,7 +14983,7 @@
 		(dnp no)
 		(uuid "6f9ba2f0-b72c-48dc-8d63-43655f6d2ac2")
 		(property "Reference" "R12"
-			(at 153.924 130.81 90)
+			(at 155.194 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14960,7 +14993,7 @@
 			)
 		)
 		(property "Value" "130"
-			(at 158.496 130.81 90)
+			(at 159.766 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14970,7 +15003,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal"
-			(at 154.432 130.81 90)
+			(at 155.702 133.35 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14981,7 +15014,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 156.21 130.81 0)
+			(at 157.48 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14992,7 +15025,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 156.21 130.81 0)
+			(at 157.48 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15708,6 +15741,96 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:LED")
+		(at 157.48 142.24 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8284b817-0aea-4811-a54f-abb475ade79c")
+		(property "Reference" "D2"
+			(at 160.782 142.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "RED"
+			(at 153.924 142.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "LED_THT:LED_D3.0mm"
+			(at 157.48 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 157.48 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Light emitting diode"
+			(at 157.48 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Sim.Pins" "1=K 2=A"
+			(at 157.48 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ee29e967-8d0f-4c7d-b017-8998e02e1465")
+		)
+		(pin "2"
+			(uuid "808349a2-9393-400d-bfd8-fff19c8da6cb")
+		)
+		(instances
+			(project "simple_clock"
+				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
+					(reference "D2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 129.54 39.37 0)
 		(unit 1)
@@ -15974,7 +16097,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 156.21 149.86 0)
+		(at 152.4 148.59 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -15984,7 +16107,7 @@
 		(dnp no)
 		(uuid "89cc348e-1021-437c-902c-f2c3861fdb99")
 		(property "Reference" "#PWR011"
-			(at 156.21 156.21 0)
+			(at 152.4 154.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15995,7 +16118,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 156.21 153.416 0)
+			(at 152.4 152.146 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -16006,7 +16129,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 156.21 149.86 0)
+			(at 152.4 148.59 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16017,7 +16140,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 156.21 149.86 0)
+			(at 152.4 148.59 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16028,7 +16151,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 156.21 149.86 0)
+			(at 152.4 148.59 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17306,96 +17429,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 156.21 138.43 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b237032f-ddcd-44d2-a2e4-940fbf0aadb3")
-		(property "Reference" "D1"
-			(at 159.512 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "RED"
-			(at 152.654 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D3.0mm"
-			(at 156.21 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 156.21 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 156.21 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 156.21 138.43 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "1a36008c-b856-4977-81dc-6ae92c1a34d9")
-		)
-		(pin "2"
-			(uuid "a41172c0-76d8-4835-9b5a-55201280d0a6")
-		)
-		(instances
-			(project "simple_clock"
-				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
-					(reference "D1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C")
 		(at 114.3 67.31 0)
 		(unit 1)
@@ -17478,6 +17511,85 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 147.32 133.35 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b83b3230-577a-4875-8f7d-f0f5bd30e146")
+		(property "Reference" "R5"
+			(at 145.034 133.35 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "130"
+			(at 149.606 133.35 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P12.70mm_Horizontal"
+			(at 145.542 133.35 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 147.32 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 147.32 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "65b881c0-436f-4b1a-862d-733f56688bb1")
+		)
+		(pin "2"
+			(uuid "1c0a881c-98ed-4108-a8a8-5773218cbf66")
+		)
+		(instances
+			(project "simple_clock"
+				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
+					(reference "R5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:C_Polarized")
 		(at 41.91 27.94 0)
 		(mirror y)
@@ -17554,6 +17666,96 @@
 			(project "simple_clock"
 				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
 					(reference "C8")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:LED")
+		(at 147.32 142.24 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "baa95146-f4b9-4532-a817-14a34428b6b2")
+		(property "Reference" "D1"
+			(at 150.622 142.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "RED"
+			(at 143.764 142.24 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "LED_THT:LED_D3.0mm"
+			(at 147.32 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 147.32 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Light emitting diode"
+			(at 147.32 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Sim.Pins" "1=K 2=A"
+			(at 147.32 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ef131e3c-d8ef-4f24-98db-fb28b709d8ad")
+		)
+		(pin "2"
+			(uuid "f355de6a-5f71-4e3d-b5de-38fd8cf5ee26")
+		)
+		(instances
+			(project "simple_clock"
+				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
+					(reference "D1")
 					(unit 1)
 				)
 			)
@@ -17804,96 +18006,6 @@
 			(project "simple_clock"
 				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
 					(reference "Q1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 156.21 146.05 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ccaf45b6-cc72-4fea-91f6-49fb19a7f053")
-		(property "Reference" "D2"
-			(at 159.512 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "RED"
-			(at 152.654 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D3.0mm"
-			(at 156.21 146.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 156.21 146.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 156.21 146.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 156.21 146.05 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "28a9d3c6-a6f3-4be8-9b73-415c7c4d21e1")
-		)
-		(pin "2"
-			(uuid "01c353d3-95e7-4d0c-af1b-655fdc4785b1")
-		)
-		(instances
-			(project "simple_clock"
-				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
-					(reference "D2")
 					(unit 1)
 				)
 			)
