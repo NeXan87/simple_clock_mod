@@ -1,0 +1,194 @@
+[
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\CDC.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\CDC.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\CDC.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\CDC.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial0.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial0.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial0.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial0.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial1.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial1.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial1.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial1.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial2.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial2.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial2.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial2.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial3.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial3.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\HardwareSerial3.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\HardwareSerial3.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\IPAddress.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\IPAddress.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\IPAddress.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\IPAddress.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\PluggableUSB.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\PluggableUSB.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\PluggableUSB.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\PluggableUSB.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\Print.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\Print.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\Print.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\Print.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\Stream.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\Stream.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\Stream.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\Stream.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\Tone.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\Tone.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\Tone.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\Tone.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\USBCore.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\USBCore.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\USBCore.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\USBCore.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\WInterrupts.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\WInterrupts.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\WInterrupts.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\WInterrupts.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\WMath.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\WMath.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\WMath.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\WMath.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\WString.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\WString.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\WString.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\WString.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\abi.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\abi.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\abi.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\abi.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\hooks.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\hooks.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\hooks.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\hooks.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\main.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\main.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\main.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\main.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\new.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\new.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\new.cpp",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\new.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\wiring.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\wiring.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_analog.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_analog.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_analog.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_analog.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_digital.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_digital.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_digital.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_digital.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -mmcu=atmega168 -x assembler-with-cpp -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs -c -o .pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_pulse.S.o C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_pulse.S",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_pulse.S",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_pulse.S.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_pulse.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_pulse.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_pulse.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_pulse.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-gcc.exe -o .pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_shift.c.o -c -std=gnu11 -fno-fat-lto-objects -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_shift.c",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino\\wiring_shift.c",
+        "output": ".pio\\build\\nanoatmega168\\FrameworkArduino\\wiring_shift.c.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\lib941\\SPI\\SPI.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src\\SPI.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "C:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src\\SPI.cpp",
+        "output": ".pio\\build\\nanoatmega168\\lib941\\SPI\\SPI.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\libee6\\GyverIO\\shift\\shift.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs lib\\GyverIO\\src\\shift\\shift.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "lib\\GyverIO\\src\\shift\\shift.cpp",
+        "output": ".pio\\build\\nanoatmega168\\libee6\\GyverIO\\shift\\shift.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\libe76\\EncButton\\core\\io.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs lib\\EncButton\\src\\core\\io.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "lib\\EncButton\\src\\core\\io.cpp",
+        "output": ".pio\\build\\nanoatmega168\\libe76\\EncButton\\core\\io.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\libe76\\EncButton\\core\\self.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs lib\\EncButton\\src\\core\\self.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "lib\\EncButton\\src\\core\\self.cpp",
+        "output": ".pio\\build\\nanoatmega168\\libe76\\EncButton\\core\\self.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\src\\drivers\\buttons\\buttons.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\drivers\\buttons\\buttons.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\drivers\\buttons\\buttons.cpp",
+        "output": ".pio\\build\\nanoatmega168\\src\\drivers\\buttons\\buttons.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\src\\main.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\main.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\main.cpp",
+        "output": ".pio\\build\\nanoatmega168\\src\\main.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\src\\utils\\debug\\debug.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\debug\\debug.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\utils\\debug\\debug.cpp",
+        "output": ".pio\\build\\nanoatmega168\\src\\utils\\debug\\debug.cpp.o"
+    }
+]

@@ -1,0 +1,61 @@
+---
+# Правила анализа кода. Проверяются clangd на лету (жёлтые волнистые подчёркивания).
+# Отключение проверки: добавить её имя в список со знаком минус.
+
+Checks: >
+    -*,
+    bugprone-*,
+    performance-*,
+    portability-*,
+    modernize-*,
+    readability-*,
+    cppcoreguidelines-*,
+    -modernize-use-trailing-return-type,
+    -readability-identifier-length,
+    -readability-magic-numbers,
+    -readability-function-cognitive-complexity,
+    -cppcoreguidelines-pro-type-reinterpret-cast,
+    -cppcoreguidelines-pro-type-union-access,
+    -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+    -cppcoreguidelines-special-member-functions,
+    -cppcoreguidelines-avoid-non-const-global-variables
+
+# Глобальные переменные и reinterpret_cast нужны в embedded (регистры, ISR),
+# поэтому перечисленные выше правила отключены намеренно.
+
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*'
+
+CheckOptions:
+    - key: readability-identifier-naming.FunctionCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.ClassCase
+      value: CamelCase
+    - key: readability-identifier-naming.StructCase
+      value: CamelCase
+    - key: readability-identifier-naming.EnumCase
+      value: CamelCase
+    - key: readability-identifier-naming.EnumConstantCase
+      value: UPPER_CASE
+    - key: readability-identifier-naming.EnumeratorCase
+      value: UPPER_CASE
+    - key: readability-identifier-naming.VariableCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.LocalVariableCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.ParameterCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.ConstantCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.ConstexprVariableCase
+      value: UPPER_CASE
+    - key: readability-identifier-naming.NamespaceCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.MacroDefinitionCase
+      value: UPPER_CASE
+    - key: readability-identifier-naming.TypeAliasCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.MemberCase
+      value: lower_snake_case
+    - key: readability-identifier-naming.MemberPrefix
+      value: ""
