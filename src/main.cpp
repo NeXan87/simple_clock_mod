@@ -4,6 +4,7 @@
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/light_sensor/light_sensor.h"
+#include "drivers/second_dots/second_dots.h"
 #include "utils/debug/debug.h"
 
 // период отладочного вывода light_sensor
@@ -14,6 +15,7 @@ static uint32_t s_lastLightDebugMs = 0;
 void setup() {
   initDebug();
   initDs3231();
+  initSecondDots();
   initButtons();
   initLightSensor();
   initBuzzer();
@@ -21,6 +23,7 @@ void setup() {
 
 void loop() {
   updateDs3231();
+  updateSecondDots();
   updateButtons();
   updateLightSensor();
   updateBuzzer();

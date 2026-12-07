@@ -125,3 +125,16 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define DS3231_MIN_MONTH 1
 #define DS3231_MAX_MONTH 12
 #define DS3231_MIN_DAY 1
+
+// ================= SECOND DOTS =================
+// (секундные точки часов: мигание по секунде RTC, ШИМ-плавность)
+
+#define SECOND_DOTS_PIN 5           // пин точек (аноды LED, ШИМ Timer0)
+#define SECOND_DOTS_FADE_IN_MS 200  // фаза нарастания, мс
+#define SECOND_DOTS_HOLD_MS 150     // фаза плато полной яркости, мс
+#define SECOND_DOTS_FADE_OUT_MS 200 // фаза затухания, мс
+#define SECOND_DOTS_DARK_MS 450     // фаза темноты, мс (сумма фаз == 1000)
+#define SECOND_DOTS_BLINK_LEVEL 255 // пиковая яркость мигания (0..255)
+#define SECOND_DOTS_FORCE_LEVEL 255 // яркость принудительного включения
+#define SECOND_DOTS_NIGHT_LEVEL 40  // множитель ночного приглушения (0..255)
+#define SECOND_DOTS_PWM_RES 8       // разрядность ШИМ analogWrite, бит

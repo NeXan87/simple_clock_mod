@@ -1,4 +1,4 @@
-#include "drivers/ds3231/ds3231.h"
+#include "./ds3231.h"
 
 #include <Arduino.h>
 #include <GyverDS3231.h> // тянет Stamp (Datime, StampUtils)
