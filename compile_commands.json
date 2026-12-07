@@ -180,6 +180,18 @@
         "output": ".pio\\build\\nanoatmega168\\src\\drivers\\buttons\\buttons.cpp.o"
     },
     {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\src\\drivers\\buzzer\\buzzer.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\drivers\\buzzer\\buzzer.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\drivers\\buzzer\\buzzer.cpp",
+        "output": ".pio\\build\\nanoatmega168\\src\\drivers\\buzzer\\buzzer.cpp.o"
+    },
+    {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\src\\drivers\\light_sensor\\light_sensor.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\drivers\\light_sensor\\light_sensor.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\drivers\\light_sensor\\light_sensor.cpp",
+        "output": ".pio\\build\\nanoatmega168\\src\\drivers\\light_sensor\\light_sensor.cpp.o"
+    },
+    {
         "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega168\\src\\main.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega168 -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\main.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\main.cpp",

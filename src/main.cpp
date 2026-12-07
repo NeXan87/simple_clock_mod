@@ -22,17 +22,51 @@ void loop() {
   updateLightSensor();
   updateBuzzer();
 
+#if DEBUG_MODE
+  // Дебаг буззера: клик SELECT — следующая мелодия по кругу (клик во время
+  // звучания игнорируется), удержание UP — будильник вкл, удержание DOWN —
+  // будильник выкл. «buzzer idle» печатается в момент окончания звука.
+  static uint8_t s_debugMelodyId = 0;        // индекс следующей мелодии для SELECT
+  static bool s_debugBuzzerWasBusy = false;  // прошлое состояние isBuzzerBusy()
+
   if (buttonClicked(ButtonId::SELECT)) {
-    debugPrintlnF("SELECT clicked");
+    if (isBuzzerBusy()) {
+      debugPrintlnF("buzzer busy, notify ignored");
+    } else {
+      NotificationId melody = static_cast<NotificationId>(s_debugMelodyId);
+      switch (melody) {
+      case NotificationId::SHIFT_START:
+        debugPrintlnF("melody: shift start");
+        break;
+      case NotificationId::LUNCH_START:
+        debugPrintlnF("melody: lunch start");
+        break;
+      case NotificationId::LUNCH_END:
+        debugPrintlnF("melody: lunch end");
+        break;
+      case NotificationId::SHIFT_END:
+        debugPrintlnF("melody: shift end");
+        break;
+      }
+      buzzerNotify(melody);
+      s_debugMelodyId = (s_debugMelodyId + 1) % BUZZER_NOTIFICATION_COUNT;
+    }
   }
   if (buttonHeld(ButtonId::UP)) {
-    debugPrintlnF("UP held");
+    debugPrintlnF("alarm on");
+    buzzerAlarmOn();
   }
-  if (buttonStep(ButtonId::DOWN)) {
-    debugPrintlnF("DOWN step");
+  if (buttonHeld(ButtonId::DOWN)) {
+    debugPrintlnF("alarm off");
+    buzzerAlarmOff();
   }
+  bool buzzerBusy = isBuzzerBusy();
+  if (s_debugBuzzerWasBusy && !buzzerBusy) {
+    debugPrintlnF("buzzer idle");
+  }
+  s_debugBuzzerWasBusy = buzzerBusy;
 
-#if DEBUG_MODE
+  // отладочный вывод light_sensor
   if (millis() - s_lastLightDebugMs >= LIGHT_DEBUG_PERIOD_MS) {
     s_lastLightDebugMs = millis();
     debugPrint(F("light="));
