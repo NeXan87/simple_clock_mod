@@ -2,6 +2,7 @@
 
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/ds3231/ds3231.h"
 #include "drivers/light_sensor/light_sensor.h"
 #include "utils/debug/debug.h"
 
@@ -12,12 +13,14 @@ static uint32_t s_lastLightDebugMs = 0;
 
 void setup() {
   initDebug();
+  initDs3231();
   initButtons();
   initLightSensor();
   initBuzzer();
 }
 
 void loop() {
+  updateDs3231();
   updateButtons();
   updateLightSensor();
   updateBuzzer();
@@ -26,8 +29,8 @@ void loop() {
   // Дебаг буззера: клик SELECT — следующая мелодия по кругу (клик во время
   // звучания игнорируется), удержание UP — будильник вкл, удержание DOWN —
   // будильник выкл. «buzzer idle» печатается в момент окончания звука.
-  static uint8_t s_debugMelodyId = 0;        // индекс следующей мелодии для SELECT
-  static bool s_debugBuzzerWasBusy = false;  // прошлое состояние isBuzzerBusy()
+  static uint8_t s_debugMelodyId = 0; // индекс следующей мелодии для SELECT
+  static bool s_debugBuzzerWasBusy = false; // прошлое состояние isBuzzerBusy()
 
   if (buttonClicked(ButtonId::SELECT)) {
     if (isBuzzerBusy()) {
@@ -75,6 +78,14 @@ void loop() {
     debugPrint(getLightSensorBrightness());
     debugPrint(F(" dark="));
     debugPrintln(isLightSensorDark());
+
+    char timeBuf[DS3231_TIME_STR_LEN];
+    ds3231GetTimeString(timeBuf, sizeof(timeBuf));
+    debugPrint(timeBuf);
+    debugPrint(F(" ok="));
+    debugPrint(isDs3231Ok());
+    debugPrint(F(" reset="));
+    debugPrintln(ds3231WasReset());
   }
 #endif
 }
