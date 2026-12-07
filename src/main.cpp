@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "drivers/buttons/buttons.h"
+#include "drivers/buzzer/buzzer.h"
 #include "drivers/light_sensor/light_sensor.h"
 #include "utils/debug/debug.h"
 
@@ -13,11 +14,13 @@ void setup() {
   initDebug();
   initButtons();
   initLightSensor();
+  initBuzzer();
 }
 
 void loop() {
   updateButtons();
   updateLightSensor();
+  updateBuzzer();
 
   if (buttonClicked(ButtonId::SELECT)) {
     debugPrintlnF("SELECT clicked");

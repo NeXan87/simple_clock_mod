@@ -1,3 +1,7 @@
+#pragma once
+
+#include <stdint.h> // uint8_t/uint16_t нужны таблицам мелодий BUZZER
+
 // ================= ОТЛАДКА =================
 // Общий выключатель отладочного вывода
 
@@ -33,3 +37,69 @@
 #define LIGHT_SENSOR_ADC_DARK 900   // верхняя граница ADC (полная темнота)
 #define LIGHT_SENSOR_HYST_LEVEL                                                \
   100 // гистерезис выхода из состояния «полная темнота»
+
+// ================= BUZZER =================
+// Пассивный буззер BZ1: плюс на D9, минус на GND. Прерывистый сигнал будильника
+// и мелодии-уведомления через встроенные tone()/noTone().
+// Внимание: tone() на ATmega168 занимает Timer2, поэтому ШИМ на D3 и D11
+// недоступен (analogWrite в проекте не используется, некритично).
+
+#define BUZZER_PIN 9               // D9, BZ1: плюс буззера, минус на GND
+#define BUZZER_ALARM_FREQ_HZ 1000  // частота прерывистого сигнала будильника, Гц
+#define BUZZER_ALARM_ON_MS 200     // фаза «звук» будильника, мс
+#define BUZZER_ALARM_OFF_MS 200    // фаза «тишина» будильника, мс
+
+#define BUZZER_MELODY_MAX_MS 2000    // максимально допустимая длительность мелодии, мс
+#define BUZZER_NOTIFICATION_COUNT 4  // количество мелодий-уведомлений (== значения NotificationId)
+
+/// Нота мелодии буззера.
+struct BuzzerNote {
+  uint16_t freqHz;     ///< частота, Гц; 0 = пауза
+  uint16_t durationMs; ///< длительность ноты или паузы, мс
+};
+
+/// Мелодия-уведомление: последовательность нот.
+struct BuzzerMelody {
+  const BuzzerNote *notes; ///< ноты мелодии
+  uint8_t count;           ///< количество нот
+};
+
+// Таблицы нот мелодий: {частота Гц, длительность мс}; частота 0 = пауза.
+
+// Начало смены — восходящий «бодрый старт» (суммарно 350 мс)
+constexpr BuzzerNote BUZZER_MELODY_SHIFT_START[] = {
+    {523, 100},
+    {659, 100},
+    {784, 150},
+};
+
+// Начало обеда — нисходящий «на обед» (суммарно 360 мс)
+constexpr BuzzerNote BUZZER_MELODY_LUNCH_START[] = {
+    {784, 150},
+    {0, 60},
+    {659, 150},
+};
+
+// Конец обеда — восходящий «обед кончился» (суммарно 360 мс)
+constexpr BuzzerNote BUZZER_MELODY_LUNCH_END[] = {
+    {659, 150},
+    {0, 60},
+    {784, 150},
+};
+
+// Окончание смены — нисходящий «домой» (суммарно 640 мс)
+constexpr BuzzerNote BUZZER_MELODY_SHIFT_END[] = {
+    {523, 120},
+    {392, 120},
+    {330, 150},
+    {262, 250},
+};
+
+// Таблица мелодий-уведомлений: индекс == NotificationId (buzzer.h);
+// размер и длительности проверяются static_assert в buzzer.cpp
+constexpr BuzzerMelody BUZZER_MELODIES[] = {
+    {BUZZER_MELODY_SHIFT_START, sizeof(BUZZER_MELODY_SHIFT_START) / sizeof(BUZZER_MELODY_SHIFT_START[0])},
+    {BUZZER_MELODY_LUNCH_START, sizeof(BUZZER_MELODY_LUNCH_START) / sizeof(BUZZER_MELODY_LUNCH_START[0])},
+    {BUZZER_MELODY_LUNCH_END, sizeof(BUZZER_MELODY_LUNCH_END) / sizeof(BUZZER_MELODY_LUNCH_END[0])},
+    {BUZZER_MELODY_SHIFT_END, sizeof(BUZZER_MELODY_SHIFT_END) / sizeof(BUZZER_MELODY_SHIFT_END[0])},
+};
