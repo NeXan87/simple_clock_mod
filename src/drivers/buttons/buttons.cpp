@@ -1,4 +1,4 @@
-#include "drivers/buttons/buttons.h"
+#include "./buttons.h"
 
 #include <EncButton.h>
 

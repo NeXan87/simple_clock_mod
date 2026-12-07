@@ -28,12 +28,16 @@ temp/
 # Специфичные для KiCad временные файлы и папки
 *.kicad_pcb-lock
 *.kicad_pro.lck
-*.sch-lock
+*.kicad_sch.lck
 /build/
 /output/
 
 # Системные файлы ОС (на всякий случай)
 .DS_Store
 Thumbs.db
-
 .pio
+*.elf
+*.bin
+*.hex
+*.eep
+*.a
