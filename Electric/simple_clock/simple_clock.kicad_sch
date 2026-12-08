@@ -10582,7 +10582,7 @@
 		)
 		(uuid "05f6774b-037b-41d0-9d3a-ddb5017dd2d3")
 	)
-	(label "D3"
+	(label "D5"
 		(at 152.4 125.73 270)
 		(effects
 			(font
@@ -15074,7 +15074,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "330"
 			(at 159.766 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17613,7 +17613,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "330"
 			(at 149.606 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
