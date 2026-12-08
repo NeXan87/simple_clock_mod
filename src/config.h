@@ -138,3 +138,30 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define SECOND_DOTS_FORCE_LEVEL 255 // яркость принудительного включения
 #define SECOND_DOTS_NIGHT_LEVEL 40  // множитель ночного приглушения (0..255)
 #define SECOND_DOTS_PWM_RES 8       // разрядность ШИМ analogWrite, бит
+
+// ================= DISPLAY =================
+// (8-разрядное табло на MAX7219/7221: ЧЧ:ММ + доп. 8888)
+
+#define DISPLAY_LOAD_PIN 10      // LOAD/CS драйвера
+#define DISPLAY_SPI_HZ 1000000UL // скорость SPI (лимит чипа 10 МГц)
+#define DISPLAY_TEST_MS 2000     // тест индикаторов при старте, мс
+#define DISPLAY_UPDATE_MS 100    // период пересчёта буфера, мс
+#define DISPLAY_ROTATE_MS 3000   // ротация TEMP/HUMID/PRESSURE, мс
+#define DISPLAY_BLINK_ON_MS 500  // мигание: свечение, мс
+#define DISPLAY_BLINK_OFF_MS 500 // мигание: гашение, мс
+#define DISPLAY_FADE_MS 2000     // плавный переход яркости, мс
+#define DISPLAY_BRIGHT_DAY 15    // дневная яркость (шкала чипа 0..15)
+#define DISPLAY_BRIGHT_NIGHT 4   // ночная яркость (0 — не полный отказ)
+#define DISPLAY_TEMP_DECIMALS 0  // знаков после точки: 0 = целое, 1 = X.Y
+#define DISPLAY_HUMID_DECIMALS 0
+#define DISPLAY_PRESSURE_DECIMALS 0
+#define DISPLAY_PARAM_DECIMALS 0
+// маппинг ролей на физические разряды DIG0..DIG7
+#define DISPLAY_DIGIT_H1 0 // часы, старший
+#define DISPLAY_DIGIT_H2 1
+#define DISPLAY_DIGIT_M1 2
+#define DISPLAY_DIGIT_M2 3
+#define DISPLAY_DIGIT_S1 4 // доп. блок, левый
+#define DISPLAY_DIGIT_S2 5
+#define DISPLAY_DIGIT_S3 6
+#define DISPLAY_DIGIT_S4 7

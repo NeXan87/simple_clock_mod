@@ -4,6 +4,7 @@
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/light_sensor/light_sensor.h"
+#include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "utils/debug/debug.h"
 
@@ -18,6 +19,7 @@ void setup() {
   initSecondDots();
   initButtons();
   initLightSensor();
+  initDisplay();
   initBuzzer();
 }
 
@@ -26,6 +28,7 @@ void loop() {
   updateSecondDots();
   updateButtons();
   updateLightSensor();
+  updateDisplay();
   updateBuzzer();
 
 #if DEBUG_MODE
