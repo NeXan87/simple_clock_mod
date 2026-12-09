@@ -13746,7 +13746,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "180"
 			(at 73.914 139.7 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14069,7 +14069,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "39"
 			(at 143.51 186.944 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14545,7 +14545,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "39"
 			(at 143.51 164.084 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15074,7 +15074,7 @@
 				)
 			)
 		)
-		(property "Value" "330"
+		(property "Value" "320"
 			(at 159.766 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15154,7 +15154,7 @@
 				)
 			)
 		)
-		(property "Value" "2.1x5.5"
+		(property "Value" "2.5x5.5"
 			(at 21.59 19.05 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16965,7 +16965,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "39"
 			(at 143.51 179.324 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17613,7 +17613,7 @@
 				)
 			)
 		)
-		(property "Value" "330"
+		(property "Value" "320"
 			(at 149.606 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19193,7 +19193,7 @@
 				)
 			)
 		)
-		(property "Value" "130"
+		(property "Value" "39"
 			(at 143.51 171.704 90)
 			(show_name no)
 			(do_not_autoplace no)
