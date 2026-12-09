@@ -20,6 +20,7 @@ void setup() {
   initButtons();
   initLightSensor();
   initDisplay();
+  displaySetSecondaryActive(SecondaryId::DATE);
   initBuzzer();
 }
 

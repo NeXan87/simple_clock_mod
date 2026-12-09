@@ -71,11 +71,11 @@ static uint8_t digitGlyph(uint8_t d) {
   return FONT[d].mask; // цифры 0..9 — первые элементы таблицы
 }
 
-// спецсимволы-пары на двух разрядах (задание п. 9)
+// спецсимволы — в аппаратном порядке битов MAX7219 (бит7=DP, бит6=A ... бит0=G)
 static constexpr uint8_t GLYPH_DEG = 0x63;       // A,B,F,G — градусовое кольцо
 static constexpr uint8_t GLYPH_PERCENT_1 = 0x63; // A,B,F,G
-static constexpr uint8_t GLYPH_PERCENT_2 = 0x5C; // G,C,D,E
-static constexpr uint8_t GLYPH_MINUS = 0x40;
+static constexpr uint8_t GLYPH_PERCENT_2 = 0x1D; // G,C,D,E — нижнее кольцо
+static constexpr uint8_t GLYPH_MINUS = 0x01;     // G — средний сегмент (дефис)
 
 // ---------- состояние ----------
 static bool s_testActive = false;
@@ -113,12 +113,19 @@ static void setDashes(uint8_t masks[4]) {
 }
 
 // Число в n разрядов с гашением ведущих нулей и знаком перед старшей цифрой.
+// Возвращает false, если число со знаком не влезает в n разрядов.
 static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
-  bool neg = value < 0;
-  uint32_t uv = neg ? (uint32_t)(-value) : (uint32_t)value;
+  if (n == 0) {
+    return true;
+  }
+  bool neg = (value < 0);
+  // модуль считаем беззнаково: -(INT32_MIN) переполнил бы int32
+  uint32_t uv = neg ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+
+  // определяем число значащих цифр и вес старшей из них
   uint32_t p10 = 1;
   uint8_t digits = 1;
-  while (digits < n && uv >= (uint32_t)(p10 * 10)) {
+  while (digits < n && uv >= p10 * 10) {
     p10 *= 10;
     digits++;
   }
@@ -128,28 +135,23 @@ static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
   if (neg && digits == n) {
     return false; // некуда ставить знак
   }
+
+  // раскладываем разряды: p10 уже стоит на весе старшей значащей цифры,
+  // всё левее — ведущие позиции, гасим их
+  uint8_t first = (uint8_t)(n - digits);
   for (uint8_t i = 0; i < n; i++) {
-    out[i] = digitGlyph((uint8_t)(uv / p10) % 10);
-    // двигаем разряд
-    // (uv/p10)%10 даёт цифру разряда i слева)
-    p10 /= 10;
-  }
-  // гасим ведущие нули, кроме последнего разряда
-  for (uint8_t i = 0; i < n - 1; i++) {
-    if (out[i] == FONT[0].mask) {
-      out[i] = 0x00;
+    if (i < first) {
+      out[i] = 0x00; // ведущий разряд погашен
     } else {
-      break;
+      // приведение к uint8_t — строго ПОСЛЕ % 10:
+      // иначе байт переполняется и последняя цифра искажается
+      out[i] = digitGlyph((uint8_t)((uv / p10) % 10));
+      p10 /= 10;
     }
   }
   if (neg) {
-    // знак — в разряд перед старшей значащей цифрой
-    for (uint8_t i = 0; i < n; i++) {
-      if (out[i] != 0x00) {
-        out[i - 1] = GLYPH_MINUS;
-        break;
-      }
-    }
+    // знак — в разряд перед старшей значащей цифрой (guaranteed: first >= 1)
+    out[first - 1] = GLYPH_MINUS;
   }
   return true;
 }
@@ -295,17 +297,19 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     break;
   }
   case SecondaryId::DATE: {
-    int16_t v = s_secValue[(uint8_t)SecondaryId::DATE];
-    uint8_t day = (uint8_t)(v / 100);
-    uint8_t mon = (uint8_t)(v % 100);
-    if (!s_secValid[(uint8_t)SecondaryId::DATE] || day < 1 || day > 31 ||
-        mon < 1 || mon > 12) {
+    if (!isDs3231Ok()) {
       setDashes(m);
     } else {
-      m[0] = digitGlyph(day / 10); // ведущий ноль для даты — норма
-      m[1] = digitGlyph(day % 10);
-      m[2] = digitGlyph(mon / 10);
-      m[3] = digitGlyph(mon % 10);
+      uint8_t day = ds3231GetDay();
+      uint8_t mon = ds3231GetMonth();
+      if (day < 1 || day > 31 || mon < 1 || mon > 12) {
+        setDashes(m);
+      } else {
+        m[0] = digitGlyph(day / 10); // ведущий ноль для даты — норма
+        m[1] = digitGlyph(day % 10);
+        m[2] = digitGlyph(mon / 10);
+        m[3] = digitGlyph(mon % 10);
+      }
     }
     for (uint8_t i = 0; i < 4; i++) {
       masks[DISPLAY_DIGIT_S1 + i] = m[i];
