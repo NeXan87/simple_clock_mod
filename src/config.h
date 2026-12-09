@@ -137,9 +137,9 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define SECOND_DOTS_HOLD_MS 150     // фаза плато полной яркости, мс
 #define SECOND_DOTS_FADE_OUT_MS 200 // фаза затухания, мс
 #define SECOND_DOTS_DARK_MS 450     // фаза темноты, мс (сумма фаз == 1000)
-#define SECOND_DOTS_BLINK_LEVEL 255 // пиковая яркость мигания (0..255)
-#define SECOND_DOTS_FORCE_LEVEL 255 // яркость принудительного включения
-#define SECOND_DOTS_NIGHT_LEVEL 40  // множитель ночного приглушения (0..255)
+#define SECOND_DOTS_BLINK_LEVEL 20  // пиковая яркость мигания (0..255)
+#define SECOND_DOTS_FORCE_LEVEL 20  // яркость принудительного включения
+#define SECOND_DOTS_NIGHT_LEVEL 5   // множитель ночного приглушения (0..255)
 #define SECOND_DOTS_PWM_RES 8       // разрядность ШИМ analogWrite, бит
 
 // ================= DISPLAY =================
