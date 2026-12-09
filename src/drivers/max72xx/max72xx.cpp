@@ -52,11 +52,11 @@ struct Glyph {
 static constexpr Glyph FONT[] = {
     {'0', 0x7E}, {'1', 0x30}, {'2', 0x6D}, {'3', 0x79}, {'4', 0x33},
     {'5', 0x5B}, {'6', 0x5F}, {'7', 0x70}, {'8', 0x7F}, {'9', 0x7B},
-    {'A', 0x77}, {'B', 0x7C}, {'C', 0x39}, {'D', 0x5E}, {'E', 0x79},
+    {'A', 0x77}, {'B', 0x7C}, {'C', 0x4E}, {'D', 0x5E}, {'E', 0x4F},
     {'F', 0x71}, {'G', 0x3F}, {'H', 0x76}, {'I', 0x30}, {'J', 0x1E},
     {'L', 0x38}, {'N', 0x54}, {'O', 0x3F}, {'P', 0x73}, {'S', 0x6D},
     {'T', 0x78}, {'U', 0x3E}, {'Y', 0x6E}, {'-', 0x40}, {' ', 0x00},
-};
+    {'r', 0x05}};
 
 static uint8_t glyphForChar(char ch) {
   for (const Glyph &g : FONT) {
@@ -84,6 +84,7 @@ static uint32_t s_testStartMs = 0;
 static bool s_secEnabled = true;
 static constexpr uint8_t SEC_ID_COUNT = (uint8_t)SecondaryId::COUNT;
 static bool s_secValid[SEC_ID_COUNT] = {};
+static bool s_secError[SEC_ID_COUNT] = {};
 static int16_t s_secValue[SEC_ID_COUNT] = {};
 static SecondaryId s_secActive = SecondaryId::TEMP;
 static bool s_secRotate = true;
@@ -246,40 +247,56 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   SecondaryId shown = s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
   switch (shown) {
   case SecondaryId::TEMP: {
-    bool ok = s_secValid[(uint8_t)SecondaryId::TEMP] &&
-              twoDigitValue(SecondaryId::TEMP, m, dot);
-    if (ok) {
-      masks[DISPLAY_DIGIT_S1] = m[0];
-      masks[DISPLAY_DIGIT_S2] = m[1];
+    if (s_secError[(uint8_t)SecondaryId::TEMP]) {
+      masks[DISPLAY_DIGIT_S1] = glyphForChar('E');
+      masks[DISPLAY_DIGIT_S2] = glyphForChar('r');
       masks[DISPLAY_DIGIT_S3] = GLYPH_DEG;
       masks[DISPLAY_DIGIT_S4] = glyphForChar('C');
-      dots[DISPLAY_DIGIT_S1] = dot;
+      dots[DISPLAY_DIGIT_S1] = false;
     } else {
-      setDashes(m);
-      masks[DISPLAY_DIGIT_S1] = m[0];
-      masks[DISPLAY_DIGIT_S2] = m[1];
-      masks[DISPLAY_DIGIT_S3] = m[2];
-      masks[DISPLAY_DIGIT_S4] = m[3];
+      bool ok = s_secValid[(uint8_t)SecondaryId::TEMP] &&
+                twoDigitValue(SecondaryId::TEMP, m, dot);
+      if (ok) {
+        masks[DISPLAY_DIGIT_S1] = m[0];
+        masks[DISPLAY_DIGIT_S2] = m[1];
+        masks[DISPLAY_DIGIT_S3] = GLYPH_DEG;
+        masks[DISPLAY_DIGIT_S4] = glyphForChar('C');
+        dots[DISPLAY_DIGIT_S1] = dot;
+      } else {
+        setDashes(m);
+        masks[DISPLAY_DIGIT_S1] = m[0];
+        masks[DISPLAY_DIGIT_S2] = m[1];
+        masks[DISPLAY_DIGIT_S3] = m[2];
+        masks[DISPLAY_DIGIT_S4] = m[3];
+      }
     }
     break;
   }
   case SecondaryId::HUMID: {
-    bool ok = s_secValid[(uint8_t)SecondaryId::HUMID] &&
-              twoDigitValue(SecondaryId::HUMID, m, dot);
-    if (ok) {
-      masks[DISPLAY_DIGIT_S1] = m[0];
-      masks[DISPLAY_DIGIT_S2] = m[1];
+    if (s_secError[(uint8_t)SecondaryId::HUMID]) {
+      masks[DISPLAY_DIGIT_S1] = glyphForChar('E');
+      masks[DISPLAY_DIGIT_S2] = glyphForChar('r');
       masks[DISPLAY_DIGIT_S3] = GLYPH_PERCENT_1;
       masks[DISPLAY_DIGIT_S4] = GLYPH_PERCENT_2;
-      dots[DISPLAY_DIGIT_S1] = dot;
+      dots[DISPLAY_DIGIT_S1] = false;
     } else {
-      setDashes(m);
-      masks[DISPLAY_DIGIT_S1] = m[0];
-      masks[DISPLAY_DIGIT_S2] = m[1];
-      masks[DISPLAY_DIGIT_S3] = m[2];
-      masks[DISPLAY_DIGIT_S4] = m[3];
+      bool ok = s_secValid[(uint8_t)SecondaryId::HUMID] &&
+                twoDigitValue(SecondaryId::HUMID, m, dot);
+      if (ok) {
+        masks[DISPLAY_DIGIT_S1] = m[0];
+        masks[DISPLAY_DIGIT_S2] = m[1];
+        masks[DISPLAY_DIGIT_S3] = GLYPH_PERCENT_1;
+        masks[DISPLAY_DIGIT_S4] = GLYPH_PERCENT_2;
+        dots[DISPLAY_DIGIT_S1] = dot;
+      } else {
+        setDashes(m);
+        masks[DISPLAY_DIGIT_S1] = m[0];
+        masks[DISPLAY_DIGIT_S2] = m[1];
+        masks[DISPLAY_DIGIT_S3] = m[2];
+        masks[DISPLAY_DIGIT_S4] = m[3];
+      }
+      break;
     }
-    break;
   }
   case SecondaryId::PRESSURE: {
     bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] &&
@@ -437,6 +454,13 @@ void updateDisplay() {
     halSetDigit(d, masks[d], dots[d]);
   }
   halFlush();
+}
+
+void displaySetSecondaryError(SecondaryId id, bool on) {
+  if (id == SecondaryId::COUNT) {
+    return;
+  }
+  s_secError[(uint8_t)id] = on;
 }
 
 void displaySetSecondary(SecondaryId id, int16_t value) {

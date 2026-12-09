@@ -2,6 +2,7 @@
 
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/dht22/dht22.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
@@ -20,7 +21,8 @@ void setup() {
   initButtons();
   initLightSensor();
   initDisplay();
-  displaySetSecondaryActive(SecondaryId::DATE);
+  initDht22();
+  // displaySetSecondaryActive(SecondaryId::DATE);
   initBuzzer();
 }
 
@@ -30,6 +32,7 @@ void loop() {
   updateButtons();
   updateLightSensor();
   updateDisplay();
+  updateDht22();
   updateBuzzer();
 
 #if DEBUG_MODE
@@ -85,6 +88,15 @@ void loop() {
     debugPrint(getLightSensorBrightness());
     debugPrint(F(" dark="));
     debugPrintln(isLightSensorDark());
+
+    debugPrint(F("t="));
+    debugPrint(dht22GetTemp(), 1);
+    debugPrint(F(" h="));
+    debugPrint(dht22GetHum(), 1);
+    debugPrint(F(" tOk="));
+    debugPrint(isDht22TempValid() ? 1 : 0);
+    debugPrint(F(" hOk="));
+    debugPrintln(isDht22HumValid() ? 1 : 0);
   }
 #endif
 }

@@ -168,3 +168,12 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define DISPLAY_DIGIT_S2 5
 #define DISPLAY_DIGIT_S3 6
 #define DISPLAY_DIGIT_S4 7
+
+// ================= DHT22 =================
+// (датчик температуры и влажности DHT22, однопроводной протокол)
+
+#define DHT22_PIN 8             // DATA датчика на D8
+#define DHT22_UPDATE_MS 10000   // период опроса, мс (физминимум DHT22 — 2000)
+#define DHT22_WARMUP_MS 2500    // задержка первого опроса после подачи питания
+#define DHT22_TEMP_MIN (-40.0f) // рабочий диапазон DHT22, °C
+#define DHT22_TEMP_MAX (80.0f)
