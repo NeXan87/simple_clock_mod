@@ -24,13 +24,20 @@ void initDs3231() {
   setStampZone(DS3231_TIMEZONE_H);
 
   Wire.begin();
-  s_ready = rtc.begin(&Wire, DS3231_I2C_ADDR);
+  bool ok = rtc.begin(&Wire, DS3231_I2C_ADDR);
 
-  // сброс питания RTC: время в чипе невалидно — ставим время компиляции
-  if (s_ready && rtc.isReset()) {
+  // сброс питания RTC: время в чипе невалидно — ставим время компиляции.
+  // Проверяем независимо от begin(): begin() возвращает false и после
+  // сброса питания, а не только при ошибке шины
+#if DS3231_SET_BUILD_TIME
+  if (rtc.isReset()) {
     rtc.setBuildTime();
     s_resetFlag = true;
+    ok = true; // после установки время валидно — драйвер считаем готовым
   }
+#endif
+
+  s_ready = ok;
 }
 
 void updateDs3231() { rtc.tick(); }

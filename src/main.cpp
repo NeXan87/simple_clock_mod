@@ -92,6 +92,14 @@ void loop() {
     debugPrint(isDs3231Ok());
     debugPrint(F(" reset="));
     debugPrintln(ds3231WasReset());
+    debugPrint(F(" date="));
+    debugPrint(ds3231GetDay());
+    debugPrint(F("."));
+    debugPrint(ds3231GetMonth());
+    debugPrint(F("."));
+    debugPrint(ds3231GetYear());
+    debugPrint(F(" wd="));
+    debugPrint(ds3231GetWeekDay());
   }
 #endif
 }
