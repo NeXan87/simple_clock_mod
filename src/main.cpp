@@ -85,22 +85,6 @@ void loop() {
     debugPrint(getLightSensorBrightness());
     debugPrint(F(" dark="));
     debugPrintln(isLightSensorDark());
-
-    char timeBuf[DS3231_TIME_STR_LEN];
-    ds3231GetTimeString(timeBuf, sizeof(timeBuf));
-    debugPrint(timeBuf);
-    debugPrint(F(" ok="));
-    debugPrint(isDs3231Ok());
-    debugPrint(F(" reset="));
-    debugPrintln(ds3231WasReset());
-    debugPrint(F(" date="));
-    debugPrint(ds3231GetDay());
-    debugPrint(F("."));
-    debugPrint(ds3231GetMonth());
-    debugPrint(F("."));
-    debugPrint(ds3231GetYear());
-    debugPrint(F(" wd="));
-    debugPrint(ds3231GetWeekDay());
   }
 #endif
 }
