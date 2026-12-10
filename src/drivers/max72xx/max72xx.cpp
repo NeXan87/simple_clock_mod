@@ -297,8 +297,8 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
         masks[DISPLAY_DIGIT_S3] = m[2];
         masks[DISPLAY_DIGIT_S4] = m[3];
       }
-      break;
     }
+    break;
   }
   case SecondaryId::PRESSURE: {
     if (s_secError[(uint8_t)SecondaryId::PRESSURE]) {
