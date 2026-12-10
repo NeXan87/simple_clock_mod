@@ -66,6 +66,12 @@ void displayClearPrimaryOverride();
 /// @param mode Режим мигания.
 void displaySetBlink(DisplayBlink mode);
 
+/// Управление десятичными точками (DP) главных разрядов при override.
+/// Бит 0 — DP 1-го разряда, бит 1 — DP 2-го (точка после ДД), бит 2 — DP 3-го,
+/// бит 3 — DP 4-го. Действует, пока активен override; снимается вместе с ним.
+/// @param mask Битовая маска DP по разрядам.
+void displaySetPrimaryDp(uint8_t mask);
+
 /// Включить/выключить ночную яркость с плавным переходом DISPLAY_FADE_MS.
 /// Вызывается драйвером датчика света.
 /// @param on true — ночная яркость DISPLAY_BRIGHT_NIGHT.

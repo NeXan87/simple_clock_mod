@@ -189,3 +189,10 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define BMP280_TEMP_MIN_C -40        // нижняя граница температуры, °C
 #define BMP280_TEMP_MAX_C 80         // верхняя граница температуры, °C
 #define BMP280_HPA_TO_MMHG 0.750062f // пересчёт гПа -> мм рт. ст.
+
+// ================= TIME SET =================
+// (кратко: настройка времени и даты кнопками)
+
+#define TIME_SET_IDLE_MS 15000 // таймаут бездействия до выхода, мс
+#define TIME_SET_YEAR_MIN 2000 // минимальный настраиваемый год (диапазон RTC)
+#define TIME_SET_YEAR_MAX 2099 // максимальный настраиваемый год (диапазон RTC)

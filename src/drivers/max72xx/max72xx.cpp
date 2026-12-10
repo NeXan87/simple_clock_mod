@@ -90,7 +90,7 @@ static bool s_secRotate = true;
 static uint8_t s_rotateIdx = 0; // 0=TEMP, 1=HUMID, 2=PRESSURE
 static constexpr SecondaryId ROTATE_ORDER[3] = {
     SecondaryId::TEMP, SecondaryId::HUMID, SecondaryId::PRESSURE};
-
+static uint8_t s_primaryDpMask = 0; // DP главных разрядов при override
 static bool s_primaryOverride = false;
 static uint8_t s_overrideMasks[4] = {0, 0, 0, 0};
 
@@ -227,10 +227,13 @@ static void renderPrimary(uint8_t masks[8], bool dots[8], bool blinkOn) {
   masks[DISPLAY_DIGIT_H2] = m[1];
   masks[DISPLAY_DIGIT_M1] = m[2];
   masks[DISPLAY_DIGIT_M2] = m[3];
-  dots[DISPLAY_DIGIT_H1] = false;
-  dots[DISPLAY_DIGIT_H2] = false;
-  dots[DISPLAY_DIGIT_M1] = false;
-  dots[DISPLAY_DIGIT_M2] = false;
+  // DP главных разрядов: без override — всегда погашены (штатные средние
+  // точки, двоеточие, живёт в драйвере second_dots на своём пине); при
+  // override — по маске из displaySetPrimaryDp() (например, точка после ДД).
+  dots[DISPLAY_DIGIT_H1] = s_primaryOverride && (s_primaryDpMask & 0x01);
+  dots[DISPLAY_DIGIT_H2] = s_primaryOverride && (s_primaryDpMask & 0x02);
+  dots[DISPLAY_DIGIT_M1] = s_primaryOverride && (s_primaryDpMask & 0x04);
+  dots[DISPLAY_DIGIT_M2] = s_primaryOverride && (s_primaryDpMask & 0x08);
 }
 
 static void renderSecondary(uint8_t masks[8], bool dots[8]) {
@@ -503,7 +506,12 @@ void displaySetPrimaryOverride(const char symbols[4]) {
   s_primaryOverride = true;
 }
 
-void displayClearPrimaryOverride() { s_primaryOverride = false; }
+void displayClearPrimaryOverride() {
+  s_primaryOverride = false;
+  s_primaryDpMask = 0;
+}
+
+void displaySetPrimaryDp(uint8_t mask) { s_primaryDpMask = mask; }
 
 void displaySetBlink(DisplayBlink mode) {
   s_blink = mode;
