@@ -133,6 +133,7 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 // (секундные точки часов: мигание по секунде RTC, ШИМ-плавность)
 
 #define SECOND_DOTS_PIN 5           // пин точек (аноды LED, ШИМ Timer0)
+#define SECOND_DOTS_INIT_ON_MS 2000 // старт: горят непрерывно, потом мигают
 #define SECOND_DOTS_FADE_IN_MS 200  // фаза нарастания, мс
 #define SECOND_DOTS_HOLD_MS 150     // фаза плато полной яркости, мс
 #define SECOND_DOTS_FADE_OUT_MS 200 // фаза затухания, мс

@@ -20,7 +20,9 @@ static constexpr uint16_t SECOND_DOTS_CYCLE_MS =
     SECOND_DOTS_DARK_MS;
 static constexpr uint16_t SECOND_DOTS_PWM_MAX = (1 << SECOND_DOTS_PWM_RES) - 1;
 
-static SecondDotsMode s_mode = SecondDotsMode::BLINK;
+static SecondDotsMode s_mode = SecondDotsMode::FORCE_ON; // старт: горят
+static bool s_startHold = true; // стартовая фаза «непрерывно светиться»
+static uint32_t s_holdStartMs = 0;
 static bool s_nightDim = false;
 static uint32_t s_cycleStartMs = 0; // старт текущего цикла мигания
 static uint8_t s_lastSecond = 255;  // 255 — «секунду ещё не читали»
@@ -65,11 +67,13 @@ static void dotsWrite(uint8_t level) {
 
 void initSecondDots() {
   pinMode(SECOND_DOTS_PIN, OUTPUT);
-  digitalWrite(SECOND_DOTS_PIN, LOW);
-  s_mode = SecondDotsMode::BLINK;
+  s_mode = SecondDotsMode::FORCE_ON;
+  s_startHold = true;
+  s_holdStartMs = millis();
   s_nightDim = false;
   s_cycleStartMs = millis();
   s_lastSecond = 255;
+  dotsWrite(SECOND_DOTS_FORCE_LEVEL); // светим не дожидаясь первого update()
 }
 
 void updateSecondDots() {
@@ -79,7 +83,14 @@ void updateSecondDots() {
     break;
 
   case SecondDotsMode::FORCE_ON:
-    dotsWrite(dotsApplyNightDim(SECOND_DOTS_FORCE_LEVEL));
+    if (s_startHold && millis() - s_holdStartMs >= SECOND_DOTS_INIT_ON_MS) {
+      s_startHold = false;
+      s_mode = SecondDotsMode::BLINK;
+      s_lastSecond = 255; // цикл начнётся со следующей секундой RTC
+      s_cycleStartMs = millis();
+    } else {
+      dotsWrite(dotsApplyNightDim(SECOND_DOTS_FORCE_LEVEL));
+    }
     break;
 
   case SecondDotsMode::BLINK: {
@@ -111,18 +122,21 @@ void secondDotsBlinkOn() {
     s_lastSecond = 255; // цикл начнётся заново со следующей секундой RTC
     s_cycleStartMs = millis();
   }
+  s_startHold = false;
 }
 
 void secondDotsBlinkOff() {
   if (s_mode != SecondDotsMode::OFF) {
     s_mode = SecondDotsMode::OFF;
   }
+  s_startHold = false;
 }
 
 void secondDotsForceOn() {
   if (s_mode != SecondDotsMode::FORCE_ON) {
     s_mode = SecondDotsMode::FORCE_ON;
   }
+  s_startHold = false;
 }
 
 void secondDotsForceOff() { secondDotsBlinkOff(); }
