@@ -6,6 +6,7 @@
 #include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
+#include "logic/auto_bright/auto_bright.h"
 #include "logic/time_set/time_set.h"
 #include "ui/date_view/date_view.h"
 #include "utils/debug/debug.h"
@@ -33,6 +34,7 @@ void loop() {
   updateSecondDots();
   updateButtons();
   updateLightSensor();
+  updateAutoBright();
   updateDisplay();
   updateDht22();
   updateBmp280();

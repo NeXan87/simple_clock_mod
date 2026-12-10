@@ -34,7 +34,7 @@
 #define LIGHT_SENSOR_BRIGHT_MAX 255 // яркость индикаторов при ярком свете
 #define LIGHT_SENSOR_BRIGHT_MIN 10  // яркость в полной темноте
 #define LIGHT_SENSOR_ADC_BRIGHT 40  // нижняя граница ADC (яркий свет)
-#define LIGHT_SENSOR_ADC_DARK 900   // верхняя граница ADC (полная темнота)
+#define LIGHT_SENSOR_ADC_DARK 800   // верхняя граница ADC (полная темнота)
 #define LIGHT_SENSOR_HYST_LEVEL                                                \
   100 // гистерезис выхода из состояния «полная темнота»
 
@@ -114,7 +114,7 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 // (часы реального времени DS3231 по I2C — время, дата, расписание смен)
 
 #define DS3231_SET_BUILD_TIME                                                  \
-  1 // 1 = при каждой прошивке ставить время компиляции в RTC; 0 = не трогать
+  0 // 1 = при каждой прошивке ставить время компиляции в RTC; 0 = не трогать
     // никогда
 #define DS3231_I2C_ADDR 0x68      // адрес DS3231 на шине I2C
 #define DS3231_TIMEZONE_H 3       // часовой пояс, часов (UTC+3)
@@ -140,7 +140,7 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define SECOND_DOTS_DARK_MS 450     // фаза темноты, мс (сумма фаз == 1000)
 #define SECOND_DOTS_BLINK_LEVEL 20  // пиковая яркость мигания (0..255)
 #define SECOND_DOTS_FORCE_LEVEL 20  // яркость принудительного включения
-#define SECOND_DOTS_NIGHT_LEVEL 5   // множитель ночного приглушения (0..255)
+#define SECOND_DOTS_NIGHT_LEVEL 5   // яркость мигания и форса ночью
 #define SECOND_DOTS_PWM_RES 8       // разрядность ШИМ analogWrite, бит
 
 // ================= DISPLAY =================
@@ -153,9 +153,9 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define DISPLAY_ROTATE_MS 3000   // ротация TEMP/HUMID/PRESSURE, мс
 #define DISPLAY_BLINK_ON_MS 500  // мигание: свечение, мс
 #define DISPLAY_BLINK_OFF_MS 500 // мигание: гашение, мс
-#define DISPLAY_FADE_MS 2000     // плавный переход яркости, мс
+#define DISPLAY_FADE_MS 500      // плавный переход яркости, мс
 #define DISPLAY_BRIGHT_DAY 15    // дневная яркость (шкала чипа 0..15)
-#define DISPLAY_BRIGHT_NIGHT 4   // ночная яркость (0 — не полный отказ)
+#define DISPLAY_BRIGHT_NIGHT 3   // ночная яркость (0 — не полный отказ)
 #define DISPLAY_TEMP_DECIMALS 0  // знаков после точки: 0 = целое, 1 = X.Y
 #define DISPLAY_HUMID_DECIMALS 0
 #define DISPLAY_PRESSURE_DECIMALS 0
@@ -204,3 +204,8 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define DATE_VIEW_SHOW_MS 5000 // длительность показа даты, мс
 #define DATE_VIEW_PRIMARY_DP_MASK                                              \
   0x0A // DP главных разрядов: точка после ДД (бит 1) и после ММ (бит 3)
+
+// ================= AUTO BRIGHT =================
+// (автоматическое приглушение табло и секундных точек по фоторезистору)
+
+#define AUTO_BRIGHT_DELAY_MS 1000 // устойчивые темнота/свет до переключения, мс

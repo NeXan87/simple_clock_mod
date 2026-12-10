@@ -15,10 +15,16 @@ static_assert(SECOND_DOTS_FADE_IN_MS + SECOND_DOTS_HOLD_MS +
 static_assert(SECOND_DOTS_PWM_RES == 8,
               "Second dots driver assumes 8-bit analogWrite");
 
+// ночное приглушение делит на дневной пик мигания: он обязан быть ненулевым,
+// а ночь не может быть ярче дня
+static_assert(SECOND_DOTS_BLINK_LEVEL > 0,
+              "Second dots night scaling divides by SECOND_DOTS_BLINK_LEVEL");
+static_assert(SECOND_DOTS_NIGHT_LEVEL <= SECOND_DOTS_BLINK_LEVEL,
+              "Second dots night level must not exceed day blink level");
+
 static constexpr uint16_t SECOND_DOTS_CYCLE_MS =
     SECOND_DOTS_FADE_IN_MS + SECOND_DOTS_HOLD_MS + SECOND_DOTS_FADE_OUT_MS +
     SECOND_DOTS_DARK_MS;
-static constexpr uint16_t SECOND_DOTS_PWM_MAX = (1 << SECOND_DOTS_PWM_RES) - 1;
 
 static SecondDotsMode s_mode = SecondDotsMode::FORCE_ON; // старт: горят
 static bool s_startHold = true; // стартовая фаза «непрерывно светиться»
@@ -46,13 +52,16 @@ static uint8_t dotsBlinkLevel(uint32_t elapsed) {
   return 0; // тёмная фаза
 }
 
-// Ночное приглушение: умножение в uint16_t, чтобы не переполнить 255 * 40
+// Ночное приглушение: кривая яркости (дневной пик SECOND_DOTS_BLINK_LEVEL или
+// SECOND_DOTS_FORCE_LEVEL) пропорционально приводится к ночному пику
+// SECOND_DOTS_NIGHT_LEVEL — точки и ночью мигают, только тусклее.
+// Умножение в uint16_t: 255 * 255 < 65536, переполнения нет.
 static uint8_t dotsApplyNightDim(uint8_t level) {
   if (!s_nightDim) {
     return level;
   }
   return (uint8_t)((uint16_t)level * SECOND_DOTS_NIGHT_LEVEL /
-                   SECOND_DOTS_PWM_MAX);
+                   SECOND_DOTS_BLINK_LEVEL);
 }
 
 // Вывод: чистый LOW вместо analogWrite(0), чтобы ШИМ-генератор не гонялся
