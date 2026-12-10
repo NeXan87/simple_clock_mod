@@ -49,3 +49,7 @@ bool buttonStep(ButtonId id) {
 bool isButtonPressed(ButtonId id) {
   return buttons[static_cast<uint8_t>(id)].pressing();
 }
+
+bool buttonMultiClicked(ButtonId id, uint8_t clicks) {
+  return buttons[static_cast<uint8_t>(id)].hasClicks(clicks);
+}

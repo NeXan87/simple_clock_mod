@@ -1,3 +1,4 @@
+#include "drivers/at24/at24.h"
 #include "drivers/bmp280/bmp280.h"
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
@@ -9,7 +10,9 @@
 #include "logic/auto_bright/auto_bright.h"
 #include "logic/time_set/time_set.h"
 #include "ui/date_view/date_view.h"
+#include "ui/param_set/param_set.h"
 #include "utils/debug/debug.h"
+#include "utils/settings/settings.h"
 #include <Arduino.h>
 
 // период отладочного вывода light_sensor
@@ -21,6 +24,8 @@ void setup() {
   initDebug();
   initDs3231();
   initSecondDots();
+  initAt24();
+  initSettings();
   initButtons();
   initLightSensor();
   initDisplay();
@@ -40,6 +45,7 @@ void loop() {
   updateBmp280();
   updateBuzzer();
   updateTimeSet();
+  updateParamSet();
   updateDateView();
 
   // #if DEBUG_MODE

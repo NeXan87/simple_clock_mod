@@ -8,7 +8,8 @@ enum class NotificationId : uint8_t {
   SHIFT_START, ///< начало смены
   LUNCH_START, ///< начало обеда
   LUNCH_END,   ///< конец обеда
-  SHIFT_END    ///< окончание смены
+  SHIFT_END,   ///< окончание смены
+  SAVE_OK,     ///< сохранение настроек успешно
 };
 
 /// Инициализация драйвера: настройка пина BUZZER_PIN (OUTPUT) и гарантия

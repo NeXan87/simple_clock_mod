@@ -216,6 +216,12 @@
         "output": ".pio\\build\\nanoatmega328\\lib141\\Stamp\\core\\stamp_zone.cpp.o"
     },
     {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\drivers\\at24\\at24.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\drivers\\at24\\at24.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\drivers\\at24\\at24.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\drivers\\at24\\at24.cpp.o"
+    },
+    {
         "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\drivers\\bmp280\\bmp280.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\drivers\\bmp280\\bmp280.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\drivers\\bmp280\\bmp280.cpp",
@@ -264,15 +270,45 @@
         "output": ".pio\\build\\nanoatmega328\\src\\drivers\\second_dots\\second_dots.cpp.o"
     },
     {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\logic\\auto_bright\\auto_bright.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\logic\\auto_bright\\auto_bright.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\logic\\auto_bright\\auto_bright.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\logic\\auto_bright\\auto_bright.cpp.o"
+    },
+    {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\logic\\time_set\\time_set.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\logic\\time_set\\time_set.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\logic\\time_set\\time_set.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\logic\\time_set\\time_set.cpp.o"
+    },
+    {
         "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\main.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\main.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\main.cpp",
         "output": ".pio\\build\\nanoatmega328\\src\\main.cpp.o"
     },
     {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\ui\\date_view\\date_view.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\ui\\date_view\\date_view.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\ui\\date_view\\date_view.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\ui\\date_view\\date_view.cpp.o"
+    },
+    {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\ui\\param_set\\param_set.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\ui\\param_set\\param_set.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\ui\\param_set\\param_set.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\ui\\param_set\\param_set.cpp.o"
+    },
+    {
         "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\debug\\debug.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\debug\\debug.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\utils\\debug\\debug.cpp",
         "output": ".pio\\build\\nanoatmega328\\src\\utils\\debug\\debug.cpp.o"
+    },
+    {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\settings\\settings.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\settings\\settings.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\utils\\settings\\settings.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\utils\\settings\\settings.cpp.o"
     }
 ]

@@ -1,0 +1,157 @@
+#include "./settings.h"
+
+#include <Arduino.h>
+
+#include "drivers/at24/at24.h"
+
+#include "config.h"
+
+// Слот: магия + версия раскладки + значение + CRC. Пустая EEPROM (0xFF)
+// отсекается магией, недописанная при сбое питания — CRC, случайное
+// «валидное» значение старой версии — проверкой диапазона.
+static constexpr uint16_t SETTINGS_MAGIC = 0x50A7;
+static constexpr uint8_t SETTINGS_LAYOUT_VERSION = 1;
+
+struct Slot {
+  uint16_t magic;
+  uint8_t version;
+  uint8_t reserved;
+  uint16_t value;
+  uint16_t crc;
+};
+static_assert(sizeof(Slot) == SETTINGS_SLOT_SIZE,
+              "Slot layout must match SETTINGS_SLOT_SIZE");
+
+struct ParamDesc {
+  uint16_t def; // дефолт из config.h (копия define)
+  uint16_t min;
+  uint16_t max;
+  bool isTime;
+};
+
+// Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
+// заполнять ПОДРЯД с нулевого индекса. Пока список не согласован — пусто,
+// редактор показывает только номера. Формат записи:
+// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false} — число; {.., true} — время суток.
+// Массив нулевой длины — расширение GNU, Arduino-тулчейн его допускает.
+static constexpr ParamDesc PARAMS[] = {};
+#define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
+
+static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL,
+              "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
+
+// Кэш значений — только по реальным параметрам, не по 100 слотам:
+// пустая таблица не тратит ОЗУ
+static uint16_t s_values[PARAMS_COUNT];
+static bool s_stored[PARAMS_COUNT];
+static bool s_ready = false;
+
+// CRC-16/Modbus (poly 0xA001) — без изменений
+static uint16_t crc16(const uint8_t *data, uint16_t len) {
+  uint16_t crc = 0xFFFF;
+  while (len--) {
+    crc ^= static_cast<uint16_t>(*data++);
+    for (uint8_t i = 0; i < 8; ++i) {
+      crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
+    }
+  }
+  return crc;
+}
+
+static uint16_t slotAddr(uint8_t param) {
+  return static_cast<uint16_t>(param) * SETTINGS_SLOT_SIZE;
+}
+
+static bool slotRead(uint8_t param, uint16_t &out) {
+  if (param >= PARAMS_COUNT) {
+    return false;
+  }
+  Slot slot;
+  if (!at24Read(slotAddr(param), &slot, sizeof(slot))) {
+    return false;
+  }
+  if (slot.magic != SETTINGS_MAGIC || slot.version != SETTINGS_LAYOUT_VERSION) {
+    return false;
+  }
+  const uint8_t *p = reinterpret_cast<const uint8_t *>(&slot);
+  if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
+    return false;
+  }
+  if (slot.value < PARAMS[param].min || slot.value > PARAMS[param].max) {
+    return false;
+  }
+  out = slot.value;
+  return true;
+}
+
+bool settingsIsReady() { return s_ready; }
+
+bool settingsIsDefined(uint8_t param) { return param < PARAMS_COUNT; }
+
+bool settingsIsStored(uint8_t param) {
+  return (param < PARAMS_COUNT) ? s_stored[param] : false;
+}
+
+uint16_t settingsGetValue(uint8_t param) {
+  return (param < PARAMS_COUNT) ? s_values[param] : 0;
+}
+
+void settingsSetValue(uint8_t param, uint16_t value) {
+  if (param >= PARAMS_COUNT) {
+    return;
+  }
+  const ParamDesc &d = PARAMS[param];
+  if (value < d.min) {
+    value = d.min;
+  }
+  if (value > d.max) {
+    value = d.max;
+  }
+  s_values[param] = value;
+}
+
+bool settingsSaveParam(uint8_t param) {
+  if (!s_ready || param >= PARAMS_COUNT) {
+    return false;
+  }
+  Slot slot;
+  slot.magic = SETTINGS_MAGIC;
+  slot.version = SETTINGS_LAYOUT_VERSION;
+  slot.reserved = 0;
+  slot.value = s_values[param];
+  const uint8_t *p = reinterpret_cast<const uint8_t *>(&slot);
+  slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
+
+  if (!at24Write(slotAddr(param), &slot, sizeof(slot))) {
+    return false;
+  }
+  s_stored[param] = true;
+  return true;
+}
+
+void settingsGetRange(uint8_t param, uint16_t &minV, uint16_t &maxV) {
+  if (param >= PARAMS_COUNT) {
+    minV = 0;
+    maxV = 0;
+    return;
+  }
+  minV = PARAMS[param].min;
+  maxV = PARAMS[param].max;
+}
+
+bool settingsIsTime(uint8_t param) {
+  return (param < PARAMS_COUNT) ? PARAMS[param].isTime : false;
+}
+
+void initSettings() {
+  for (uint8_t i = 0; i < PARAMS_COUNT; ++i) {
+    s_values[i] = PARAMS[i].def;
+    s_stored[i] = false;
+    uint16_t stored = 0;
+    if (slotRead(i, stored)) {
+      s_values[i] = stored;
+      s_stored[i] = true;
+    }
+  }
+  s_ready = isAt24Ready();
+}

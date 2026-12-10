@@ -1,0 +1,164 @@
+#include "./param_set.h"
+
+#include <Arduino.h>
+
+#include "config.h"
+
+#include "drivers/buttons/buttons.h"
+#include "drivers/buzzer/buzzer.h"
+#include "drivers/max72xx/max72xx.h"
+
+#include "logic/time_set/time_set.h"
+#include "utils/settings/settings.h"
+
+// ---------- внутреннее состояние ----------
+static ParamSetState s_state = ParamSetState::IDLE;
+static uint8_t s_param = 0;  // текущий номер Pr00..Pr99
+static uint16_t s_value = 0; // редактируемое значение (время — минуты суток)
+static uint32_t s_activityMs = 0;
+
+static void noteActivity() { s_activityMs = millis(); }
+
+static void renderNum() {
+  char sym[4];
+  sym[0] = 'P';
+  sym[1] = 'r';
+  sym[2] = static_cast<char>('0' + s_param / 10);
+  sym[3] = static_cast<char>('0' + s_param % 10);
+  displaySetPrimaryOverride(sym);
+  displaySetPrimaryDp(0);
+  displaySetBlink(DisplayBlink::NONE);
+}
+
+static void renderValue() {
+  char sym[4];
+  uint8_t dp = 0;
+  if (settingsIsTime(s_param)) {
+    // минуты суток → ЧЧММ с ведущим нулём
+    uint8_t h = static_cast<uint8_t>(s_value / 60);
+    uint8_t m = static_cast<uint8_t>(s_value % 60);
+    sym[0] = static_cast<char>('0' + h / 10);
+    sym[1] = static_cast<char>('0' + h % 10);
+    sym[2] = static_cast<char>('0' + m / 10);
+    sym[3] = static_cast<char>('0' + m % 10);
+    dp = 0x02; // точка после второй цифры — разделитель часов и минут
+  } else {
+    // число до 9999: без ведущих нулей, выравнивание вправо
+    uint16_t v = s_value;
+    sym[3] = static_cast<char>('0' + v % 10);
+    v /= 10;
+    sym[2] = (v > 0) ? static_cast<char>('0' + v % 10) : ' ';
+    v /= 10;
+    sym[1] = (v > 0) ? static_cast<char>('0' + v % 10) : ' ';
+    v /= 10;
+    sym[0] = (v > 0) ? static_cast<char>('0' + v) : ' ';
+  }
+  displaySetPrimaryOverride(sym);
+  displaySetPrimaryDp(dp);
+  displaySetBlink(DisplayBlink::NONE);
+}
+
+static void enterNum() {
+  s_state = ParamSetState::NUM;
+  renderNum();
+}
+
+static void exitEditor() {
+  s_state = ParamSetState::IDLE;
+  displayClearPrimaryOverride();
+  displaySetBlink(DisplayBlink::NONE);
+}
+
+static void openValue() {
+  s_state = ParamSetState::VALUE;
+  s_value = settingsGetValue(s_param);
+  renderValue();
+}
+
+static void stepValue(int8_t dir) {
+  uint16_t minV, maxV;
+  settingsGetRange(s_param, minV, maxV);
+  if (minV == maxV) {
+    return;
+  }
+  // циклический ход внутри диапазона: у времени — переход через полночь
+  if (dir > 0) {
+    s_value = (s_value >= maxV) ? minV : static_cast<uint16_t>(s_value + 1);
+  } else {
+    s_value = (s_value <= minV) ? maxV : static_cast<uint16_t>(s_value - 1);
+  }
+  settingsSetValue(s_param, s_value); // ограничение уже соблюдено
+  renderValue();
+}
+
+void updateParamSet() {
+  uint32_t now = millis();
+
+  if (s_state == ParamSetState::IDLE) {
+    // Вход: тройной клик SELECT. При активном time_set не входим —
+    // он владеет главными разрядами и SELECT.
+    if (isTimeSetActive()) {
+      return;
+    }
+    if (buttonMultiClicked(ButtonId::SELECT, 3)) {
+      noteActivity();
+      s_param = 0;
+      enterNum();
+    }
+    return;
+  }
+
+  // таймаут бездействия: выход без сохранения (как короткий SELECT в VALUE)
+  if (now - s_activityMs >= PARAM_SET_IDLE_MS) {
+    exitEditor();
+    return;
+  }
+
+  if (s_state == ParamSetState::NUM) {
+    if (buttonClicked(ButtonId::UP)) {
+      s_param = (s_param < SETTINGS_PARAMS_TOTAL - 1)
+                    ? static_cast<uint8_t>(s_param + 1)
+                    : 0;
+      noteActivity();
+      renderNum();
+    }
+    if (buttonClicked(ButtonId::DOWN)) {
+      s_param = (s_param > 0) ? static_cast<uint8_t>(s_param - 1)
+                              : static_cast<uint8_t>(SETTINGS_PARAMS_TOTAL - 1);
+      noteActivity();
+      renderNum();
+    }
+    if (buttonClicked(ButtonId::SELECT)) {
+      noteActivity();
+      if (settingsIsDefined(s_param)) {
+        openValue();
+      }
+      // неопределённый параметр: остаёмся на PrNN, значение не открываем
+    }
+    return;
+  }
+
+  // ---- VALUE ----
+  if (buttonClicked(ButtonId::UP)) {
+    noteActivity();
+    stepValue(1);
+  }
+  if (buttonClicked(ButtonId::DOWN)) {
+    noteActivity();
+    stepValue(-1);
+  }
+  if (buttonClicked(ButtonId::SELECT)) {
+    // короткий — назад к номеру без сохранения
+    noteActivity();
+    enterNum();
+    return;
+  }
+  if (buttonHeld(ButtonId::SELECT)) {
+    // длинный — сохранить, подтвердить бипом при успехе, вернуться к номеру
+    noteActivity();
+    if (settingsSaveParam(s_param)) {
+      buzzerNotify(NotificationId::SAVE_OK);
+    }
+    enterNum();
+  }
+}

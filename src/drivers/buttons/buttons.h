@@ -37,3 +37,9 @@ bool buttonStep(ButtonId id);
 /// Возвращает true, пока кнопка нажата в данный момент.
 /// @param id Идентификатор кнопки (ButtonId).
 bool isButtonPressed(ButtonId id);
+
+/// Возвращает true один раз в момент N-кратного клика (по BUTTONS_CLICK_MS).
+/// Одиночный клик не считается: при click()>1 click() не срабатывает.
+/// @param id идентификатор кнопки
+/// @param clicks количество кликов, от 2
+bool buttonMultiClicked(ButtonId id, uint8_t clicks);

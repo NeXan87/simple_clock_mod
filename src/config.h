@@ -48,6 +48,8 @@
 #define BUZZER_ALARM_FREQ_HZ 1000 // частота прерывистого сигнала будильника, Гц
 #define BUZZER_ALARM_ON_MS 200    // фаза «звук» будильника, мс
 #define BUZZER_ALARM_OFF_MS 200   // фаза «тишина» будильника, мс
+#define BUZZER_SAVE_BEEP_FREQ_HZ 2000 // частота бипа сохранения параметра
+#define BUZZER_SAVE_BEEP_MS 120       // длительность ноты бипа сохранения
 
 #define BUZZER_MELODY_MAX_MS                                                   \
   2000 // максимально допустимая длительность мелодии, мс
@@ -96,6 +98,12 @@ constexpr BuzzerNote BUZZER_MELODY_SHIFT_END[] = {
     {330, 150},
     {262, 250},
 };
+
+static const BuzzerNote BUZZER_MELODY_SAVE_OK[] = {
+    {BUZZER_SAVE_BEEP_FREQ_HZ, BUZZER_SAVE_BEEP_MS}};
+// и запись в BUZZER_MELODIES:
+// {BUZZER_MELODY_SAVE_OK, sizeof(BUZZER_MELODY_SAVE_OK) /
+// sizeof(BUZZER_MELODY_SAVE_OK[0])},
 
 // Таблица мелодий-уведомлений: индекс == NotificationId (buzzer.h);
 // размер и длительности проверяются static_assert в buzzer.cpp
@@ -209,3 +217,24 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 // (автоматическое приглушение табло и секундных точек по фоторезистору)
 
 #define AUTO_BRIGHT_DELAY_MS 1000 // устойчивые темнота/свет до переключения, мс
+
+// ================= AT24 =================
+// (EEPROM AT24C32 на модуле RTC: хранилище настроек)
+
+#define AT24_I2C_ADDR 0x57 // адрес EEPROM (перемычки A0/A1/A2 модуля)
+#define AT24_PAGE_SIZE 32  // размер страницы записи, байт
+#define AT24_WIRE_CHUNK                                                        \
+  28 // кусок за одну транзакцию (буфер Wire 32 − 2 адреса)
+#define AT24_WRITE_TIMEOUT_MS 20 // таймаут ожидания готовности после записи
+
+// ================= SETTINGS =================
+// (сохранение параметров в EEPROM: слот 8 байт на параметр)
+
+#define SETTINGS_PARAMS_TOTAL 100 // максимум параметров (Pr00..Pr99)
+#define SETTINGS_SLOT_SIZE 8      // размер слота одного параметра, байт
+
+// ================= PARAM_SET =================
+// (редактор параметров на главных разрядах: тройной клик SELECT → PrNN →
+// значение)
+
+#define PARAM_SET_IDLE_MS 15000 // таймаут бездействия: выход без сохранения
