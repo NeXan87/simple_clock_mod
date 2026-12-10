@@ -26,6 +26,8 @@ static uint8_t s_minute = 0;
 static uint8_t s_day = 1;
 static uint8_t s_month = 1;
 static uint16_t s_year = TIME_SET_YEAR_MIN;
+static bool s_timeDirty =
+    false; // трогались ли поля времени (запись времени при выходе)
 static bool s_dateDirty =
     false; // трогались ли поля даты (запись даты при выходе)
 static uint32_t s_lastEventMs = 0;
@@ -118,9 +120,11 @@ static void stepField(int8_t delta) {
   switch (s_field) {
   case Field::HOUR:
     s_hour = (uint8_t)((s_hour + 24 + delta) % 24);
+    s_timeDirty = true; // время менялось — записать при выходе
     break;
   case Field::MINUTE:
     s_minute = (uint8_t)((s_minute + 60 + delta) % 60);
+    s_timeDirty = true; // время менялось — записать при выходе
     break;
   case Field::DAY:
     // шаг только в пределах реального числа дней выбранного месяца/года,
@@ -184,14 +188,18 @@ static void nextField() {
 }
 
 // Выход из режима: с записью (save=true — по удержанию SELECT) или без
-// (save=false — по таймауту бездействия). Секунды при сохранении
-// обнуляются согласно заданию.
+// (save=false — по таймауту бездействия). Записываются только реально
+// изменённые поля; секунды обнуляются при записи времени согласно заданию.
 static void exitTimeSet(bool save) {
   if (save) {
-    ds3231SetTime(s_hour, s_minute, 0); // дата сохраняется прежней
+    // Писать нетронутое время нельзя: ds3231SetTime() обнуляет секунды, и
+    // кэш GyverDS3231 до 30 с плавно «дотягивает» время назад — секунда
+    // замирает, мигание секундных точек гаснет (StampKeeper::sync).
+    if (s_timeDirty) {
+      ds3231SetTime(s_hour, s_minute, 0); // дата сохраняется прежней
+    }
     if (s_dateDirty) {
-      ds3231SetDate(s_day, s_month,
-                    s_year); // время (с нулевой секундой) сохраняется
+      ds3231SetDate(s_day, s_month, s_year); // время сохраняется текущим
     }
   }
   displaySetBlink(DisplayBlink::NONE);
@@ -211,6 +219,7 @@ void timeSetStart() {
   s_day = ds3231GetDay();
   s_month = ds3231GetMonth();
   s_year = ds3231GetYear();
+  s_timeDirty = false;
   s_dateDirty = false;
   s_field = Field::HOUR;
   s_active = true;
