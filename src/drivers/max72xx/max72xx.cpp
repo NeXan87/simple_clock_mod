@@ -52,10 +52,10 @@ struct Glyph {
 static constexpr Glyph FONT[] = {
     {'0', 0x7E}, {'1', 0x30}, {'2', 0x6D}, {'3', 0x79}, {'4', 0x33},
     {'5', 0x5B}, {'6', 0x5F}, {'7', 0x70}, {'8', 0x7F}, {'9', 0x7B},
-    {'A', 0x77}, {'B', 0x7C}, {'C', 0x4E}, {'D', 0x5E}, {'E', 0x4F},
-    {'F', 0x71}, {'G', 0x3F}, {'H', 0x76}, {'I', 0x30}, {'J', 0x1E},
-    {'L', 0x38}, {'N', 0x54}, {'O', 0x3F}, {'P', 0x73}, {'S', 0x6D},
-    {'T', 0x78}, {'U', 0x3E}, {'Y', 0x6E}, {'-', 0x40}, {' ', 0x00},
+    {'A', 0x77}, {'B', 0x1F}, {'C', 0x4E}, {'D', 0x3F}, {'E', 0x4F},
+    {'F', 0x47}, {'G', 0x5E}, {'H', 0x37}, {'I', 0x30}, {'J', 0x3C},
+    {'L', 0x0E}, {'N', 0x15}, {'O', 0x3F}, {'P', 0x67}, {'S', 0x5B},
+    {'T', 0x0F}, {'U', 0x3E}, {'Y', 0x3B}, {'-', 0x01}, {' ', 0x00},
     {'r', 0x05}};
 
 static uint8_t glyphForChar(char ch) {
@@ -75,7 +75,6 @@ static uint8_t digitGlyph(uint8_t d) {
 static constexpr uint8_t GLYPH_DEG = 0x63;       // A,B,F,G — градусовое кольцо
 static constexpr uint8_t GLYPH_PERCENT_1 = 0x63; // A,B,F,G
 static constexpr uint8_t GLYPH_PERCENT_2 = 0x1D; // G,C,D,E — нижнее кольцо
-static constexpr uint8_t GLYPH_MINUS = 0x01;     // G — средний сегмент (дефис)
 
 // ---------- состояние ----------
 static bool s_testActive = false;
@@ -109,7 +108,7 @@ static uint32_t s_lastFadeMs = 0;
 // ---------- рендер ----------
 static void setDashes(uint8_t masks[4]) {
   for (uint8_t i = 0; i < 4; i++) {
-    masks[i] = GLYPH_MINUS;
+    masks[i] = glyphForChar('-');
   }
 }
 
@@ -152,7 +151,7 @@ static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
   }
   if (neg) {
     // знак — в разряд перед старшей значащей цифрой (guaranteed: first >= 1)
-    out[first - 1] = GLYPH_MINUS;
+    out[first - 1] = glyphForChar('-');
   }
   return true;
 }
@@ -181,7 +180,7 @@ static bool twoDigitValue(SecondaryId id, uint8_t out[2], bool &dot) {
     return false;
   }
   if (whole < 0) {
-    out[0] = GLYPH_MINUS;
+    out[0] = glyphForChar('-');
     out[1] = digitGlyph((uint8_t)(-whole));
   } else {
     out[0] = (whole >= 10) ? digitGlyph((uint8_t)(whole / 10)) : 0x00;
@@ -331,7 +330,8 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     for (uint8_t i = 0; i < 4; i++) {
       masks[DISPLAY_DIGIT_S1 + i] = m[i];
     }
-    dots[DISPLAY_DIGIT_S2] = (m[0] != GLYPH_MINUS); // точка на валидной дате
+    dots[DISPLAY_DIGIT_S2] =
+        (m[0] != glyphForChar('-')); // точка на валидной дате
     break;
   }
 
