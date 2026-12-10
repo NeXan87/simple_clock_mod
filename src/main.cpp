@@ -1,5 +1,4 @@
-#include <Arduino.h>
-
+#include "drivers/bmp280/bmp280.h"
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/dht22/dht22.h"
@@ -8,6 +7,7 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "utils/debug/debug.h"
+#include <Arduino.h>
 
 // период отладочного вывода light_sensor
 #define LIGHT_DEBUG_PERIOD_MS 1000
@@ -22,7 +22,7 @@ void setup() {
   initLightSensor();
   initDisplay();
   initDht22();
-  // displaySetSecondaryActive(SecondaryId::DATE);
+  initBmp280();
   initBuzzer();
 }
 
@@ -33,6 +33,7 @@ void loop() {
   updateLightSensor();
   updateDisplay();
   updateDht22();
+  updateBmp280();
   updateBuzzer();
 
 #if DEBUG_MODE

@@ -298,16 +298,27 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     }
   }
   case SecondaryId::PRESSURE: {
-    bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] &&
-              numToN(m, 4, s_secValue[(uint8_t)SecondaryId::PRESSURE]);
-    if (ok) {
-      for (uint8_t i = 0; i < 4; i++) {
-        masks[DISPLAY_DIGIT_S1 + i] = m[i];
-      }
+    if (s_secError[(uint8_t)SecondaryId::PRESSURE]) {
+      masks[DISPLAY_DIGIT_S1] = glyphForChar('E');
+      masks[DISPLAY_DIGIT_S2] = glyphForChar('r');
+      masks[DISPLAY_DIGIT_S3] = 0x00;
+      masks[DISPLAY_DIGIT_S4] = glyphForChar('P');
+      dots[DISPLAY_DIGIT_S1] = false;
     } else {
-      setDashes(m);
-      for (uint8_t i = 0; i < 4; i++) {
-        masks[DISPLAY_DIGIT_S1 + i] = m[i];
+      bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] &&
+                numToN(m, 3, s_secValue[(uint8_t)SecondaryId::PRESSURE]);
+      if (ok) {
+        masks[DISPLAY_DIGIT_S1] = m[0];
+        masks[DISPLAY_DIGIT_S2] = m[1];
+        masks[DISPLAY_DIGIT_S3] = m[2];
+        masks[DISPLAY_DIGIT_S4] = glyphForChar('P');
+        dots[DISPLAY_DIGIT_S1] = false;
+      } else {
+        setDashes(m);
+        masks[DISPLAY_DIGIT_S1] = m[0];
+        masks[DISPLAY_DIGIT_S2] = m[1];
+        masks[DISPLAY_DIGIT_S3] = m[2];
+        masks[DISPLAY_DIGIT_S4] = m[3];
       }
     }
     break;

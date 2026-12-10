@@ -177,3 +177,15 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define DHT22_WARMUP_MS 2500    // задержка первого опроса после подачи питания
 #define DHT22_TEMP_MIN (-40.0f) // рабочий диапазон DHT22, °C
 #define DHT22_TEMP_MAX (80.0f)
+
+// ================= BMP280 =================
+// (кратко: датчик атмосферного давления и температуры, режим без библиотеки)
+
+#define BMP280_I2C_ADDR_1 0x76       // адрес при SDO -> GND
+#define BMP280_I2C_ADDR_2 0x77       // адрес при SDO -> VCC
+#define BMP280_UPDATE_MS 10000       // период опроса, мс
+#define BMP280_PRESS_MIN_HPA 300     // нижняя граница давления, гПа
+#define BMP280_PRESS_MAX_HPA 1100    // верхняя граница давления, гПа
+#define BMP280_TEMP_MIN_C -40        // нижняя граница температуры, °C
+#define BMP280_TEMP_MAX_C 80         // верхняя граница температуры, °C
+#define BMP280_HPA_TO_MMHG 0.750062f // пересчёт гПа -> мм рт. ст.
