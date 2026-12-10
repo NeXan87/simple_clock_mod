@@ -8,6 +8,7 @@
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h" // путь к драйверу секундных точек
+#include "ui/date_view/date_view.h"
 #include <Arduino.h>
 
 // Редактируемые поля в порядке переключения кликом SELECT.
@@ -233,7 +234,10 @@ void timeSetStart() {
 void updateTimeSet() {
   if (buttonHeld(ButtonId::SELECT)) {
     if (!s_active) {
-      timeSetStart();
+      // не запускать настройку поверх показа даты: оба режима владеют табло
+      if (!isDateViewActive()) {
+        timeSetStart();
+      }
     } else {
       exitTimeSet(true);
     }

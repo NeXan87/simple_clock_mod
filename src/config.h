@@ -197,3 +197,10 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define TIME_SET_IDLE_MS 15000 // таймаут бездействия до выхода, мс
 #define TIME_SET_YEAR_MIN 2000 // минимальный настраиваемый год (диапазон RTC)
 #define TIME_SET_YEAR_MAX 2099 // максимальный настраиваемый год (диапазон RTC)
+
+// ================= DATE VIEW =================
+// (показ даты ДД.ММ.ГГГГ по клику DOWN в режиме часов)
+
+#define DATE_VIEW_SHOW_MS 5000 // длительность показа даты, мс
+#define DATE_VIEW_PRIMARY_DP_MASK                                              \
+  0x0A // DP главных разрядов: точка после ДД (бит 1) и после ММ (бит 3)

@@ -7,6 +7,7 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "logic/time_set/time_set.h"
+#include "ui/date_view/date_view.h"
 #include "utils/debug/debug.h"
 #include <Arduino.h>
 
@@ -37,6 +38,7 @@ void loop() {
   updateBmp280();
   updateBuzzer();
   updateTimeSet();
+  updateDateView();
 
   // #if DEBUG_MODE
   //   // Дебаг буззера: клик SELECT — следующая мелодия по кругу (клик во время
