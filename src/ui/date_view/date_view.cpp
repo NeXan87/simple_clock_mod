@@ -10,6 +10,7 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "ui/alarm_set/alarm_set.h"
+#include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
 
 // Что было активно на доп. индикаторах до входа — то и вернуть на выходе.
@@ -54,8 +55,8 @@ static void exitDateView() {
 
 void updateDateView() {
   if (!s_active) {
-    if (isTimeSetActive() || isAlarmSetActive()) {
-      return; // идёт настройка времени/будильника — это не режим часов
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive()) {
+      return; // идёт настройка времени/параметров/будильника — это не режим часов
     }
     if (buttonClicked(ButtonId::DOWN) && isDs3231Ok()) {
       enterDateView();
