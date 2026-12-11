@@ -1,4 +1,4 @@
-#include "ui/time_set/time_set.h"
+#include "./time_set.h"
 
 #include <stdint.h>
 
@@ -9,20 +9,13 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h" // путь к драйверу секундных точек
 #include "ui/date_view/date_view.h"
-#include "utils/edit_dots/edit_dots.h"
+#include "utils/edit_view/edit_view.h"
 #include <Arduino.h>
 
-// Редактируемые поля в порядке переключения кликом SELECT.
-enum class Field : uint8_t {
-  HOUR,   ///< часы ЧЧ
-  MINUTE, ///< минуты ММ
-  DAY,    ///< день ДД (на дате)
-  MONTH,  ///< месяц ММ (на дате)
-  YEAR    ///< год ГГГГ
-};
-
 static bool s_active = false;
-static Field s_field = Field::HOUR;
+// Редактируемое поле — EditField из utils/edit_view. Порядок переключения
+// кликом SELECT: часы → минуты → день → месяц → год.
+static EditField s_field = EditField::HOURS;
 static uint8_t s_hour = 0;
 static uint8_t s_minute = 0;
 static uint8_t s_day = 1;
@@ -86,60 +79,42 @@ static void overrideNumber(uint16_t v) {
 // Что показано на главных разрядах — по текущему полю.
 static void refreshShownValue() {
   switch (s_field) {
-  case Field::HOUR:
-  case Field::MINUTE:
+  case EditField::HOURS:
+  case EditField::MINUTES:
     overrideNumber((uint16_t)s_hour * 100 + s_minute);
     break;
-  case Field::DAY:
-  case Field::MONTH:
+  case EditField::DAY:
+  case EditField::MONTH:
     overrideNumber((uint16_t)s_day * 100 + s_month);
     break;
-  case Field::YEAR:
+  case EditField::YEAR:
     overrideNumber(s_year);
-    break;
-  }
-}
-
-// Мигание настраиваемого поля: часы и день — первые два разряда,
-// минуты и месяц — последние два, год — все четыре.
-static void applyBlink() {
-  switch (s_field) {
-  case Field::HOUR:
-  case Field::DAY:
-    displaySetBlink(DisplayBlink::HOURS);
-    break;
-  case Field::MINUTE:
-  case Field::MONTH:
-    displaySetBlink(DisplayBlink::MINUTES);
-    break;
-  case Field::YEAR:
-    displaySetBlink(DisplayBlink::ALL);
     break;
   }
 }
 
 static void stepField(int8_t delta) {
   switch (s_field) {
-  case Field::HOUR:
+  case EditField::HOURS:
     s_hour = (uint8_t)((s_hour + 24 + delta) % 24);
     s_timeDirty = true; // время менялось — записать при выходе
     break;
-  case Field::MINUTE:
+  case EditField::MINUTES:
     s_minute = (uint8_t)((s_minute + 60 + delta) % 60);
     s_timeDirty = true; // время менялось — записать при выходе
     break;
-  case Field::DAY:
+  case EditField::DAY:
     // шаг только в пределах реального числа дней выбранного месяца/года,
     // иначе ds3231SetDate() молча отклонит запись (см. clampDay)
     s_day = (uint8_t)wrapValue(s_day, 1, daysInMonth(s_month, s_year), delta);
     s_dateDirty = true; // день менялся — дату нужно записать при выходе
     break;
-  case Field::MONTH:
+  case EditField::MONTH:
     s_month = (uint8_t)wrapValue(s_month, 1, 12, delta);
     s_dateDirty = true;
     clampDay();
     break;
-  case Field::YEAR:
+  case EditField::YEAR:
     s_year = (uint16_t)wrapValue((int16_t)s_year, TIME_SET_YEAR_MIN,
                                  TIME_SET_YEAR_MAX, delta);
     s_dateDirty = true;
@@ -149,38 +124,25 @@ static void stepField(int8_t delta) {
   refreshShownValue();
 }
 
-// Точки под текущее поле задаёт общий помощник utils/edit_dots — им же
-// пользуются редакторы будильника и времени уведомлений.
-static void applyDots() {
-  if (s_field == Field::HOUR || s_field == Field::MINUTE) {
-    editDotsApply(EditDotsMode::TIME);
-  } else if (s_field == Field::DAY || s_field == Field::MONTH) {
-    editDotsApply(EditDotsMode::DATE);
-  } else { // YEAR
-    editDotsApply(EditDotsMode::YEAR);
-  }
-}
-
 static void nextField() {
   switch (s_field) {
-  case Field::HOUR:
-    s_field = Field::MINUTE;
+  case EditField::HOURS:
+    s_field = EditField::MINUTES;
     break;
-  case Field::MINUTE:
-    s_field = Field::DAY;
+  case EditField::MINUTES:
+    s_field = EditField::DAY;
     break;
-  case Field::DAY:
-    s_field = Field::MONTH;
+  case EditField::DAY:
+    s_field = EditField::MONTH;
     break;
-  case Field::MONTH:
-    s_field = Field::YEAR;
+  case EditField::MONTH:
+    s_field = EditField::YEAR;
     break;
-  case Field::YEAR:
-    s_field = Field::HOUR;
+  case EditField::YEAR:
+    s_field = EditField::HOURS;
     break;
   }
-  applyDots();
-  applyBlink();
+  editViewApply(s_field); // мигание и точки нового поля
   refreshShownValue();
 }
 
@@ -218,13 +180,12 @@ void timeSetStart() {
   s_year = ds3231GetYear();
   s_timeDirty = false;
   s_dateDirty = false;
-  s_field = Field::HOUR;
+  s_field = EditField::HOURS;
   s_active = true;
   s_lastEventMs = millis();
 
   overrideNumber((uint16_t)s_hour * 100 + s_minute); // замороженное ЧЧ:ММ
-  applyBlink();
-  secondDotsForceOn();
+  editViewApply(s_field); // мигание часов и постоянные средние точки
 }
 
 void updateTimeSet() {
