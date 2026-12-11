@@ -8,6 +8,8 @@
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h" // путь к драйверу секундных точек
+#include "logic/alarm/alarm.h"
+#include "ui/alarm_set/alarm_set.h"
 #include "ui/date_view/date_view.h"
 #include "utils/edit_view/edit_view.h"
 #include <Arduino.h>
@@ -189,10 +191,17 @@ void timeSetStart() {
 }
 
 void updateTimeSet() {
+  // Будильник: пока звучит сигнал или кнопка заглушила его в этом цикле —
+  // кнопки не обрабатываем вообще (требование buttons.h)
+  if (alarmIsRinging() || alarmInputSuppressed()) {
+    return;
+  }
+
   if (buttonHeld(ButtonId::SELECT)) {
     if (!s_active) {
-      // не запускать настройку поверх показа даты: оба режима владеют табло
-      if (!isDateViewActive()) {
+      // не запускать настройку поверх показа даты и редактора будильника:
+      // все эти режимы владеют главными разрядами и SELECT
+      if (!isDateViewActive() && !isAlarmSetActive()) {
         timeSetStart();
       }
     } else {

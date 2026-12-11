@@ -8,6 +8,8 @@
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/max72xx/max72xx.h"
 
+#include "logic/alarm/alarm.h"
+#include "ui/alarm_set/alarm_set.h"
 #include "ui/time_set/time_set.h"
 #include "utils/settings/settings.h"
 
@@ -92,12 +94,18 @@ static void stepValue(int8_t dir) {
 }
 
 void updateParamSet() {
+  // Будильник: пока звучит сигнал или кнопка заглушила его в этом цикле —
+  // кнопки не обрабатываем вообще (требование buttons.h)
+  if (alarmIsRinging() || alarmInputSuppressed()) {
+    return;
+  }
+
   uint32_t now = millis();
 
   if (s_state == ParamSetState::IDLE) {
-    // Вход: тройной клик SELECT. При активном time_set не входим —
-    // он владеет главными разрядами и SELECT.
-    if (isTimeSetActive()) {
+    // Вход: тройной клик SELECT. При активном time_set/alarm_set не входим —
+    // они владеют главными разрядами и SELECT.
+    if (isTimeSetActive() || isAlarmSetActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 3)) {
@@ -162,3 +170,7 @@ void updateParamSet() {
     enterNum();
   }
 }
+
+bool isParamSetActive() { return s_state != ParamSetState::IDLE; }
+
+ParamSetState paramSetGetState() { return s_state; }

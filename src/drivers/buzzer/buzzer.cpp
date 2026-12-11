@@ -15,7 +15,7 @@ static constexpr uint32_t buzzerNotesTotalMs(const BuzzerNote (&notes)[N], uint8
 // NotificationId, каждая мелодия укладывается в BUZZER_MELODY_MAX_MS.
 static_assert(sizeof(BUZZER_MELODIES) / sizeof(BUZZER_MELODIES[0]) == BUZZER_NOTIFICATION_COUNT,
               "BUZZER_MELODIES size must match BUZZER_NOTIFICATION_COUNT in config.h");
-static_assert(static_cast<uint8_t>(NotificationId::SHIFT_END) + 1 == BUZZER_NOTIFICATION_COUNT,
+static_assert(static_cast<uint8_t>(NotificationId::SAVE_OK) + 1 == BUZZER_NOTIFICATION_COUNT,
               "NotificationId must have exactly BUZZER_NOTIFICATION_COUNT values");
 static_assert(buzzerNotesTotalMs(BUZZER_MELODY_SHIFT_START) <= BUZZER_MELODY_MAX_MS,
               "BUZZER_MELODY_SHIFT_START is longer than BUZZER_MELODY_MAX_MS");
@@ -25,6 +25,8 @@ static_assert(buzzerNotesTotalMs(BUZZER_MELODY_LUNCH_END) <= BUZZER_MELODY_MAX_M
               "BUZZER_MELODY_LUNCH_END is longer than BUZZER_MELODY_MAX_MS");
 static_assert(buzzerNotesTotalMs(BUZZER_MELODY_SHIFT_END) <= BUZZER_MELODY_MAX_MS,
               "BUZZER_MELODY_SHIFT_END is longer than BUZZER_MELODY_MAX_MS");
+static_assert(buzzerNotesTotalMs(BUZZER_MELODY_SAVE_OK) <= BUZZER_MELODY_MAX_MS,
+              "BUZZER_MELODY_SAVE_OK is longer than BUZZER_MELODY_MAX_MS");
 
 // ---- внутреннее состояние ----
 

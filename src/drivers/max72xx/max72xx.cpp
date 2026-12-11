@@ -93,6 +93,7 @@ static constexpr SecondaryId ROTATE_ORDER[3] = {
 static uint8_t s_primaryDpMask = 0; // DP главных разрядов при override
 static bool s_primaryOverride = false;
 static uint8_t s_overrideMasks[4] = {0, 0, 0, 0};
+static bool s_alarmIndicator = false; // DP разряда M2 — индикатор будильника
 
 static DisplayBlink s_blink = DisplayBlink::NONE;
 static bool s_blinkOn = true;
@@ -227,13 +228,16 @@ static void renderPrimary(uint8_t masks[8], bool dots[8], bool blinkOn) {
   masks[DISPLAY_DIGIT_H2] = m[1];
   masks[DISPLAY_DIGIT_M1] = m[2];
   masks[DISPLAY_DIGIT_M2] = m[3];
-  // DP главных разрядов: без override — всегда погашены (штатные средние
-  // точки, двоеточие, живёт в драйвере second_dots на своём пине); при
-  // override — по маске из displaySetPrimaryDp() (например, точка после ДД).
+  // DP главных разрядов: без override — всегда погашены, кроме индикатора
+  // будильника на M2 (штатные средние точки, двоеточие, живут в драйвере
+  // second_dots на своём пине); при override — по маске из
+  // displaySetPrimaryDp() (например, точка после ДД); индикатор будильника
+  // ИЛИ-ится с маской и горит в любом режиме
   dots[DISPLAY_DIGIT_H1] = s_primaryOverride && (s_primaryDpMask & 0x01);
   dots[DISPLAY_DIGIT_H2] = s_primaryOverride && (s_primaryDpMask & 0x02);
   dots[DISPLAY_DIGIT_M1] = s_primaryOverride && (s_primaryDpMask & 0x04);
-  dots[DISPLAY_DIGIT_M2] = s_primaryOverride && (s_primaryDpMask & 0x08);
+  dots[DISPLAY_DIGIT_M2] =
+      (s_primaryOverride && (s_primaryDpMask & 0x08)) || s_alarmIndicator;
 }
 
 static void renderSecondary(uint8_t masks[8], bool dots[8]) {
@@ -512,6 +516,8 @@ void displayClearPrimaryOverride() {
 }
 
 void displaySetPrimaryDp(uint8_t mask) { s_primaryDpMask = mask; }
+
+void displaySetAlarmIndicator(bool on) { s_alarmIndicator = on; }
 
 void displaySetBlink(DisplayBlink mode) {
   s_blink = mode;

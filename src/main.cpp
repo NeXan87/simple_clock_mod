@@ -7,7 +7,9 @@
 #include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
+#include "logic/alarm/alarm.h"
 #include "logic/auto_bright/auto_bright.h"
+#include "ui/alarm_set/alarm_set.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
@@ -26,6 +28,7 @@ void setup() {
   initSecondDots();
   initAt24();
   initSettings();
+  initAlarm();
   initButtons();
   initLightSensor();
   initDisplay();
@@ -40,13 +43,17 @@ void loop() {
   updateButtons();
   updateLightSensor();
   updateAutoBright();
-  updateDisplay();
   updateDht22();
   updateBmp280();
   updateBuzzer();
+  // порядок важен: будильник опрашивается после источников (кнопки, RTC) и
+  // до редакторов — они видят флаги звонка и подавления кнопок
+  updateAlarm();
   updateTimeSet();
   updateParamSet();
+  updateAlarmSet();
   updateDateView();
+  updateDisplay();
 
   // #if DEBUG_MODE
   //   // Дебаг буззера: клик SELECT — следующая мелодия по кругу (клик во время

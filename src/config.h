@@ -54,7 +54,7 @@
 #define BUZZER_MELODY_MAX_MS                                                   \
   2000 // максимально допустимая длительность мелодии, мс
 #define BUZZER_NOTIFICATION_COUNT                                              \
-  4 // количество мелодий-уведомлений (== значения NotificationId)
+  5 // количество мелодий-уведомлений (== значения NotificationId)
 
 /// Нота мелодии буззера.
 struct BuzzerNote {
@@ -99,11 +99,9 @@ constexpr BuzzerNote BUZZER_MELODY_SHIFT_END[] = {
     {262, 250},
 };
 
-static const BuzzerNote BUZZER_MELODY_SAVE_OK[] = {
+// Подтверждение сохранения — короткий бип
+constexpr BuzzerNote BUZZER_MELODY_SAVE_OK[] = {
     {BUZZER_SAVE_BEEP_FREQ_HZ, BUZZER_SAVE_BEEP_MS}};
-// и запись в BUZZER_MELODIES:
-// {BUZZER_MELODY_SAVE_OK, sizeof(BUZZER_MELODY_SAVE_OK) /
-// sizeof(BUZZER_MELODY_SAVE_OK[0])},
 
 // Таблица мелодий-уведомлений: индекс == NotificationId (buzzer.h);
 // размер и длительности проверяются static_assert в buzzer.cpp
@@ -116,6 +114,8 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
      sizeof(BUZZER_MELODY_LUNCH_END) / sizeof(BUZZER_MELODY_LUNCH_END[0])},
     {BUZZER_MELODY_SHIFT_END,
      sizeof(BUZZER_MELODY_SHIFT_END) / sizeof(BUZZER_MELODY_SHIFT_END[0])},
+    {BUZZER_MELODY_SAVE_OK,
+     sizeof(BUZZER_MELODY_SAVE_OK) / sizeof(BUZZER_MELODY_SAVE_OK[0])},
 };
 
 // ================= DS3231 =================
@@ -244,3 +244,12 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 // значение)
 
 #define PARAM_SET_IDLE_MS 15000 // таймаут бездействия: выход без сохранения
+
+// ================= ALARM =================
+// (будильник: слот в EEPROM, срабатывание, автоотключение)
+
+#define ALARM_EEPROM_ADDR                                                      \
+  (SETTINGS_PARAMS_TOTAL * SETTINGS_SLOT_SIZE) // слот после карты параметров
+                                                // (адрес 800)
+#define ALARM_IDLE_MS 15000       // таймаут бездействия редактора будильника
+#define ALARM_AUTO_OFF_MS 600000UL // автоотключение сигнала, 10 минут

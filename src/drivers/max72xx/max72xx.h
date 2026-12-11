@@ -72,6 +72,11 @@ void displaySetBlink(DisplayBlink mode);
 /// @param mask Битовая маска DP по разрядам.
 void displaySetPrimaryDp(uint8_t mask);
 
+/// Управляет индикатором будильника: DP на разряде M2 (4-й главный разряд).
+/// Горит в режиме отображения времени и в режимах с override (ИЛИ с маской
+/// displaySetPrimaryDp). @param on true — точка горит
+void displaySetAlarmIndicator(bool on);
+
 /// Включить/выключить ночную яркость с плавным переходом DISPLAY_FADE_MS.
 /// Вызывается драйвером датчика света.
 /// @param on true — ночная яркость DISPLAY_BRIGHT_NIGHT.
