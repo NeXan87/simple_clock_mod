@@ -8,7 +8,7 @@
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/max72xx/max72xx.h"
 
-#include "logic/time_set/time_set.h"
+#include "ui/time_set/time_set.h"
 #include "utils/settings/settings.h"
 
 // ---------- внутреннее состояние ----------

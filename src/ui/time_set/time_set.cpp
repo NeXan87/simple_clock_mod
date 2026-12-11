@@ -1,4 +1,4 @@
-#include "logic/time_set/time_set.h"
+#include "ui/time_set/time_set.h"
 
 #include <stdint.h>
 
@@ -130,8 +130,7 @@ static void stepField(int8_t delta) {
   case Field::DAY:
     // шаг только в пределах реального числа дней выбранного месяца/года,
     // иначе ds3231SetDate() молча отклонит запись (см. clampDay)
-    s_day =
-        (uint8_t)wrapValue(s_day, 1, daysInMonth(s_month, s_year), delta);
+    s_day = (uint8_t)wrapValue(s_day, 1, daysInMonth(s_month, s_year), delta);
     s_dateDirty = true; // день менялся — дату нужно записать при выходе
     break;
   case Field::MONTH:
@@ -155,13 +154,13 @@ static void stepField(int8_t delta) {
 static void applyDots() {
   if (s_field == Field::HOUR || s_field == Field::MINUTE) {
     secondDotsForceOn();
-    displaySetPrimaryDp(0x00);
+    displaySetPrimaryDp(TIME_SET_NONE_DP_MASK);
   } else if (s_field == Field::DAY || s_field == Field::MONTH) {
     secondDotsForceOff();
-    displaySetPrimaryDp(0x02); // DP 2-го разряда — точка после ДД
-  } else {                     // YEAR
+    displaySetPrimaryDp(TIME_SET_DATE_DP_MASK);
+  } else { // YEAR
     secondDotsForceOff();
-    displaySetPrimaryDp(0x00);
+    displaySetPrimaryDp(TIME_SET_NONE_DP_MASK);
   }
 }
 

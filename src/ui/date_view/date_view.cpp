@@ -9,7 +9,7 @@
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
-#include "logic/time_set/time_set.h"
+#include "ui/time_set/time_set.h"
 
 // Что было активно на доп. индикаторах до входа — то и вернуть на выходе.
 // В режиме часов это всегда член ROTATE_ORDER (TEMP/HUMID/PRESSURE),

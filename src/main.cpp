@@ -8,9 +8,9 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "logic/auto_bright/auto_bright.h"
-#include "logic/time_set/time_set.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
+#include "ui/time_set/time_set.h"
 #include "utils/debug/debug.h"
 #include "utils/settings/settings.h"
 #include <Arduino.h>
