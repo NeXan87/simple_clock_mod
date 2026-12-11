@@ -206,9 +206,11 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define TIME_SET_YEAR_MIN 2000 // минимальный настраиваемый год (диапазон RTC)
 #define TIME_SET_YEAR_MAX 2099 // максимальный настраиваемый год (диапазон RTC)
 
-// маски DP главных разрядов по редактируемому полю (см. displaySetPrimaryDp)
-#define TIME_SET_NONE_DP_MASK 0x00 // ЧЧ:ММ: DP погашены
-#define TIME_SET_DATE_DP_MASK 0x02 // ДД.ММ: DP 2-го разряда — точка после ДД
+// ================= EDIT DOTS =================
+// (индикация точек в режимах редактирования: ЧЧ:ММ / ДД.ММ / ГГГГ)
+
+#define EDIT_DOTS_NONE_DP_MASK 0x00 // DP погашены: ЧЧ:ММ, ГГГГ
+#define EDIT_DOTS_DATE_DP_MASK 0x02 // ДД.ММ: DP 2-го разряда — точка после ДД
 
 // ================= DATE VIEW =================
 // (показ даты ДД.ММ.ГГГГ по клику DOWN в режиме часов)

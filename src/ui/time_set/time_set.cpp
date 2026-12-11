@@ -9,6 +9,7 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h" // путь к драйверу секундных точек
 #include "ui/date_view/date_view.h"
+#include "utils/edit_dots/edit_dots.h"
 #include <Arduino.h>
 
 // Редактируемые поля в порядке переключения кликом SELECT.
@@ -148,19 +149,15 @@ static void stepField(int8_t delta) {
   refreshShownValue();
 }
 
-// Точки под текущее поле: ЧЧ:ММ — средние точки горят постоянно, DP погашены;
-// ДД.ММ — средние точки погашены, светится DP после ДД (второй разряд);
-// ГГГГ — средние точки погашены, DP погашены.
+// Точки под текущее поле задаёт общий помощник utils/edit_dots — им же
+// пользуются редакторы будильника и времени уведомлений.
 static void applyDots() {
   if (s_field == Field::HOUR || s_field == Field::MINUTE) {
-    secondDotsForceOn();
-    displaySetPrimaryDp(TIME_SET_NONE_DP_MASK);
+    editDotsApply(EditDotsMode::TIME);
   } else if (s_field == Field::DAY || s_field == Field::MONTH) {
-    secondDotsForceOff();
-    displaySetPrimaryDp(TIME_SET_DATE_DP_MASK);
+    editDotsApply(EditDotsMode::DATE);
   } else { // YEAR
-    secondDotsForceOff();
-    displaySetPrimaryDp(TIME_SET_NONE_DP_MASK);
+    editDotsApply(EditDotsMode::YEAR);
   }
 }
 
