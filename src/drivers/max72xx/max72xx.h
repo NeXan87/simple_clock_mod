@@ -10,6 +10,7 @@ enum class SecondaryId : uint8_t {
   YEAR,     ///< год из RTC, всегда 4 цифры
   PARAM,    ///< произвольный параметр режима параметрирования, -999..9999
   DATE,     ///< дата дд.мм; value = день*100 + месяц (5 декабря → 512)
+  TEXT,     ///< текст-метка из 4 символов шрифта (displaySetSecondaryText())
   COUNT     ///< служебное: число значений (не передавать в API!)
 };
 
@@ -46,9 +47,16 @@ void displaySetSecondaryError(SecondaryId id, bool on);
 void displaySetSecondary(SecondaryId id, int16_t value);
 
 /// Задать, что показывать на 8888: TEMP/HUMID/PRESSURE включают ротацию этих
-/// трёх по кругу, YEAR/PARAM показываются фиксированно.
+/// трёх по кругу, YEAR/PARAM показываются фиксированно, TEXT — текст,
+/// заданный displaySetSecondaryText().
 /// @param id Идентификатор показания.
 void displaySetSecondaryActive(SecondaryId id);
+
+/// Показать на 8888 произвольный текст из четырёх символов шрифта (цифры,
+/// буквы, '-', ' ') — например, метку активного режима настройки. Показ
+/// фиксированный, до следующего displaySetSecondaryActive().
+/// @param symbols Четыре символа; неизвестный символ отображается пробелом.
+void displaySetSecondaryText(const char symbols[4]);
 
 /// Показать/скрыть блок 8888 целиком.
 /// @param on true — дополнительные индикаторы светятся.

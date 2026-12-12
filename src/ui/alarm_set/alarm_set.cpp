@@ -41,13 +41,16 @@ static void enterEditor() {
   s_state = AlarmSetState::HOURS;
   showAlarmTime();
   editViewApply(EditField::HOURS); // мигание часов, постоянные средние точки
+  displaySetSecondaryText("ALAr"); // метка режима: ALARM без M — 4 разряда
 }
 
-// Выход: снять override и мигание, вернуть секундным точкам мигание.
-// Сохранение (если нужно) уже выполнено вызывающим.
+// Выход: снять override, мигание и метку на 8888, вернуть секундным точкам
+// мигание. Сохранение (если нужно) уже выполнено вызывающим.
 static void exitEditor() {
   displayClearPrimaryOverride();
   displaySetBlink(DisplayBlink::NONE);
+  displaySetSecondaryActive(
+      SecondaryId::TEMP); // снять метку — вернуть ротацию доп. показаний
   secondDotsForceOff();
   secondDotsBlinkOn();
   s_state = AlarmSetState::IDLE;

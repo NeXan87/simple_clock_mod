@@ -44,7 +44,8 @@ static constexpr uint8_t REG_SCAN_LIMIT = 0x0B;
 static constexpr uint8_t REG_SHUTDOWN = 0x0C;
 static constexpr uint8_t REG_DISPLAY_TEST = 0x0F;
 
-// ---------- шрифт (маски сегментов: bit0=A ... bit6=G, DP отдельно) ----------
+// ---------- шрифт (маски сегментов в порядке битов MAX7219: бит6=A ... бит0=G,
+// бит7=DP; цифры обязаны идти первыми — на это завязан digitGlyph()) ----------
 struct Glyph {
   char ch;
   uint8_t mask;
@@ -54,9 +55,10 @@ static constexpr Glyph FONT[] = {
     {'5', 0x5B}, {'6', 0x5F}, {'7', 0x70}, {'8', 0x7F}, {'9', 0x7B},
     {'A', 0x77}, {'B', 0x1F}, {'C', 0x4E}, {'D', 0x3F}, {'E', 0x4F},
     {'F', 0x47}, {'G', 0x5E}, {'H', 0x37}, {'I', 0x30}, {'J', 0x3C},
-    {'L', 0x0E}, {'N', 0x15}, {'O', 0x3F}, {'P', 0x67}, {'S', 0x5B},
-    {'T', 0x0F}, {'U', 0x3E}, {'Y', 0x3B}, {'-', 0x01}, {' ', 0x00},
-    {'r', 0x05}};
+    {'L', 0x0E}, {'M', 0x76}, {'N', 0x15}, {'O', 0x3F}, {'P', 0x67},
+    {'S', 0x5B}, {'T', 0x0F}, {'U', 0x3E}, {'Y', 0x3B}, {'-', 0x01},
+    {' ', 0x00}, {'r', 0x05}, {'d', 0x3D}, {'t', 0x0F}};
+// M — «П» (настоящей M на 7 сегментах нет); d, t — строчные формы
 
 static uint8_t glyphForChar(char ch) {
   for (const Glyph &g : FONT) {
@@ -86,6 +88,7 @@ static bool s_secValid[SEC_ID_COUNT] = {};
 static bool s_secError[SEC_ID_COUNT] = {};
 static int16_t s_secValue[SEC_ID_COUNT] = {};
 static SecondaryId s_secActive = SecondaryId::TEMP;
+static uint8_t s_secTextMasks[4] = {0, 0, 0, 0}; // глифы SecondaryId::TEXT
 static bool s_secRotate = true;
 static uint8_t s_rotateIdx = 0; // 0=TEMP, 1=HUMID, 2=PRESSURE
 static constexpr SecondaryId ROTATE_ORDER[3] = {
@@ -375,6 +378,12 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     }
     break;
   }
+  case SecondaryId::TEXT: {
+    for (uint8_t i = 0; i < 4; i++) {
+      masks[DISPLAY_DIGIT_S1 + i] = s_secTextMasks[i];
+    }
+    break;
+  }
   case SecondaryId::COUNT: // служебное значение — не показывается
     setDashes(m);
     for (uint8_t i = 0; i < 4; i++) {
@@ -498,6 +507,15 @@ void displaySetSecondaryActive(SecondaryId id) {
     s_secRotate = false;
     s_secActive = id;
   }
+  s_lastRotateMs = millis();
+}
+
+void displaySetSecondaryText(const char symbols[4]) {
+  for (uint8_t i = 0; i < 4; i++) {
+    s_secTextMasks[i] = glyphForChar(symbols[i]);
+  }
+  s_secRotate = false;
+  s_secActive = SecondaryId::TEXT;
   s_lastRotateMs = millis();
 }
 

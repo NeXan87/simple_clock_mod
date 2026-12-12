@@ -95,6 +95,21 @@ static void refreshShownValue() {
   }
 }
 
+// Метка режима на доп. индикаторах 8888: tIME при правке времени, dAtE — даты.
+static void refreshSecondaryLabel() {
+  switch (s_field) {
+  case EditField::HOURS:
+  case EditField::MINUTES:
+    displaySetSecondaryText("tIME");
+    break;
+  case EditField::DAY:
+  case EditField::MONTH:
+  case EditField::YEAR:
+    displaySetSecondaryText("dAtE");
+    break;
+  }
+}
+
 static void stepField(int8_t delta) {
   switch (s_field) {
   case EditField::HOURS:
@@ -146,6 +161,7 @@ static void nextField() {
   }
   editViewApply(s_field); // мигание и точки нового поля
   refreshShownValue();
+  refreshSecondaryLabel(); // tIME / dAtE по группе нового поля
 }
 
 // Выход из режима: с записью (save=true — по удержанию SELECT) или без
@@ -165,6 +181,8 @@ static void exitTimeSet(bool save) {
   }
   displaySetBlink(DisplayBlink::NONE);
   displayClearPrimaryOverride();
+  displaySetSecondaryActive(
+      SecondaryId::TEMP); // снять метку — вернуть ротацию доп. показаний
   secondDotsForceOff();
   secondDotsBlinkOn();
   s_active = false;
@@ -188,6 +206,7 @@ void timeSetStart() {
 
   overrideNumber((uint16_t)s_hour * 100 + s_minute); // замороженное ЧЧ:ММ
   editViewApply(s_field); // мигание часов и постоянные средние точки
+  refreshSecondaryLabel(); // метка tIME на доп. индикаторах
 }
 
 void updateTimeSet() {
