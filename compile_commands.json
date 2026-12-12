@@ -294,6 +294,12 @@
         "output": ".pio\\build\\nanoatmega328\\src\\ui\\alarm_set\\alarm_set.cpp.o"
     },
     {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\ui\\alarm_view\\alarm_view.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\ui\\alarm_view\\alarm_view.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\ui\\alarm_view\\alarm_view.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\ui\\alarm_view\\alarm_view.cpp.o"
+    },
+    {
         "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\ui\\date_view\\date_view.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -Ilib\\GyverDS3231\\src -Ilib\\Stamp\\src -Ilib\\DHT-sensor-library -Ilib\\Adafruit_Sensor -Ilib\\EncButton\\src -Ilib\\GyverIO\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\ui\\date_view\\date_view.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\ui\\date_view\\date_view.cpp",

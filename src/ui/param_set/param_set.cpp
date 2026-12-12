@@ -10,6 +10,8 @@
 
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
+#include "ui/alarm_view/alarm_view.h"
+#include "ui/date_view/date_view.h"
 #include "ui/time_set/time_set.h"
 #include "utils/settings/settings.h"
 
@@ -103,9 +105,11 @@ void updateParamSet() {
   uint32_t now = millis();
 
   if (s_state == ParamSetState::IDLE) {
-    // Вход: тройной клик SELECT. При активном time_set/alarm_set не входим —
-    // они владеют главными разрядами и SELECT.
-    if (isTimeSetActive() || isAlarmSetActive()) {
+    // Вход: тройной клик SELECT. При активном time_set/alarm_set и показах
+    // даты/времени будильника не входим — они владеют главными разрядами
+    // и SELECT.
+    if (isTimeSetActive() || isAlarmSetActive() || isDateViewActive() ||
+        isAlarmViewActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 3)) {

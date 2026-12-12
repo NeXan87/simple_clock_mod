@@ -10,6 +10,7 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "logic/alarm/alarm.h"
+#include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
@@ -81,8 +82,10 @@ void updateAlarmSet() {
 
   if (s_state == AlarmSetState::IDLE) {
     // Вход — двойной клик SELECT. Не входим поверх владельцев табло:
-    // time_set, param_set и показ даты (как time_set не входит поверх даты)
-    if (isTimeSetActive() || isParamSetActive() || isDateViewActive()) {
+    // time_set, param_set, показ даты и показ времени будильника (как
+    // time_set не входит поверх даты)
+    if (isTimeSetActive() || isParamSetActive() || isDateViewActive() ||
+        isAlarmViewActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 2)) {

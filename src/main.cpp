@@ -10,6 +10,7 @@
 #include "logic/alarm/alarm.h"
 #include "logic/auto_bright/auto_bright.h"
 #include "ui/alarm_set/alarm_set.h"
+#include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
@@ -53,6 +54,7 @@ void loop() {
   updateParamSet();
   updateAlarmSet();
   updateDateView();
+  updateAlarmView();
   updateDisplay();
 
   // #if DEBUG_MODE
