@@ -17,11 +17,13 @@
 
 // ---------- внутреннее состояние ----------
 static ParamSetState s_state = ParamSetState::IDLE;
-static uint8_t s_param = 0;  // текущий номер Pr00..Pr99
-static uint16_t s_value = 0; // редактируемое значение (время — минуты суток)
+static uint8_t s_param = 0;   // текущий номер Pr00..Pr99
+static uint16_t s_value = 0;  // редактируемое значение (время — минуты суток)
 static uint32_t s_activityMs = 0;
 
-static void noteActivity() { s_activityMs = millis(); }
+static void noteActivity() {
+  s_activityMs = millis();
+}
 
 static void renderNum() {
   char sym[4];
@@ -45,7 +47,7 @@ static void renderValue() {
     sym[1] = static_cast<char>('0' + h % 10);
     sym[2] = static_cast<char>('0' + m / 10);
     sym[3] = static_cast<char>('0' + m % 10);
-    dp = 0x02; // точка после второй цифры — разделитель часов и минут
+    dp = 0x02;  // точка после второй цифры — разделитель часов и минут
   } else {
     // число до 9999: без ведущих нулей, выравнивание вправо
     uint16_t v = s_value;
@@ -91,7 +93,7 @@ static void stepValue(int8_t dir) {
   } else {
     s_value = (s_value <= minV) ? maxV : static_cast<uint16_t>(s_value - 1);
   }
-  settingsSetValue(s_param, s_value); // ограничение уже соблюдено
+  settingsSetValue(s_param, s_value);  // ограничение уже соблюдено
   renderValue();
 }
 
@@ -108,8 +110,7 @@ void updateParamSet() {
     // Вход: тройной клик SELECT. При активном time_set/alarm_set и показах
     // даты/времени будильника не входим — они владеют главными разрядами
     // и SELECT.
-    if (isTimeSetActive() || isAlarmSetActive() || isDateViewActive() ||
-        isAlarmViewActive()) {
+    if (isTimeSetActive() || isAlarmSetActive() || isDateViewActive() || isAlarmViewActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 3)) {
@@ -128,15 +129,12 @@ void updateParamSet() {
 
   if (s_state == ParamSetState::NUM) {
     if (buttonClicked(ButtonId::UP)) {
-      s_param = (s_param < SETTINGS_PARAMS_TOTAL - 1)
-                    ? static_cast<uint8_t>(s_param + 1)
-                    : 0;
+      s_param = (s_param < SETTINGS_PARAMS_TOTAL - 1) ? static_cast<uint8_t>(s_param + 1) : 0;
       noteActivity();
       renderNum();
     }
     if (buttonClicked(ButtonId::DOWN)) {
-      s_param = (s_param > 0) ? static_cast<uint8_t>(s_param - 1)
-                              : static_cast<uint8_t>(SETTINGS_PARAMS_TOTAL - 1);
+      s_param = (s_param > 0) ? static_cast<uint8_t>(s_param - 1) : static_cast<uint8_t>(SETTINGS_PARAMS_TOTAL - 1);
       noteActivity();
       renderNum();
     }
@@ -175,6 +173,10 @@ void updateParamSet() {
   }
 }
 
-bool isParamSetActive() { return s_state != ParamSetState::IDLE; }
+bool isParamSetActive() {
+  return s_state != ParamSetState::IDLE;
+}
 
-ParamSetState paramSetGetState() { return s_state; }
+ParamSetState paramSetGetState() {
+  return s_state;
+}

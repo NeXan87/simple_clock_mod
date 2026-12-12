@@ -31,7 +31,7 @@ static void showAlarmPrimary() {
   uint8_t hour = alarmGetHour();
   uint8_t minute = alarmGetMinute();
   char buf[5];
-  buf[0] = (char)('0' + hour / 10); // ведущий ноль часов — норма для ЧЧ:ММ
+  buf[0] = (char)('0' + hour / 10);  // ведущий ноль часов — норма для ЧЧ:ММ
   buf[1] = (char)('0' + hour % 10);
   buf[2] = (char)('0' + minute / 10);
   buf[3] = (char)('0' + minute % 10);
@@ -42,9 +42,9 @@ static void showAlarmPrimary() {
 
 static void enterAlarmView() {
   s_savedSecondary = displayGetSecondaryActive();
-  displaySetSecondaryText("ALAr"); // метка: показано время будильника
+  displaySetSecondaryText("ALAr");  // метка: показано время будильника
   showAlarmPrimary();
-  secondDotsForceOn(); // двоеточие ЧЧ:ММ горит непрерывно на время показа
+  secondDotsForceOn();  // двоеточие ЧЧ:ММ горит непрерывно на время показа
   s_startMs = millis();
   s_active = true;
 }
@@ -69,10 +69,9 @@ void updateAlarmView() {
   }
 
   if (!s_active) {
-    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() ||
-        isDateViewActive()) {
-      return; // идёт настройка времени/параметров/будильника или показ
-              // даты — это не режим часов
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isDateViewActive()) {
+      return;  // идёт настройка времени/параметров/будильника или показ
+               // даты — это не режим часов
     }
     if (buttonClicked(ButtonId::UP)) {
       enterAlarmView();
@@ -86,4 +85,6 @@ void updateAlarmView() {
   }
 }
 
-bool isAlarmViewActive() { return s_active; }
+bool isAlarmViewActive() {
+  return s_active;
+}

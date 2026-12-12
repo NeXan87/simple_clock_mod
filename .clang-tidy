@@ -18,17 +18,27 @@ Checks: >
     -cppcoreguidelines-pro-type-union-access,
     -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
     -cppcoreguidelines-special-member-functions,
-    -cppcoreguidelines-avoid-non-const-global-variables
+    -cppcoreguidelines-avoid-non-const-global-variables,
+    -cppcoreguidelines-macro-usage,
+    -modernize-deprecated-headers
 
 # Глобальные переменные и reinterpret_cast нужны в embedded (регистры, ISR),
 # поэтому перечисленные выше правила отключены намеренно.
+#
+# Константы проекта объявляются через #define в config.h (стандарт проекта для
+# Arduino/AVR) — cppcoreguidelines-macro-usage отключён.
+# Заголовки вида <stdint.h> — принятый в Arduino/AVR стиль, шаблоны скиллов
+# используют именно их — modernize-deprecated-headers отключён.
 
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
 
 CheckOptions:
+    # Функции и методы проекта — camelCase (см. skills/create-module/SKILL.md)
     - key: readability-identifier-naming.FunctionCase
-      value: lower_snake_case
+      value: camelBack
+    - key: readability-identifier-naming.MethodCase
+      value: camelBack
     - key: readability-identifier-naming.ClassCase
       value: CamelCase
     - key: readability-identifier-naming.StructCase
@@ -39,11 +49,15 @@ CheckOptions:
       value: UPPER_CASE
     - key: readability-identifier-naming.EnumeratorCase
       value: UPPER_CASE
+    # Переменные и параметры проекта — camelCase; static-переменные модулей
+    # (s_state и т.п.) — snake_case с префиксом s_
     - key: readability-identifier-naming.VariableCase
-      value: lower_snake_case
+      value: camelBack
     - key: readability-identifier-naming.LocalVariableCase
-      value: lower_snake_case
+      value: camelBack
     - key: readability-identifier-naming.ParameterCase
+      value: camelBack
+    - key: readability-identifier-naming.StaticVariableCase
       value: lower_snake_case
     - key: readability-identifier-naming.ConstantCase
       value: lower_snake_case
@@ -56,6 +70,6 @@ CheckOptions:
     - key: readability-identifier-naming.TypeAliasCase
       value: lower_snake_case
     - key: readability-identifier-naming.MemberCase
-      value: lower_snake_case
+      value: camelBack
     - key: readability-identifier-naming.MemberPrefix
       value: ""

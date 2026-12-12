@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "drivers/at24/at24.h"
 #include "drivers/bmp280/bmp280.h"
 #include "drivers/buttons/buttons.h"
@@ -16,7 +17,6 @@
 #include "ui/time_set/time_set.h"
 #include "utils/debug/debug.h"
 #include "utils/settings/settings.h"
-#include <Arduino.h>
 
 // период отладочного вывода light_sensor
 #define LIGHT_DEBUG_PERIOD_MS 1000

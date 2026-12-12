@@ -51,7 +51,7 @@ uint8_t ds3231GetWeekDay();
 /// До успешной инициализации записывает пустую строку.
 /// @param buf Буфер вызывающего кода.
 /// @param size Размер буфера в байтах.
-void ds3231GetTimeString(char *buf, uint8_t size);
+void ds3231GetTimeString(char* buf, uint8_t size);
 
 /// Устанавливает время RTC (дата сохраняется текущей). Некорректные
 /// значения игнорируются.

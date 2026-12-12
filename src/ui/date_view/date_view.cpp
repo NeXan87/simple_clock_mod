@@ -26,7 +26,7 @@ static void showDatePrimary() {
   uint8_t day = ds3231GetDay();
   uint8_t mon = ds3231GetMonth();
   char buf[5];
-  buf[0] = (char)('0' + day / 10); // ведущий ноль даты — норма
+  buf[0] = (char)('0' + day / 10);  // ведущий ноль даты — норма
   buf[1] = (char)('0' + day % 10);
   buf[2] = (char)('0' + mon / 10);
   buf[3] = (char)('0' + mon % 10);
@@ -37,9 +37,9 @@ static void showDatePrimary() {
 
 static void enterDateView() {
   s_savedSecondary = displayGetSecondaryActive();
-  displaySetSecondaryActive(SecondaryId::YEAR); // ГГГГ на доп. индикаторах
+  displaySetSecondaryActive(SecondaryId::YEAR);  // ГГГГ на доп. индикаторах
   showDatePrimary();
-  secondDotsBlinkOff(); // секундные точки гаснут на время показа
+  secondDotsBlinkOff();  // секундные точки гаснут на время показа
   s_startMs = millis();
   s_active = true;
 }
@@ -56,10 +56,9 @@ static void exitDateView() {
 
 void updateDateView() {
   if (!s_active) {
-    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() ||
-        isAlarmViewActive()) {
-      return; // идёт настройка времени/параметров/будильника или показ
-              // времени будильника — это не режим часов
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isAlarmViewActive()) {
+      return;  // идёт настройка времени/параметров/будильника или показ
+               // времени будильника — это не режим часов
     }
     if (buttonClicked(ButtonId::DOWN) && isDs3231Ok()) {
       enterDateView();
@@ -73,4 +72,6 @@ void updateDateView() {
   }
 }
 
-bool isDateViewActive() { return s_active; }
+bool isDateViewActive() {
+  return s_active;
+}

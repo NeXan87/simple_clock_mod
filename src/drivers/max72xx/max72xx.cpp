@@ -9,9 +9,8 @@
 #include "drivers/ds3231/ds3231.h"
 
 // Маппинг разрядов обязан покрывать все 8 физических без повторов
-static_assert(((1u << DISPLAY_DIGIT_H1) | (1u << DISPLAY_DIGIT_H2) |
-               (1u << DISPLAY_DIGIT_M1) | (1u << DISPLAY_DIGIT_M2) |
-               (1u << DISPLAY_DIGIT_S1) | (1u << DISPLAY_DIGIT_S2) |
+static_assert(((1u << DISPLAY_DIGIT_H1) | (1u << DISPLAY_DIGIT_H2) | (1u << DISPLAY_DIGIT_M1) |
+               (1u << DISPLAY_DIGIT_M2) | (1u << DISPLAY_DIGIT_S1) | (1u << DISPLAY_DIGIT_S2) |
                (1u << DISPLAY_DIGIT_S3) | (1u << DISPLAY_DIGIT_S4)) == 0xFF,
               "DISPLAY_DIGIT_* mapping must cover 0..7 without duplicates");
 
@@ -35,7 +34,9 @@ static void halSetDigit(uint8_t physDigit, uint8_t mask, bool dot) {
   disp.setChar(physDigit, mask | (dot ? 0x80 : 0x00));
 }
 
-static void halFlush() { disp.update(); }
+static void halFlush() {
+  disp.update();
+}
 
 // ---------- регистры MAX7219/7221 (протокол одинаков) ----------
 static constexpr uint8_t REG_DECODE_MODE = 0x09;
@@ -51,32 +52,29 @@ struct Glyph {
   uint8_t mask;
 };
 static constexpr Glyph FONT[] = {
-    {'0', 0x7E}, {'1', 0x30}, {'2', 0x6D}, {'3', 0x79}, {'4', 0x33},
-    {'5', 0x5B}, {'6', 0x5F}, {'7', 0x70}, {'8', 0x7F}, {'9', 0x7B},
-    {'A', 0x77}, {'B', 0x1F}, {'C', 0x4E}, {'D', 0x3F}, {'E', 0x4F},
-    {'F', 0x47}, {'G', 0x5E}, {'H', 0x37}, {'I', 0x30}, {'J', 0x3C},
-    {'L', 0x0E}, {'M', 0x76}, {'N', 0x15}, {'O', 0x3F}, {'P', 0x67},
-    {'S', 0x5B}, {'T', 0x0F}, {'U', 0x3E}, {'Y', 0x3B}, {'-', 0x01},
-    {' ', 0x00}, {'r', 0x05}, {'d', 0x3D}, {'t', 0x0F}};
+    {'0', 0x7E}, {'1', 0x30}, {'2', 0x6D}, {'3', 0x79}, {'4', 0x33}, {'5', 0x5B}, {'6', 0x5F}, {'7', 0x70}, {'8', 0x7F},
+    {'9', 0x7B}, {'A', 0x77}, {'B', 0x1F}, {'C', 0x4E}, {'D', 0x3F}, {'E', 0x4F}, {'F', 0x47}, {'G', 0x5E}, {'H', 0x37},
+    {'I', 0x30}, {'J', 0x3C}, {'L', 0x0E}, {'M', 0x76}, {'N', 0x15}, {'O', 0x3F}, {'P', 0x67}, {'S', 0x5B}, {'T', 0x0F},
+    {'U', 0x3E}, {'Y', 0x3B}, {'-', 0x01}, {' ', 0x00}, {'r', 0x05}, {'d', 0x3D}, {'t', 0x0F}};
 // M — «П» (настоящей M на 7 сегментах нет); d, t — строчные формы
 
 static uint8_t glyphForChar(char ch) {
-  for (const Glyph &g : FONT) {
+  for (const Glyph& g : FONT) {
     if (g.ch == ch) {
       return g.mask;
     }
   }
-  return 0x00; // неизвестный символ — гасим разряд
+  return 0x00;  // неизвестный символ — гасим разряд
 }
 
 static uint8_t digitGlyph(uint8_t d) {
-  return FONT[d].mask; // цифры 0..9 — первые элементы таблицы
+  return FONT[d].mask;  // цифры 0..9 — первые элементы таблицы
 }
 
 // спецсимволы — в аппаратном порядке битов MAX7219 (бит7=DP, бит6=A ... бит0=G)
-static constexpr uint8_t GLYPH_DEG = 0x63;       // A,B,F,G — градусовое кольцо
-static constexpr uint8_t GLYPH_PERCENT_1 = 0x63; // A,B,F,G
-static constexpr uint8_t GLYPH_PERCENT_2 = 0x1D; // G,C,D,E — нижнее кольцо
+static constexpr uint8_t GLYPH_DEG = 0x63;        // A,B,F,G — градусовое кольцо
+static constexpr uint8_t GLYPH_PERCENT_1 = 0x63;  // A,B,F,G
+static constexpr uint8_t GLYPH_PERCENT_2 = 0x1D;  // G,C,D,E — нижнее кольцо
 
 // ---------- состояние ----------
 static bool s_testActive = false;
@@ -88,15 +86,14 @@ static bool s_secValid[SEC_ID_COUNT] = {};
 static bool s_secError[SEC_ID_COUNT] = {};
 static int16_t s_secValue[SEC_ID_COUNT] = {};
 static SecondaryId s_secActive = SecondaryId::TEMP;
-static uint8_t s_secTextMasks[4] = {0, 0, 0, 0}; // глифы SecondaryId::TEXT
+static uint8_t s_secTextMasks[4] = {0, 0, 0, 0};  // глифы SecondaryId::TEXT
 static bool s_secRotate = true;
-static uint8_t s_rotateIdx = 0; // 0=TEMP, 1=HUMID, 2=PRESSURE
-static constexpr SecondaryId ROTATE_ORDER[3] = {
-    SecondaryId::TEMP, SecondaryId::HUMID, SecondaryId::PRESSURE};
-static uint8_t s_primaryDpMask = 0; // DP главных разрядов при override
+static uint8_t s_rotateIdx = 0;  // 0=TEMP, 1=HUMID, 2=PRESSURE
+static constexpr SecondaryId ROTATE_ORDER[3] = {SecondaryId::TEMP, SecondaryId::HUMID, SecondaryId::PRESSURE};
+static uint8_t s_primaryDpMask = 0;  // DP главных разрядов при override
 static bool s_primaryOverride = false;
 static uint8_t s_overrideMasks[4] = {0, 0, 0, 0};
-static bool s_alarmIndicator = false; // DP разряда M2 — индикатор будильника
+static bool s_alarmIndicator = false;  // DP разряда M2 — индикатор будильника
 
 static DisplayBlink s_blink = DisplayBlink::NONE;
 static bool s_blinkOn = true;
@@ -118,7 +115,7 @@ static void setDashes(uint8_t masks[4]) {
 
 // Число в n разрядов с гашением ведущих нулей и знаком перед старшей цифрой.
 // Возвращает false, если число со знаком не влезает в n разрядов.
-static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
+static bool numToN(uint8_t* out, uint8_t n, int32_t value) {
   if (n == 0) {
     return true;
   }
@@ -134,10 +131,10 @@ static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
     digits++;
   }
   if (uv >= p10 * 10) {
-    return false; // не влезает в n разрядов
+    return false;  // не влезает в n разрядов
   }
   if (neg && digits == n) {
-    return false; // некуда ставить знак
+    return false;  // некуда ставить знак
   }
 
   // раскладываем разряды: p10 уже стоит на весе старшей значащей цифры,
@@ -145,7 +142,7 @@ static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
   uint8_t first = (uint8_t)(n - digits);
   for (uint8_t i = 0; i < n; i++) {
     if (i < first) {
-      out[i] = 0x00; // ведущий разряд погашен
+      out[i] = 0x00;  // ведущий разряд погашен
     } else {
       // приведение к uint8_t — строго ПОСЛЕ % 10:
       // иначе байт переполняется и последняя цифра искажается
@@ -161,12 +158,11 @@ static bool numToN(uint8_t *out, uint8_t n, int32_t value) {
 }
 
 // Температура/влажность: 2 разряда значения + флаг точки на первом.
-static bool twoDigitValue(SecondaryId id, uint8_t out[2], bool &dot) {
+static bool twoDigitValue(SecondaryId id, uint8_t out[2], bool& dot) {
   int16_t v = s_secValue[(uint8_t)id];
-  uint8_t decimals = (id == SecondaryId::TEMP) ? DISPLAY_TEMP_DECIMALS
-                                               : DISPLAY_HUMID_DECIMALS;
+  uint8_t decimals = (id == SecondaryId::TEMP) ? DISPLAY_TEMP_DECIMALS : DISPLAY_HUMID_DECIMALS;
   if (id == SecondaryId::HUMID && v < 0) {
-    return false; // влажность отрицательной не бывает
+    return false;  // влажность отрицательной не бывает
   }
   if (decimals >= 1) {
     // формат X.Y: целая часть — одна цифра (|value| <= 99 десятых),
@@ -208,7 +204,7 @@ static void renderPrimary(uint8_t masks[8], bool dots[8], bool blinkOn) {
     m[2] = digitGlyph(mi / 10);
     m[3] = digitGlyph(mi % 10);
   } else {
-    setDashes(m); // RTC недоступен — «--:--»
+    setDashes(m);  // RTC недоступен — «--:--»
   }
   if (!blinkOn) {
     switch (s_blink) {
@@ -239,8 +235,7 @@ static void renderPrimary(uint8_t masks[8], bool dots[8], bool blinkOn) {
   dots[DISPLAY_DIGIT_H1] = s_primaryOverride && (s_primaryDpMask & 0x01);
   dots[DISPLAY_DIGIT_H2] = s_primaryOverride && (s_primaryDpMask & 0x02);
   dots[DISPLAY_DIGIT_M1] = s_primaryOverride && (s_primaryDpMask & 0x04);
-  dots[DISPLAY_DIGIT_M2] =
-      (s_primaryOverride && (s_primaryDpMask & 0x08)) || s_alarmIndicator;
+  dots[DISPLAY_DIGIT_M2] = (s_primaryOverride && (s_primaryDpMask & 0x08)) || s_alarmIndicator;
 }
 
 static void renderSecondary(uint8_t masks[8], bool dots[8]) {
@@ -263,8 +258,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
       masks[DISPLAY_DIGIT_S4] = glyphForChar('C');
       dots[DISPLAY_DIGIT_S1] = false;
     } else {
-      bool ok = s_secValid[(uint8_t)SecondaryId::TEMP] &&
-                twoDigitValue(SecondaryId::TEMP, m, dot);
+      bool ok = s_secValid[(uint8_t)SecondaryId::TEMP] && twoDigitValue(SecondaryId::TEMP, m, dot);
       if (ok) {
         masks[DISPLAY_DIGIT_S1] = m[0];
         masks[DISPLAY_DIGIT_S2] = m[1];
@@ -289,8 +283,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
       masks[DISPLAY_DIGIT_S4] = GLYPH_PERCENT_2;
       dots[DISPLAY_DIGIT_S1] = false;
     } else {
-      bool ok = s_secValid[(uint8_t)SecondaryId::HUMID] &&
-                twoDigitValue(SecondaryId::HUMID, m, dot);
+      bool ok = s_secValid[(uint8_t)SecondaryId::HUMID] && twoDigitValue(SecondaryId::HUMID, m, dot);
       if (ok) {
         masks[DISPLAY_DIGIT_S1] = m[0];
         masks[DISPLAY_DIGIT_S2] = m[1];
@@ -315,8 +308,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
       masks[DISPLAY_DIGIT_S4] = glyphForChar('P');
       dots[DISPLAY_DIGIT_S1] = false;
     } else {
-      bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] &&
-                numToN(m, 3, s_secValue[(uint8_t)SecondaryId::PRESSURE]);
+      bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] && numToN(m, 3, s_secValue[(uint8_t)SecondaryId::PRESSURE]);
       if (ok) {
         masks[DISPLAY_DIGIT_S1] = m[0];
         masks[DISPLAY_DIGIT_S2] = m[1];
@@ -342,7 +334,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
       if (day < 1 || day > 31 || mon < 1 || mon > 12) {
         setDashes(m);
       } else {
-        m[0] = digitGlyph(day / 10); // ведущий ноль для даты — норма
+        m[0] = digitGlyph(day / 10);  // ведущий ноль для даты — норма
         m[1] = digitGlyph(day % 10);
         m[2] = digitGlyph(mon / 10);
         m[3] = digitGlyph(mon % 10);
@@ -351,8 +343,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     for (uint8_t i = 0; i < 4; i++) {
       masks[DISPLAY_DIGIT_S1 + i] = m[i];
     }
-    dots[DISPLAY_DIGIT_S2] =
-        (m[0] != glyphForChar('-')); // точка на валидной дате
+    dots[DISPLAY_DIGIT_S2] = (m[0] != glyphForChar('-'));  // точка на валидной дате
     break;
   }
 
@@ -364,8 +355,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     break;
   }
   case SecondaryId::PARAM: {
-    bool ok = s_secValid[(uint8_t)SecondaryId::PARAM] &&
-              numToN(m, 4, s_secValue[(uint8_t)SecondaryId::PARAM]);
+    bool ok = s_secValid[(uint8_t)SecondaryId::PARAM] && numToN(m, 4, s_secValue[(uint8_t)SecondaryId::PARAM]);
     if (ok) {
       for (uint8_t i = 0; i < 4; i++) {
         masks[DISPLAY_DIGIT_S1 + i] = m[i];
@@ -384,7 +374,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     }
     break;
   }
-  case SecondaryId::COUNT: // служебное значение — не показывается
+  case SecondaryId::COUNT:  // служебное значение — не показывается
     setDashes(m);
     for (uint8_t i = 0; i < 4; i++) {
       masks[DISPLAY_DIGIT_S1 + i] = m[i];
@@ -402,10 +392,10 @@ void initDisplay() {
   digitalWrite(DISPLAY_LOAD_PIN, HIGH);
 
   halSend(REG_DISPLAY_TEST, 0x00);
-  halSend(REG_DECODE_MODE, 0x00); // no-decode — маски сегментов
-  halSend(REG_SCAN_LIMIT, 0x07);  // все 8 разрядов
+  halSend(REG_DECODE_MODE, 0x00);  // no-decode — маски сегментов
+  halSend(REG_SCAN_LIMIT, 0x07);   // все 8 разрядов
   halSend(REG_SHUTDOWN,
-          0x01); // нормальная работа (после подачи питания чип в shutdown)
+          0x01);  // нормальная работа (после подачи питания чип в shutdown)
   halSend(REG_INTENSITY, DISPLAY_BRIGHT_DAY);
 
   for (uint8_t d = 0; d < 8; d++) {
@@ -433,7 +423,7 @@ void updateDisplay() {
     // ступенчатый переход тест → дневная яркость считается нормой
     s_curBright = DISPLAY_BRIGHT_DAY;
     halSend(REG_INTENSITY, s_curBright);
-    s_lastUpdateMs = 0; // перерисоваться немедленно
+    s_lastUpdateMs = 0;  // перерисоваться немедленно
     s_lastRotateMs = now;
     s_lastBlinkMs = now;
     s_lastFadeMs = now;
@@ -444,8 +434,7 @@ void updateDisplay() {
   if (s_curBright != target) {
     int8_t diff = (int8_t)target - (int8_t)s_curBright;
     uint8_t absDiff = (diff < 0) ? (uint8_t)(-diff) : (uint8_t)diff;
-    uint32_t interval =
-        (DISPLAY_FADE_MS / absDiff) > 0 ? (DISPLAY_FADE_MS / absDiff) : 1;
+    uint32_t interval = (DISPLAY_FADE_MS / absDiff) > 0 ? (DISPLAY_FADE_MS / absDiff) : 1;
     if (now - s_lastFadeMs >= interval) {
       s_lastFadeMs = now;
       s_curBright += (target > s_curBright) ? 1 : (uint8_t)-1;
@@ -500,8 +489,7 @@ void displaySetSecondary(SecondaryId id, int16_t value) {
 void displaySetSecondaryActive(SecondaryId id) {
   if (id == SecondaryId::COUNT)
     return;
-  if (id == SecondaryId::TEMP || id == SecondaryId::HUMID ||
-      id == SecondaryId::PRESSURE) {
+  if (id == SecondaryId::TEMP || id == SecondaryId::HUMID || id == SecondaryId::PRESSURE) {
     s_secRotate = true;
   } else {
     s_secRotate = false;
@@ -519,7 +507,9 @@ void displaySetSecondaryText(const char symbols[4]) {
   s_lastRotateMs = millis();
 }
 
-void displaySetSecondaryEnabled(bool on) { s_secEnabled = on; }
+void displaySetSecondaryEnabled(bool on) {
+  s_secEnabled = on;
+}
 
 void displaySetPrimaryOverride(const char symbols[4]) {
   for (uint8_t i = 0; i < 4; i++) {
@@ -533,9 +523,13 @@ void displayClearPrimaryOverride() {
   s_primaryDpMask = 0;
 }
 
-void displaySetPrimaryDp(uint8_t mask) { s_primaryDpMask = mask; }
+void displaySetPrimaryDp(uint8_t mask) {
+  s_primaryDpMask = mask;
+}
 
-void displaySetAlarmIndicator(bool on) { s_alarmIndicator = on; }
+void displaySetAlarmIndicator(bool on) {
+  s_alarmIndicator = on;
+}
 
 void displaySetBlink(DisplayBlink mode) {
   s_blink = mode;
@@ -543,9 +537,13 @@ void displaySetBlink(DisplayBlink mode) {
   s_lastBlinkMs = millis();
 }
 
-void displaySetNightDim(bool on) { s_nightDim = on; }
+void displaySetNightDim(bool on) {
+  s_nightDim = on;
+}
 
-uint8_t displayGetBrightness() { return s_curBright; }
+uint8_t displayGetBrightness() {
+  return s_curBright;
+}
 
 SecondaryId displayGetSecondaryActive() {
   return s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;

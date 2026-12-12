@@ -15,11 +15,11 @@ bool isAt24Ready();
 /// @param buf приёмный буфер
 /// @param len количество байт
 /// Возвращает true при полном успешном чтении.
-bool at24Read(uint16_t addr, void *buf, uint16_t len);
+bool at24Read(uint16_t addr, void* buf, uint16_t len);
 
 /// Запись len байт по адресу addr (блокирующе, ~10 мс на страницу).
 /// @param addr адрес в EEPROM (0..4095)
 /// @param buf исходный буфер
 /// @param len количество байт
 /// Возвращает true при полном успешной записи.
-bool at24Write(uint16_t addr, const void *buf, uint16_t len);
+bool at24Write(uint16_t addr, const void* buf, uint16_t len);

@@ -23,8 +23,8 @@ void initDebug();
 #else
 
 /// Заглушки: при DEBUG_MODE = 0 вызовы разворачиваются в пустоту.
-#define debugPrintln(...) ((void)0)
-#define debugPrint(...) ((void)0)
+#define debugPrintln(...)  ((void)0)
+#define debugPrint(...)    ((void)0)
 #define debugPrintlnF(str) ((void)0)
 
 #endif

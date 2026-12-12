@@ -1,19 +1,19 @@
 #include "./light_sensor.h"
 
-#include <Arduino.h> // pinMode, analogRead, millis, A3 — в PlatformIO подключается явно
+#include <Arduino.h>  // pinMode, analogRead, millis, A3 — в PlatformIO подключается явно
 
 #include "config.h"
 
 // ---- внутреннее состояние ----
-static uint16_t s_sum = 0;        // сумма выборок текущего цикла
-static uint8_t s_sampleCount = 0; // собрано выборок в текущем цикле
-static uint16_t s_level = 0;      // усреднённый уровень 0..1023
+static uint16_t s_sum = 0;         // сумма выборок текущего цикла
+static uint8_t s_sampleCount = 0;  // собрано выборок в текущем цикле
+static uint16_t s_level = 0;       // усреднённый уровень 0..1023
 static uint8_t s_brightness = LIGHT_SENSOR_BRIGHT_MAX;
-static bool s_dark = false;         // состояние «полная темнота» с гистерезисом
-static bool s_valid = false;        // завершён хотя бы один полный цикл
-static bool s_sampling = false;     // идёт набор выборок текущего цикла
-static uint32_t s_lastSampleMs = 0; // время последней выборки
-static uint32_t s_cycleStartMs = 0; // время старта текущего цикла
+static bool s_dark = false;          // состояние «полная темнота» с гистерезисом
+static bool s_valid = false;         // завершён хотя бы один полный цикл
+static bool s_sampling = false;      // идёт набор выборок текущего цикла
+static uint32_t s_lastSampleMs = 0;  // время последней выборки
+static uint32_t s_cycleStartMs = 0;  // время старта текущего цикла
 
 void initLightSensor() {
   pinMode(LIGHT_SENSOR_PIN, INPUT);
@@ -40,7 +40,7 @@ void updateLightSensor() {
     s_sum = 0;
     s_sampleCount = 0;
     s_cycleStartMs = now;
-    s_lastSampleMs = 0; // первая выборка цикла берётся сразу
+    s_lastSampleMs = 0;  // первая выборка цикла берётся сразу
   }
 
   // пауза между выборками по millis(), без delay():
@@ -76,21 +76,26 @@ void updateLightSensor() {
   } else {
     // линейное отображение ADC 40 -> 255 ... ADC 900 -> 10;
     // умножение в uint32_t: (900-40)*255 не влезает в uint16_t
-    uint32_t span = (uint32_t)(avg - LIGHT_SENSOR_ADC_BRIGHT) *
-                    (LIGHT_SENSOR_BRIGHT_MAX - LIGHT_SENSOR_BRIGHT_MIN);
-    s_brightness =
-        LIGHT_SENSOR_BRIGHT_MAX -
-        (uint8_t)(span / (LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_ADC_BRIGHT));
+    uint32_t span = (uint32_t)(avg - LIGHT_SENSOR_ADC_BRIGHT) * (LIGHT_SENSOR_BRIGHT_MAX - LIGHT_SENSOR_BRIGHT_MIN);
+    s_brightness = LIGHT_SENSOR_BRIGHT_MAX - (uint8_t)(span / (LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_ADC_BRIGHT));
   }
 
   s_valid = true;
   s_sampling = false;
 }
 
-uint16_t getLightSensorLevel() { return s_level; }
+uint16_t getLightSensorLevel() {
+  return s_level;
+}
 
-uint8_t getLightSensorBrightness() { return s_brightness; }
+uint8_t getLightSensorBrightness() {
+  return s_brightness;
+}
 
-bool isLightSensorDark() { return s_dark; }
+bool isLightSensorDark() {
+  return s_dark;
+}
 
-bool isLightSensorValid() { return s_valid; }
+bool isLightSensorValid() {
+  return s_valid;
+}

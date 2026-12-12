@@ -1,6 +1,6 @@
 #include "./buzzer.h"
 
-#include <Arduino.h> // tone, noTone, pinMode, millis — в PlatformIO подключается явно
+#include <Arduino.h>  // tone, noTone, pinMode, millis — в PlatformIO подключается явно
 
 #include "config.h"
 
@@ -37,17 +37,17 @@ enum class BuzzerMode : uint8_t {
   MELODY,  // разовая мелодия-уведомление
 };
 
-static BuzzerMode s_mode = BuzzerMode::IDLE;      // при старте — тишина
-static bool s_alarmSound = false;                 // фаза будильника: true = «звук»
-static uint32_t s_alarmPhaseStartMs = 0;          // время начала текущей фазы будильника
-static const BuzzerNote *s_melodyNotes = nullptr; // ноты играющей мелодии
-static uint8_t s_melodyNoteCount = 0;             // количество нот играющей мелодии
-static uint8_t s_melodyNoteIndex = 0;             // индекс текущей ноты
-static uint32_t s_noteStartMs = 0;                // время начала текущей ноты
+static BuzzerMode s_mode = BuzzerMode::IDLE;       // при старте — тишина
+static bool s_alarmSound = false;                  // фаза будильника: true = «звук»
+static uint32_t s_alarmPhaseStartMs = 0;           // время начала текущей фазы будильника
+static const BuzzerNote* s_melodyNotes = nullptr;  // ноты играющей мелодии
+static uint8_t s_melodyNoteCount = 0;              // количество нот играющей мелодии
+static uint8_t s_melodyNoteIndex = 0;              // индекс текущей ноты
+static uint32_t s_noteStartMs = 0;                 // время начала текущей ноты
 
 // Запуск текущей ноты мелодии: частота 0 = пауза.
 static void buzzerPlayCurrentNote(uint32_t now) {
-  const BuzzerNote &note = s_melodyNotes[s_melodyNoteIndex];
+  const BuzzerNote& note = s_melodyNotes[s_melodyNoteIndex];
   if (note.freqHz == 0) {
     noTone(BUZZER_PIN);
   } else {
@@ -93,7 +93,7 @@ void updateBuzzer() {
 
 void buzzerAlarmOn() {
   if (s_mode == BuzzerMode::ALARM) {
-    return; // уже включён: повторные вызовы не сбивают ритм
+    return;  // уже включён: повторные вызовы не сбивают ритм
   }
   // Будильник в приоритете: играющая мелодия прекращается без доигрывания
   s_mode = BuzzerMode::ALARM;
@@ -105,7 +105,7 @@ void buzzerAlarmOn() {
 void buzzerAlarmOff() {
   if (s_mode == BuzzerMode::ALARM) {
     s_mode = BuzzerMode::IDLE;
-    noTone(BUZZER_PIN); // глушим немедленно
+    noTone(BUZZER_PIN);  // глушим немедленно
   }
 }
 
@@ -115,12 +115,14 @@ void buzzerNotify(NotificationId id) {
   if (isBuzzerBusy()) {
     return;
   }
-  const BuzzerMelody &melody = BUZZER_MELODIES[static_cast<uint8_t>(id)];
+  const BuzzerMelody& melody = BUZZER_MELODIES[static_cast<uint8_t>(id)];
   s_melodyNotes = melody.notes;
   s_melodyNoteCount = melody.count;
   s_melodyNoteIndex = 0;
   s_mode = BuzzerMode::MELODY;
-  buzzerPlayCurrentNote(millis()); // первая нота стартует сразу
+  buzzerPlayCurrentNote(millis());  // первая нота стартует сразу
 }
 
-bool isBuzzerBusy() { return s_mode != BuzzerMode::IDLE; }
+bool isBuzzerBusy() {
+  return s_mode != BuzzerMode::IDLE;
+}

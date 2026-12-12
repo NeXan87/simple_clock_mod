@@ -20,7 +20,7 @@ static_assert(sizeof(buttons) / sizeof(buttons[0]) == BUTTONS_TOTAL,
 void initButtons() {
   // Значения по умолчанию EncButton v3 совпадают с нашими, но задаём
   // явно из config.h, чтобы тайминги не зависели от версии библиотеки
-  for (Button &b : buttons) {
+  for (Button& b : buttons) {
     b.setDebTimeout(BUTTONS_DEBOUNCE_MS);
     b.setHoldTimeout(BUTTONS_HOLD_MS);
     b.setStepTimeout(BUTTONS_STEP_MS);
@@ -29,7 +29,7 @@ void initButtons() {
 }
 
 void updateButtons() {
-  for (Button &b : buttons) {
+  for (Button& b : buttons) {
     b.tick();
   }
 }

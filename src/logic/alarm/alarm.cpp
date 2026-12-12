@@ -24,27 +24,27 @@ static constexpr uint16_t ALARM_MINUTES_MAX = 24U * 60U - 1U;
 static constexpr uint16_t ALARM_LATCH_NONE = 0xFFFF;
 
 struct Slot {
-  uint16_t magic;  // байты 0–1
-  uint8_t version; // байт 2
-  uint8_t enabled; // байт 3: 0/1
-  uint16_t value;  // байты 4–5: минуты суток 0..1439
-  uint16_t crc;    // байты 6–7: CRC-16/Modbus по байтам 0–5
+  uint16_t magic;   // байты 0–1
+  uint8_t version;  // байт 2
+  uint8_t enabled;  // байт 3: 0/1
+  uint16_t value;   // байты 4–5: минуты суток 0..1439
+  uint16_t crc;     // байты 6–7: CRC-16/Modbus по байтам 0–5
 };
 static_assert(sizeof(Slot) == 8, "Slot layout must be 8 bytes");
 
 // ---- состояние (ОЗУ; дефолт при невалидном слоте — 00:00, выключен) ----
 static bool s_enabled = false;
-static uint16_t s_value = 0;      // время срабатывания, минуты суток
-static bool s_ringing = false;    // звучит сигнал
-static uint32_t s_ringStartMs = 0; // момент запуска сигнала
-static bool s_suppressed = false; // кнопки ушли на гашение в этом цикле
+static uint16_t s_value = 0;        // время срабатывания, минуты суток
+static bool s_ringing = false;      // звучит сигнал
+static uint32_t s_ringStartMs = 0;  // момент запуска сигнала
+static bool s_suppressed = false;   // кнопки ушли на гашение в этом цикле
 // latch «HH:MM последнего срабатывания» в минутах суток: не даёт
 // перезапустить сигнал внутри той же минуты
 static uint16_t s_lastFired = ALARM_LATCH_NONE;
 
 // CRC-16/Modbus (poly 0xA001) — локальная копия функции из settings.cpp;
 // выносить в общий util не требуется
-static uint16_t crc16(const uint8_t *data, uint16_t len) {
+static uint16_t crc16(const uint8_t* data, uint16_t len) {
   uint16_t crc = 0xFFFF;
   while (len--) {
     crc ^= static_cast<uint16_t>(*data++);
@@ -56,17 +56,17 @@ static uint16_t crc16(const uint8_t *data, uint16_t len) {
 }
 
 // Чтение слота: false — слота нет или он невалиден, работают дефолты.
-static bool slotRead(bool &enabled, uint16_t &value) {
+static bool slotRead(bool& enabled, uint16_t& value) {
   Slot slot;
   if (!at24Read(ALARM_EEPROM_ADDR, &slot, sizeof(slot))) {
-    return false; // EEPROM молчит
+    return false;  // EEPROM молчит
   }
   if (slot.magic != ALARM_MAGIC || slot.version != ALARM_LAYOUT_VERSION) {
-    return false; // пустая EEPROM (0xFF) или чужая раскладка
+    return false;  // пустая EEPROM (0xFF) или чужая раскладка
   }
-  const uint8_t *p = reinterpret_cast<const uint8_t *>(&slot);
+  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
-    return false; // запись оборвалась при сбое питания
+    return false;  // запись оборвалась при сбое питания
   }
   if (slot.value > ALARM_MINUTES_MAX) {
     return false;
@@ -106,7 +106,7 @@ void updateAlarm() {
     if (anyButton) {
       buzzerAlarmOff();
       s_ringing = false;
-      s_suppressed = true; // события кнопок «потрачены» на гашение
+      s_suppressed = true;  // события кнопок «потрачены» на гашение
       return;
     }
     // автоотключение: будильник выключается совсем — на следующий день сам
@@ -126,8 +126,7 @@ void updateAlarm() {
   if (!s_enabled || !isDs3231Ok()) {
     return;
   }
-  uint16_t now =
-      static_cast<uint16_t>(ds3231GetHour()) * 60U + ds3231GetMinute();
+  uint16_t now = static_cast<uint16_t>(ds3231GetHour()) * 60U + ds3231GetMinute();
   if (now != s_value) {
     // минута срабатывания ушла — взводим latch заново: на следующий день
     // совпадение сработает снова
@@ -135,7 +134,7 @@ void updateAlarm() {
     return;
   }
   if (s_lastFired == now) {
-    return; // в этой минуте сигнал уже запускался
+    return;  // в этой минуте сигнал уже запускался
   }
   s_lastFired = now;
   s_ringing = true;
@@ -143,11 +142,17 @@ void updateAlarm() {
   buzzerAlarmOn();
 }
 
-bool alarmIsEnabled() { return s_enabled; }
+bool alarmIsEnabled() {
+  return s_enabled;
+}
 
-uint8_t alarmGetHour() { return static_cast<uint8_t>(s_value / 60U); }
+uint8_t alarmGetHour() {
+  return static_cast<uint8_t>(s_value / 60U);
+}
 
-uint8_t alarmGetMinute() { return static_cast<uint8_t>(s_value % 60U); }
+uint8_t alarmGetMinute() {
+  return static_cast<uint8_t>(s_value % 60U);
+}
 
 void alarmSetTime(uint8_t h, uint8_t m) {
   // некорректное любое поле — игнорируем весь вызов: частичная запись
@@ -160,24 +165,27 @@ void alarmSetTime(uint8_t h, uint8_t m) {
 
 bool alarmStore() {
   if (!isAt24Ready()) {
-    return false; // EEPROM недоступна — сохранять некуда
+    return false;  // EEPROM недоступна — сохранять некуда
   }
   Slot slot;
   slot.magic = ALARM_MAGIC;
   slot.version = ALARM_LAYOUT_VERSION;
   slot.enabled = s_enabled ? 1 : 0;
   slot.value = s_value;
-  const uint8_t *p = reinterpret_cast<const uint8_t *>(&slot);
+  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
   return at24Write(ALARM_EEPROM_ADDR, &slot, sizeof(slot));
 }
 
 void alarmSetEnabled(bool on) {
   s_enabled = on;
-  displaySetAlarmIndicator(s_enabled); // индикатор — при каждом изменении
+  displaySetAlarmIndicator(s_enabled);  // индикатор — при каждом изменении
 }
 
-bool alarmIsRinging() { return s_ringing; }
+bool alarmIsRinging() {
+  return s_ringing;
+}
 
-bool alarmInputSuppressed() { return s_suppressed; }
-
+bool alarmInputSuppressed() {
+  return s_suppressed;
+}

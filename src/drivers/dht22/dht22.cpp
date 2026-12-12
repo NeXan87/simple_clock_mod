@@ -13,8 +13,8 @@ static DHT dhtSensor(DHT22_PIN, DHT22);
 // «протухшие» значения валидными вечно.
 static bool s_tempValid = false;
 static bool s_humValid = false;
-static float s_temp = 0.0f; // °C
-static float s_hum = 0.0f;  // %
+static float s_temp = 0.0f;  // °C
+static float s_hum = 0.0f;   // %
 static uint32_t s_lastPollMs = 0;
 
 // Десятые доли с корректным округлением для отрицательных значений
@@ -35,8 +35,8 @@ void updateDht22() {
   }
   s_lastPollMs = now;
 
-  float t = dhtSensor.readTemperature(); // NaN при сбое
-  float h = dhtSensor.readHumidity();    // NaN при сбое
+  float t = dhtSensor.readTemperature();  // NaN при сбое
+  float h = dhtSensor.readHumidity();     // NaN при сбое
 
   s_tempValid = !isnan(t) && t >= DHT22_TEMP_MIN && t <= DHT22_TEMP_MAX;
   s_humValid = !isnan(h) && h >= 0.0f && h <= 100.0f;
@@ -57,14 +57,26 @@ void updateDht22() {
   }
 }
 
-float dht22GetTemp() { return s_temp; }
+float dht22GetTemp() {
+  return s_temp;
+}
 
-int16_t dht22GetTempTenths() { return toTenths(s_temp); }
+int16_t dht22GetTempTenths() {
+  return toTenths(s_temp);
+}
 
-float dht22GetHum() { return s_hum; }
+float dht22GetHum() {
+  return s_hum;
+}
 
-int16_t dht22GetHumTenths() { return toTenths(s_hum); }
+int16_t dht22GetHumTenths() {
+  return toTenths(s_hum);
+}
 
-bool isDht22TempValid() { return s_tempValid; }
+bool isDht22TempValid() {
+  return s_tempValid;
+}
 
-bool isDht22HumValid() { return s_humValid; }
+bool isDht22HumValid() {
+  return s_humValid;
+}

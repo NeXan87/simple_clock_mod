@@ -19,7 +19,7 @@
 static AlarmSetState s_state = AlarmSetState::IDLE;
 static uint8_t s_hour = 0;
 static uint8_t s_minute = 0;
-static bool s_dirty = false; // время менялось — сохранить при выходе
+static bool s_dirty = false;  // время менялось — сохранить при выходе
 static uint32_t s_lastEventMs = 0;
 
 // ЧЧММ времени будильника на главные разряды (override с ведущими нулями).
@@ -41,8 +41,8 @@ static void enterEditor() {
   s_lastEventMs = millis();
   s_state = AlarmSetState::HOURS;
   showAlarmTime();
-  editViewApply(EditField::HOURS); // мигание часов, постоянные средние точки
-  displaySetSecondaryText("ALAr"); // метка режима: ALARM без M — 4 разряда
+  editViewApply(EditField::HOURS);  // мигание часов, постоянные средние точки
+  displaySetSecondaryText("ALAr");  // метка режима: ALARM без M — 4 разряда
 }
 
 // Выход: снять override, мигание и метку на 8888, вернуть секундным точкам
@@ -50,8 +50,7 @@ static void enterEditor() {
 static void exitEditor() {
   displayClearPrimaryOverride();
   displaySetBlink(DisplayBlink::NONE);
-  displaySetSecondaryActive(
-      SecondaryId::TEMP); // снять метку — вернуть ротацию доп. показаний
+  displaySetSecondaryActive(SecondaryId::TEMP);  // снять метку — вернуть ротацию доп. показаний
   secondDotsForceOff();
   secondDotsBlinkOn();
   s_state = AlarmSetState::IDLE;
@@ -84,8 +83,7 @@ void updateAlarmSet() {
     // Вход — двойной клик SELECT. Не входим поверх владельцев табло:
     // time_set, param_set, показ даты и показ времени будильника (как
     // time_set не входит поверх даты)
-    if (isTimeSetActive() || isParamSetActive() || isDateViewActive() ||
-        isAlarmViewActive()) {
+    if (isTimeSetActive() || isParamSetActive() || isDateViewActive() || isAlarmViewActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 2)) {
@@ -98,9 +96,9 @@ void updateAlarmSet() {
 
   // Длинное UP/DOWN — переключение enabled; состояние редактора не меняется
   if (buttonHeld(ButtonId::UP) || buttonHeld(ButtonId::DOWN)) {
-    alarmSetEnabled(!alarmIsEnabled()); // DP4 гаснет/загорается немедленно
+    alarmSetEnabled(!alarmIsEnabled());  // DP4 гаснет/загорается немедленно
     if (alarmStore()) {
-      buzzerNotify(NotificationId::SAVE_OK); // неудачная запись — без бипа
+      buzzerNotify(NotificationId::SAVE_OK);  // неудачная запись — без бипа
     }
     s_lastEventMs = now;
     return;
@@ -126,10 +124,8 @@ void updateAlarmSet() {
   }
   if (buttonClicked(ButtonId::SELECT)) {
     // цикл поля: часы → минуты → часы
-    s_state = (s_state == AlarmSetState::HOURS) ? AlarmSetState::MINUTES
-                                                : AlarmSetState::HOURS;
-    editViewApply((s_state == AlarmSetState::HOURS) ? EditField::HOURS
-                                                    : EditField::MINUTES);
+    s_state = (s_state == AlarmSetState::HOURS) ? AlarmSetState::MINUTES : AlarmSetState::HOURS;
+    editViewApply((s_state == AlarmSetState::HOURS) ? EditField::HOURS : EditField::MINUTES);
     anyEvent = true;
   }
 
@@ -138,8 +134,10 @@ void updateAlarmSet() {
     return;
   }
   if (now - s_lastEventMs >= ALARM_IDLE_MS) {
-    exitEditor(); // без сохранения
+    exitEditor();  // без сохранения
   }
 }
 
-bool isAlarmSetActive() { return s_state != AlarmSetState::IDLE; }
+bool isAlarmSetActive() {
+  return s_state != AlarmSetState::IDLE;
+}

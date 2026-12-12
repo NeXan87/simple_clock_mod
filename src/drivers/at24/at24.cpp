@@ -12,13 +12,15 @@ void initAt24() {
   s_ready = (Wire.endTransmission() == 0);
 }
 
-bool isAt24Ready() { return s_ready; }
+bool isAt24Ready() {
+  return s_ready;
+}
 
-bool at24Read(uint16_t addr, void *buf, uint16_t len) {
+bool at24Read(uint16_t addr, void* buf, uint16_t len) {
   if (!s_ready || buf == nullptr) {
     return false;
   }
-  uint8_t *p = static_cast<uint8_t *>(buf);
+  uint8_t* p = static_cast<uint8_t*>(buf);
   while (len > 0) {
     uint16_t chunk = len;
     if (chunk > AT24_WIRE_CHUNK) {
@@ -27,11 +29,10 @@ bool at24Read(uint16_t addr, void *buf, uint16_t len) {
     Wire.beginTransmission(AT24_I2C_ADDR);
     Wire.write(static_cast<uint8_t>(addr >> 8));
     Wire.write(static_cast<uint8_t>(addr & 0xFF));
-    if (Wire.endTransmission(false) != 0) { // repeated start
+    if (Wire.endTransmission(false) != 0) {  // repeated start
       return false;
     }
-    if (Wire.requestFrom(static_cast<int>(AT24_I2C_ADDR),
-                         static_cast<int>(chunk)) != chunk) {
+    if (Wire.requestFrom(static_cast<int>(AT24_I2C_ADDR), static_cast<int>(chunk)) != chunk) {
       return false;
     }
     for (uint16_t i = 0; i < chunk; ++i) {
@@ -44,7 +45,7 @@ bool at24Read(uint16_t addr, void *buf, uint16_t len) {
   return true;
 }
 
-static bool at24WritePage(uint16_t addr, const uint8_t *data, uint16_t len) {
+static bool at24WritePage(uint16_t addr, const uint8_t* data, uint16_t len) {
   Wire.beginTransmission(AT24_I2C_ADDR);
   Wire.write(static_cast<uint8_t>(addr >> 8));
   Wire.write(static_cast<uint8_t>(addr & 0xFF));
@@ -63,11 +64,11 @@ static bool at24WritePage(uint16_t addr, const uint8_t *data, uint16_t len) {
   return false;
 }
 
-bool at24Write(uint16_t addr, const void *buf, uint16_t len) {
+bool at24Write(uint16_t addr, const void* buf, uint16_t len) {
   if (!s_ready || buf == nullptr) {
     return false;
   }
-  const uint8_t *p = static_cast<const uint8_t *>(buf);
+  const uint8_t* p = static_cast<const uint8_t*>(buf);
   while (len > 0) {
     // запись не переходит границу страницы: чип заворачивает адрес внутри
     // страницы

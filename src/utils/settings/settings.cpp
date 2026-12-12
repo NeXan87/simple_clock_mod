@@ -19,11 +19,10 @@ struct Slot {
   uint16_t value;
   uint16_t crc;
 };
-static_assert(sizeof(Slot) == SETTINGS_SLOT_SIZE,
-              "Slot layout must match SETTINGS_SLOT_SIZE");
+static_assert(sizeof(Slot) == SETTINGS_SLOT_SIZE, "Slot layout must match SETTINGS_SLOT_SIZE");
 
 struct ParamDesc {
-  uint16_t def; // дефолт из config.h (копия define)
+  uint16_t def;  // дефолт из config.h (копия define)
   uint16_t min;
   uint16_t max;
   bool isTime;
@@ -37,8 +36,7 @@ struct ParamDesc {
 static constexpr ParamDesc PARAMS[] = {};
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
-static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL,
-              "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
+static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -47,7 +45,7 @@ static bool s_stored[PARAMS_COUNT];
 static bool s_ready = false;
 
 // CRC-16/Modbus (poly 0xA001) — без изменений
-static uint16_t crc16(const uint8_t *data, uint16_t len) {
+static uint16_t crc16(const uint8_t* data, uint16_t len) {
   uint16_t crc = 0xFFFF;
   while (len--) {
     crc ^= static_cast<uint16_t>(*data++);
@@ -62,7 +60,7 @@ static uint16_t slotAddr(uint8_t param) {
   return static_cast<uint16_t>(param) * SETTINGS_SLOT_SIZE;
 }
 
-static bool slotRead(uint8_t param, uint16_t &out) {
+static bool slotRead(uint8_t param, uint16_t& out) {
   if (param >= PARAMS_COUNT) {
     return false;
   }
@@ -73,7 +71,7 @@ static bool slotRead(uint8_t param, uint16_t &out) {
   if (slot.magic != SETTINGS_MAGIC || slot.version != SETTINGS_LAYOUT_VERSION) {
     return false;
   }
-  const uint8_t *p = reinterpret_cast<const uint8_t *>(&slot);
+  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
     return false;
   }
@@ -84,9 +82,13 @@ static bool slotRead(uint8_t param, uint16_t &out) {
   return true;
 }
 
-bool settingsIsReady() { return s_ready; }
+bool settingsIsReady() {
+  return s_ready;
+}
 
-bool settingsIsDefined(uint8_t param) { return param < PARAMS_COUNT; }
+bool settingsIsDefined(uint8_t param) {
+  return param < PARAMS_COUNT;
+}
 
 bool settingsIsStored(uint8_t param) {
   return (param < PARAMS_COUNT) ? s_stored[param] : false;
@@ -100,7 +102,7 @@ void settingsSetValue(uint8_t param, uint16_t value) {
   if (param >= PARAMS_COUNT) {
     return;
   }
-  const ParamDesc &d = PARAMS[param];
+  const ParamDesc& d = PARAMS[param];
   if (value < d.min) {
     value = d.min;
   }
@@ -119,7 +121,7 @@ bool settingsSaveParam(uint8_t param) {
   slot.version = SETTINGS_LAYOUT_VERSION;
   slot.reserved = 0;
   slot.value = s_values[param];
-  const uint8_t *p = reinterpret_cast<const uint8_t *>(&slot);
+  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
 
   if (!at24Write(slotAddr(param), &slot, sizeof(slot))) {
@@ -129,7 +131,7 @@ bool settingsSaveParam(uint8_t param) {
   return true;
 }
 
-void settingsGetRange(uint8_t param, uint16_t &minV, uint16_t &maxV) {
+void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV) {
   if (param >= PARAMS_COUNT) {
     minV = 0;
     maxV = 0;

@@ -4,16 +4,16 @@
 
 #include "config.h"
 
+#include <Arduino.h>
 #include "drivers/buttons/buttons.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
-#include "drivers/second_dots/second_dots.h" // путь к драйверу секундных точек
+#include "drivers/second_dots/second_dots.h"  // путь к драйверу секундных точек
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "utils/edit_view/edit_view.h"
-#include <Arduino.h>
 
 static bool s_active = false;
 // Редактируемое поле — EditField из utils/edit_view. Порядок переключения
@@ -24,17 +24,13 @@ static uint8_t s_minute = 0;
 static uint8_t s_day = 1;
 static uint8_t s_month = 1;
 static uint16_t s_year = TIME_SET_YEAR_MIN;
-static bool s_timeDirty =
-    false; // трогались ли поля времени (запись времени при выходе)
-static bool s_dateDirty =
-    false; // трогались ли поля даты (запись даты при выходе)
+static bool s_timeDirty = false;  // трогались ли поля времени (запись времени при выходе)
+static bool s_dateDirty = false;  // трогались ли поля даты (запись даты при выходе)
 static uint32_t s_lastEventMs = 0;
 
 // Число дней в месяцах; февраль корректируется по году.
-static const uint8_t kDaysInMonth[12] = {31, 28, 31, 30, 31, 30,
-                                         31, 31, 30, 31, 30, 31};
-static_assert(sizeof(kDaysInMonth) / sizeof(kDaysInMonth[0]) == 12,
-              "kDaysInMonth must have 12 entries");
+static const uint8_t kDaysInMonth[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+static_assert(sizeof(kDaysInMonth) / sizeof(kDaysInMonth[0]) == 12, "kDaysInMonth must have 12 entries");
 
 // Циклический шаг: hi -> lo, lo -> hi.
 static int16_t wrapValue(int16_t v, int16_t lo, int16_t hi, int8_t delta) {
@@ -115,17 +111,17 @@ static void stepField(int8_t delta) {
   switch (s_field) {
   case EditField::HOURS:
     s_hour = (uint8_t)((s_hour + 24 + delta) % 24);
-    s_timeDirty = true; // время менялось — записать при выходе
+    s_timeDirty = true;  // время менялось — записать при выходе
     break;
   case EditField::MINUTES:
     s_minute = (uint8_t)((s_minute + 60 + delta) % 60);
-    s_timeDirty = true; // время менялось — записать при выходе
+    s_timeDirty = true;  // время менялось — записать при выходе
     break;
   case EditField::DAY:
     // шаг только в пределах реального числа дней выбранного месяца/года,
     // иначе ds3231SetDate() молча отклонит запись (см. clampDay)
     s_day = (uint8_t)wrapValue(s_day, 1, daysInMonth(s_month, s_year), delta);
-    s_dateDirty = true; // день менялся — дату нужно записать при выходе
+    s_dateDirty = true;  // день менялся — дату нужно записать при выходе
     break;
   case EditField::MONTH:
     s_month = (uint8_t)wrapValue(s_month, 1, 12, delta);
@@ -133,8 +129,7 @@ static void stepField(int8_t delta) {
     clampDay();
     break;
   case EditField::YEAR:
-    s_year = (uint16_t)wrapValue((int16_t)s_year, TIME_SET_YEAR_MIN,
-                                 TIME_SET_YEAR_MAX, delta);
+    s_year = (uint16_t)wrapValue((int16_t)s_year, TIME_SET_YEAR_MIN, TIME_SET_YEAR_MAX, delta);
     s_dateDirty = true;
     clampDay();
     break;
@@ -160,9 +155,9 @@ static void nextField() {
     s_field = EditField::HOURS;
     break;
   }
-  editViewApply(s_field); // мигание и точки нового поля
+  editViewApply(s_field);  // мигание и точки нового поля
   refreshShownValue();
-  refreshSecondaryLabel(); // tIME / dAtE по группе нового поля
+  refreshSecondaryLabel();  // tIME / dAtE по группе нового поля
 }
 
 // Выход из режима: с записью (save=true — по удержанию SELECT) или без
@@ -174,16 +169,15 @@ static void exitTimeSet(bool save) {
     // кэш GyverDS3231 до 30 с плавно «дотягивает» время назад — секунда
     // замирает, мигание секундных точек гаснет (StampKeeper::sync).
     if (s_timeDirty) {
-      ds3231SetTime(s_hour, s_minute, 0); // дата сохраняется прежней
+      ds3231SetTime(s_hour, s_minute, 0);  // дата сохраняется прежней
     }
     if (s_dateDirty) {
-      ds3231SetDate(s_day, s_month, s_year); // время сохраняется текущим
+      ds3231SetDate(s_day, s_month, s_year);  // время сохраняется текущим
     }
   }
   displaySetBlink(DisplayBlink::NONE);
   displayClearPrimaryOverride();
-  displaySetSecondaryActive(
-      SecondaryId::TEMP); // снять метку — вернуть ротацию доп. показаний
+  displaySetSecondaryActive(SecondaryId::TEMP);  // снять метку — вернуть ротацию доп. показаний
   secondDotsForceOff();
   secondDotsBlinkOn();
   s_active = false;
@@ -191,7 +185,7 @@ static void exitTimeSet(bool save) {
 
 void timeSetStart() {
   if (s_active) {
-    return; // защита от повторного входа (например, программного)
+    return;  // защита от повторного входа (например, программного)
   }
 
   s_hour = ds3231GetHour();
@@ -205,9 +199,9 @@ void timeSetStart() {
   s_active = true;
   s_lastEventMs = millis();
 
-  overrideNumber((uint16_t)s_hour * 100 + s_minute); // замороженное ЧЧ:ММ
-  editViewApply(s_field); // мигание часов и постоянные средние точки
-  refreshSecondaryLabel(); // метка tIME на доп. индикаторах
+  overrideNumber((uint16_t)s_hour * 100 + s_minute);  // замороженное ЧЧ:ММ
+  editViewApply(s_field);                             // мигание часов и постоянные средние точки
+  refreshSecondaryLabel();                            // метка tIME на доп. индикаторах
 }
 
 void updateTimeSet() {
@@ -228,7 +222,7 @@ void updateTimeSet() {
     } else {
       exitTimeSet(true);
     }
-    return; // held-событие этого цикла обработано, дальше не читаем
+    return;  // held-событие этого цикла обработано, дальше не читаем
   }
 
   if (!s_active) {
@@ -246,7 +240,7 @@ void updateTimeSet() {
     anyEvent = true;
   }
   if (buttonHeld(ButtonId::SELECT)) {
-    exitTimeSet(true); // запись в RTC при выходе удержанием
+    exitTimeSet(true);  // запись в RTC при выходе удержанием
     return;
   }
   if (buttonClicked(ButtonId::SELECT)) {
@@ -259,8 +253,10 @@ void updateTimeSet() {
     return;
   }
   if (now - s_lastEventMs >= TIME_SET_IDLE_MS) {
-    exitTimeSet(false); // без записи: время в RTC не менялось
+    exitTimeSet(false);  // без записи: время в RTC не менялось
   }
 }
 
-bool isTimeSetActive() { return s_active; }
+bool isTimeSetActive() {
+  return s_active;
+}

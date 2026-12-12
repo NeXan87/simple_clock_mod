@@ -37,7 +37,7 @@ bool settingsSaveParam(uint8_t param);
 /// @param param номер параметра
 /// @param minV минимальное значение
 /// @param maxV максимальное значение
-void settingsGetRange(uint8_t param, uint16_t &minV, uint16_t &maxV);
+void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV);
 
 /// Возвращает true, если значение параметра — время суток (рендер ЧЧ:ММ).
 /// @param param номер параметра

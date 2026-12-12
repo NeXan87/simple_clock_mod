@@ -1,22 +1,22 @@
 #include "./bmp280.h"
 
-#include "config.h"
 #include <Wire.h>
 #include <stdint.h>
+#include "config.h"
 
-#include "drivers/max72xx/max72xx.h"
 #include <Arduino.h>
+#include "drivers/max72xx/max72xx.h"
 
 // ---------- Регистры BMP280 (даташит Bosch BST-BMP280-DS001) ----------
-#define BMP280_REG_ID 0xD0        // chip ID, должен быть 0x58
-#define BMP280_REG_RESET 0xE0     // программный сброс
-#define BMP280_REG_CTRL_MEAS 0xF4 // режим и передискретизация
-#define BMP280_REG_CONFIG 0xF5    // standby / фильтр
-#define BMP280_REG_DATA 0xF7      // 6 байт: P[3], T[3], MSB сначала
-#define BMP280_REG_CAL 0x88       // 26 байт калибровки (0x88..0xA1)
+#define BMP280_REG_ID        0xD0  // chip ID, должен быть 0x58
+#define BMP280_REG_RESET     0xE0  // программный сброс
+#define BMP280_REG_CTRL_MEAS 0xF4  // режим и передискретизация
+#define BMP280_REG_CONFIG    0xF5  // standby / фильтр
+#define BMP280_REG_DATA      0xF7  // 6 байт: P[3], T[3], MSB сначала
+#define BMP280_REG_CAL       0x88  // 26 байт калибровки (0x88..0xA1)
 
 #define BMP280_CHIP_ID_VAL 0x58
-#define BMP280_RESET_CMD 0xB6
+#define BMP280_RESET_CMD   0xB6
 
 // ctrl_meas: osrs_t = x1 (001), osrs_p = x8 (100), mode = normal (11)
 #define BMP280_CTRL_MEAS 0x33
@@ -25,10 +25,10 @@
 
 // ---------- Калибровочные коэффициенты ----------
 struct Bmp280Cal {
-  uint16_t T1; // беззнаковый — единственный из калибровки
+  uint16_t T1;  // беззнаковый — единственный из калибровки
   int16_t T2;
   int16_t T3;
-  uint16_t P1; // тоже беззнаковый
+  uint16_t P1;  // тоже беззнаковый
   int16_t P2;
   int16_t P3;
   int16_t P4;
@@ -48,14 +48,14 @@ static bool s_pressureValid = false;
 static int8_t s_tempC = 0;
 static bool s_tempValid = false;
 static uint32_t s_lastPollMs = 0;
-static int32_t s_tFine = 0; // t_fine нужен давлению для компенсации
+static int32_t s_tFine = 0;  // t_fine нужен давлению для компенсации
 
 // ---------- Низкоуровневый I2C ----------
 
-static bool readRegs(uint8_t addr, uint8_t reg, uint8_t *buf, uint8_t len) {
+static bool readRegs(uint8_t addr, uint8_t reg, uint8_t* buf, uint8_t len) {
   Wire.beginTransmission(addr);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) { // repeated start
+  if (Wire.endTransmission(false) != 0) {  // repeated start
     return false;
   }
   if (Wire.requestFrom(addr, len) != len) {
@@ -75,10 +75,12 @@ static bool writeReg(uint8_t addr, uint8_t reg, uint8_t val) {
 }
 
 // little-endian: младший байт первый — так в BMP280 лежит вся калибровка
-static uint16_t leU16(const uint8_t *b) {
+static uint16_t leU16(const uint8_t* b) {
   return (uint16_t)b[0] | ((uint16_t)b[1] << 8);
 }
-static int16_t leI16(const uint8_t *b) { return (int16_t)leU16(b); }
+static int16_t leI16(const uint8_t* b) {
+  return (int16_t)leU16(b);
+}
 
 // ---------- Поиск и настройка ----------
 // Адрес неизвестен заранее (зависит от перемычки SDO), поэтому ищем по обоим
@@ -89,8 +91,7 @@ static bool findSensor() {
   const uint8_t addrs[2] = {BMP280_I2C_ADDR_1, BMP280_I2C_ADDR_2};
   for (uint8_t i = 0; i < 2; i++) {
     uint8_t id = 0;
-    if (!readRegs(addrs[i], BMP280_REG_ID, &id, 1) ||
-        id != BMP280_CHIP_ID_VAL) {
+    if (!readRegs(addrs[i], BMP280_REG_ID, &id, 1) || id != BMP280_CHIP_ID_VAL) {
       continue;
     }
     s_sensorAddr = addrs[i];
@@ -100,7 +101,7 @@ static bool findSensor() {
       s_sensorFound = false;
       return false;
     }
-    delay(2); // по даташиту старт после сброса ~2 мс
+    delay(2);  // по даташиту старт после сброса ~2 мс
     if (!writeReg(s_sensorAddr, BMP280_REG_CTRL_MEAS, BMP280_CTRL_MEAS) ||
         !writeReg(s_sensorAddr, BMP280_REG_CONFIG, BMP280_CONFIG)) {
       s_sensorFound = false;
@@ -134,13 +135,9 @@ static bool findSensor() {
 
 // Температура: результат в 0.01 °C (целочисленная версия из даташита)
 static int32_t compensateTemp(int32_t adcT) {
-  int32_t var1 =
-      ((((adcT >> 3) - ((int32_t)s_cal.T1 << 1))) * (int32_t)s_cal.T2) >> 11;
-  int32_t var2 = (((((adcT >> 4) - (int32_t)s_cal.T1) *
-                    ((adcT >> 4) - (int32_t)s_cal.T1)) >>
-                   12) *
-                  (int32_t)s_cal.T3) >>
-                 14;
+  int32_t var1 = ((((adcT >> 3) - ((int32_t)s_cal.T1 << 1))) * (int32_t)s_cal.T2) >> 11;
+  int32_t var2 =
+      (((((adcT >> 4) - (int32_t)s_cal.T1) * ((adcT >> 4) - (int32_t)s_cal.T1)) >> 12) * (int32_t)s_cal.T3) >> 14;
   s_tFine = var1 + var2;
   return (s_tFine * 5 + 128) >> 8;
 }
@@ -151,18 +148,17 @@ static uint32_t compensatePressure(int32_t adcP) {
   int64_t var2 = var1 * var1 * (int64_t)s_cal.P6;
   var2 += (var1 * (int64_t)s_cal.P5) << 17;
   var2 += ((int64_t)s_cal.P4) << 35;
-  var1 = ((var1 * var1 * (int64_t)s_cal.P3) >> 8) +
-         ((var1 * (int64_t)s_cal.P2) << 12);
+  var1 = ((var1 * var1 * (int64_t)s_cal.P3) >> 8) + ((var1 * (int64_t)s_cal.P2) << 12);
   var1 = (((((int64_t)1) << 47) + var1) * (int64_t)s_cal.P1) >> 33;
   if (var1 == 0) {
-    return 0; // защита от деления на ноль при вырожденной калибровке
+    return 0;  // защита от деления на ноль при вырожденной калибровке
   }
   int64_t p = 1048576 - adcP;
   p = (((p << 31) - var2) * 3125) / var1;
   var1 = ((int64_t)s_cal.P9 * (p >> 13) * (p >> 13)) >> 25;
   var2 = ((int64_t)s_cal.P8 * p) >> 19;
   p = ((p + var1 + var2) >> 8) + (((int64_t)s_cal.P7) << 4);
-  return (uint32_t)(p >> 8); // из Q24.8 в целые Па
+  return (uint32_t)(p >> 8);  // из Q24.8 в целые Па
 }
 
 // ---------- Публичный API ----------
@@ -182,7 +178,7 @@ void updateBmp280() {
   s_lastPollMs = now;
 
   if (!s_sensorFound) {
-    s_sensorFound = findSensor(); // датчик могли подключить после старта
+    s_sensorFound = findSensor();  // датчик могли подключить после старта
     s_pressureValid = false;
     s_tempValid = false;
     if (!s_sensorFound) {
@@ -202,10 +198,8 @@ void updateBmp280() {
     return;
   }
 
-  int32_t adcP =
-      ((int32_t)buf[0] << 12) | ((int32_t)buf[1] << 4) | (buf[2] >> 4);
-  int32_t adcT =
-      ((int32_t)buf[3] << 12) | ((int32_t)buf[4] << 4) | (buf[5] >> 4);
+  int32_t adcP = ((int32_t)buf[0] << 12) | ((int32_t)buf[1] << 4) | (buf[2] >> 4);
+  int32_t adcT = ((int32_t)buf[3] << 12) | ((int32_t)buf[4] << 4) | (buf[5] >> 4);
 
   int32_t tempCenti = compensateTemp(adcT);
   uint32_t pressPa = compensatePressure(adcP);
@@ -213,10 +207,9 @@ void updateBmp280() {
   float tempC = tempCenti / 100.0f;
   float hPa = pressPa / 100.0f;
 
-  bool tempOk = (tempCenti != 0) && // 0 сырого кода физически невозможен
+  bool tempOk = (tempCenti != 0) &&  // 0 сырого кода физически невозможен
                 (tempC >= BMP280_TEMP_MIN_C) && (tempC <= BMP280_TEMP_MAX_C);
-  bool pressureOk = (pressPa != 0) && (hPa >= BMP280_PRESS_MIN_HPA) &&
-                    (hPa <= BMP280_PRESS_MAX_HPA);
+  bool pressureOk = (pressPa != 0) && (hPa >= BMP280_PRESS_MIN_HPA) && (hPa <= BMP280_PRESS_MAX_HPA);
 
   if (tempOk) {
     // Округление к ближайшему целому; сдвиг вниз нужен, потому что
@@ -233,12 +226,22 @@ void updateBmp280() {
   displaySetSecondaryError(SecondaryId::PRESSURE, pressureOk ? false : true);
 }
 
-uint16_t bmp280GetPressureMmHg() { return s_pressureMmHg; }
+uint16_t bmp280GetPressureMmHg() {
+  return s_pressureMmHg;
+}
 
-bool isBmp280PressureValid() { return s_pressureValid; }
+bool isBmp280PressureValid() {
+  return s_pressureValid;
+}
 
-int8_t bmp280GetTempC() { return s_tempC; }
+int8_t bmp280GetTempC() {
+  return s_tempC;
+}
 
-bool isBmp280TempValid() { return s_tempValid; }
+bool isBmp280TempValid() {
+  return s_tempValid;
+}
 
-bool isBmp280SensorFound() { return s_sensorFound; }
+bool isBmp280SensorFound() {
+  return s_sensorFound;
+}
