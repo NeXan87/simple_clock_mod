@@ -184,7 +184,7 @@ constexpr BuzzerMelody BUZZER_MELODIES[] = {
 #define BMP280_UPDATE_MS     10000      // период опроса, мс
 #define BMP280_PRESS_MIN_HPA 300        // нижняя граница давления, гПа
 #define BMP280_PRESS_MAX_HPA 1100       // верхняя граница давления, гПа
-#define BMP280_TEMP_MIN_C    -40        // нижняя граница температуры, °C
+#define BMP280_TEMP_MIN_C    (-40)      // нижняя граница температуры, °C
 #define BMP280_TEMP_MAX_C    80         // верхняя граница температуры, °C
 #define BMP280_HPA_TO_MMHG   0.750062f  // пересчёт гПа -> мм рт. ст.
 

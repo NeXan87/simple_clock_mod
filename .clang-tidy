@@ -20,7 +20,9 @@ Checks: >
     -cppcoreguidelines-special-member-functions,
     -cppcoreguidelines-avoid-non-const-global-variables,
     -cppcoreguidelines-macro-usage,
-    -modernize-deprecated-headers
+    -modernize-deprecated-headers,
+    -cppcoreguidelines-avoid-c-arrays,
+    -modernize-avoid-c-arrays
 
 # Глобальные переменные и reinterpret_cast нужны в embedded (регистры, ISR),
 # поэтому перечисленные выше правила отключены намеренно.
@@ -29,6 +31,9 @@ Checks: >
 # Arduino/AVR) — cppcoreguidelines-macro-usage отключён.
 # Заголовки вида <stdint.h> — принятый в Arduino/AVR стиль, шаблоны скиллов
 # используют именно их — modernize-deprecated-headers отключён.
+# C-массивы (static-таблицы, constexpr-мелодии) и sizeof-перебор — стандарт
+# embedded; avoid-c-arrays отключён под обоими именами (это одна проверка с
+# двумя алиасами: cppcoreguidelines- и modernize-).
 
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
