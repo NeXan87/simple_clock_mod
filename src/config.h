@@ -92,7 +92,7 @@
 #define DISPLAY_SPI_HZ            1000000UL  // скорость SPI (лимит чипа 10 МГц)
 #define DISPLAY_TEST_MS           2000       // тест индикаторов при старте, мс
 #define DISPLAY_UPDATE_MS         100        // период пересчёта буфера, мс
-#define DISPLAY_ROTATE_MS         3000       // ротация TEMP/HUMID/PRESSURE, мс
+#define DISPLAY_ROTATE_MS         4000       // ротация TEMP/HUMID/PRESSURE, мс
 #define DISPLAY_BLINK_ON_MS       500        // мигание: свечение, мс
 #define DISPLAY_BLINK_OFF_MS      500        // мигание: гашение, мс
 #define DISPLAY_FADE_MS           500        // плавный переход яркости, мс
@@ -118,10 +118,10 @@
 // 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL,
 // 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN
 
-#define DISPLAY_ANIM_MS        400U  // длительность анимации перехода, мс
+#define DISPLAY_ANIM_MS        300U  // длительность анимации перехода, мс
 #define DISPLAY_ANIM_FRAME_MS  40U   // шаг кадров анимации, мс (~25 кадров/с)
 #define DISPLAY_PRIMARY_ANIM   2U    // смена минуты на главных разрядах: ROLL_UP
-#define DISPLAY_SECONDARY_ANIM 4U    // ротация TEMP→HUMID→PRESSURE: TWIST_FILL
+#define DISPLAY_SECONDARY_ANIM 3U    // ротация TEMP→HUMID→PRESSURE: TWIST_FILL
 
 // ================= DHT22 =================
 // (датчик температуры и влажности DHT22, однопроводной протокол)
