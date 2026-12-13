@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "drivers/at24/at24.h"
+#include "drivers/buzzer/buzzer.h"
 
 #include "config.h"
 
@@ -29,14 +30,21 @@ struct ParamDesc {
 };
 
 // Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
-// заполнять ПОДРЯД с нулевого индекса. Пока список не согласован — пусто,
-// редактор показывает только номера. Формат записи:
+// заполнять ПОДРЯД с нулевого индекса. Формат записи:
 // {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false} — число; {.., true} — время суток.
-// Массив нулевой длины — расширение GNU, Arduino-тулчейн его допускает.
-static constexpr ParamDesc PARAMS[] = {};
+// Pr00 — служебный флаг сброса настроек param_set: дескриптор держит место,
+// чтобы индексы совпадали с номерами табло, значение в EEPROM не пишется.
+static constexpr ParamDesc PARAMS[] = {
+    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false},  // Pr00: флаг сброса (не хранится)
+    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false},    // Pr01: динамик вкл/выкл
+};
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
 static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
+
+// Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
+// используются точками применения значений (settingsApplyAll)
+static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;  // Pr01: динамик вкл/выкл
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -131,6 +139,19 @@ bool settingsSaveParam(uint8_t param) {
   return true;
 }
 
+bool settingsResetDefaults() {
+  bool allOk = true;
+  for (uint16_t i = 0; i < PARAMS_COUNT; ++i) {
+    const uint8_t param = static_cast<uint8_t>(i);
+    s_values[i] = PARAMS[i].def;
+    // Pr00 — флаг сброса: значение не хранится, слот остаётся пустым
+    if (param != PARAM_SET_RESET_PARAM && !settingsSaveParam(param)) {
+      allOk = false;
+    }
+  }
+  return allOk;
+}
+
 void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV) {
   if (param >= PARAMS_COUNT) {
     minV = 0;
@@ -143,6 +164,11 @@ void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV) {
 
 bool settingsIsTime(uint8_t param) {
   return (param < PARAMS_COUNT) ? PARAMS[param].isTime : false;
+}
+
+void settingsApplyAll() {
+  // Pr01: динамик — 0 = выключен (гейт на выводе ноты в драйвере буззера)
+  buzzerSetEnabled(settingsGetValue(SETTINGS_PARAM_SOUND) != 0);
 }
 
 void initSettings() {

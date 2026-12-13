@@ -54,14 +54,28 @@ static const BuzzerNote* s_melodyNotes = nullptr;         // ноты играю
 static uint8_t s_melodyNoteCount = 0;                     // количество нот играющей мелодии
 static uint8_t s_melodyNoteIndex = 0;                     // индекс текущей ноты
 static uint32_t s_noteStartMs = 0;                        // время начала текущей ноты
+static bool s_enabled = true;  // динамик включён; применяется settingsApplyAll() до initBuzzer()
+
+// Единая точка вывода звука: при выключенном динамике (Pr01) запуск ноты
+// игнорируется, глушение выполняется всегда. Включение слышно со следующей
+// ноты: заглушённая нота не возобновляется.
+static void buzzerSoundOn(uint16_t freqHz) {
+  if (s_enabled) {
+    tone(BUZZER_PIN, freqHz);
+  }
+}
+
+static void buzzerSoundOff() {
+  noTone(BUZZER_PIN);
+}
 
 // Запуск текущей ноты мелодии: частота 0 = пауза.
 static void buzzerPlayCurrentNote(uint32_t now) {
   const BuzzerNote& note = s_melodyNotes[s_melodyNoteIndex];
   if (note.freqHz == 0) {
-    noTone(BUZZER_PIN);
+    buzzerSoundOff();
   } else {
-    tone(BUZZER_PIN, note.freqHz);
+    buzzerSoundOn(note.freqHz);
   }
   s_noteStartMs = now;
 }
@@ -86,15 +100,15 @@ static void alarmNoteStart(uint32_t now) {
   s_alarmPhase = AlarmPhase::NOTE_SOUND;
   s_alarmPhaseStartMs = now;
   if (note.freqHz == 0) {
-    noTone(BUZZER_PIN);
+    buzzerSoundOff();
   } else {
-    tone(BUZZER_PIN, note.freqHz);
+    buzzerSoundOn(note.freqHz);
   }
 }
 
 void initBuzzer() {
   pinMode(BUZZER_PIN, OUTPUT);
-  noTone(BUZZER_PIN);
+  buzzerSoundOff();
   // Явный сброс состояния, а не расчёт на статическую инициализацию:
   // при повторном вызове initBuzzer() иначе останется s_mode != IDLE со
   // старыми метками времени, и updateBuzzer() тут же оживит звук, хотя
@@ -109,15 +123,18 @@ void initBuzzer() {
   s_melodyNoteIndex = 0;
   s_noteStartMs = 0;
 #if BUZZER_GREETING_ENABLED
-  // Тест буззера: мелодия-приветствие сразу после сброса. Играет
-  // неблокирующе — движок MELODY доиграет её в updateBuzzer() из loop();
-  // всё это время isBuzzerBusy() истинен, уведомления игнорируются.
-  const BuzzerMelody& melody = buzzerGreetingMelody();
-  s_melodyNotes = melody.notes;
-  s_melodyNoteCount = melody.count;
-  s_melodyNoteIndex = 0;
-  s_mode = BuzzerMode::MELODY;
-  buzzerPlayCurrentNote(millis());  // первая нота стартует сразу
+  if (isBuzzerEnabled()) {
+    // Тест буззера: мелодия-приветствие сразу после сброса. Играет
+    // неблокирующе — движок MELODY доиграет её в updateBuzzer() из loop();
+    // всё это время isBuzzerBusy() истинен, уведомления игнорируются.
+    // При выключенном динамике (Pr01) приветствие не запускаем вовсе.
+    const BuzzerMelody& melody = buzzerGreetingMelody();
+    s_melodyNotes = melody.notes;
+    s_melodyNoteCount = melody.count;
+    s_melodyNoteIndex = 0;
+    s_mode = BuzzerMode::MELODY;
+    buzzerPlayCurrentNote(millis());  // первая нота стартует сразу
+  }
 #endif
 }
 
@@ -138,7 +155,7 @@ void updateBuzzer() {
       s_alarmPhaseStartMs = now;
       switch (s_alarmPhase) {
       case AlarmPhase::NOTE_SOUND:
-        noTone(BUZZER_PIN);  // нота отзвучала — хвост-тишина до конца длительности
+        buzzerSoundOff();  // нота отзвучала — хвост-тишина до конца длительности
         s_alarmPhase = AlarmPhase::NOTE_TAIL;
         break;
       case AlarmPhase::NOTE_TAIL:
@@ -161,7 +178,7 @@ void updateBuzzer() {
     if (now - s_noteStartMs >= s_melodyNotes[s_melodyNoteIndex].durationMs) {
       ++s_melodyNoteIndex;
       if (s_melodyNoteIndex >= s_melodyNoteCount) {
-        noTone(BUZZER_PIN);
+        buzzerSoundOff();
         s_mode = BuzzerMode::IDLE;
       } else {
         buzzerPlayCurrentNote(now);
@@ -183,7 +200,7 @@ void buzzerAlarmOn() {
 void buzzerAlarmOff() {
   if (s_mode == BuzzerMode::ALARM) {
     s_mode = BuzzerMode::IDLE;
-    noTone(BUZZER_PIN);  // глушим немедленно
+    buzzerSoundOff();  // глушим немедленно
   }
 }
 
@@ -199,6 +216,17 @@ void buzzerNotify(NotificationId id) {
   s_melodyNoteIndex = 0;
   s_mode = BuzzerMode::MELODY;
   buzzerPlayCurrentNote(millis());  // первая нота стартует сразу
+}
+
+void buzzerSetEnabled(bool on) {
+  s_enabled = on;
+  if (!on) {
+    buzzerSoundOff();  // играющий звук глушится немедленно
+  }
+}
+
+bool isBuzzerEnabled() {
+  return s_enabled;
 }
 
 bool isBuzzerBusy() {

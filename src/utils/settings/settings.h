@@ -33,6 +33,13 @@ void settingsSetValue(uint8_t param, uint16_t value);
 /// Возвращает true при успешной записи.
 bool settingsSaveParam(uint8_t param);
 
+/// Сбрасывает сохранённые параметры PrNN к дефолтам: ОЗУ и EEPROM (~15 мс на
+/// параметр; Pr00 пропускается — его значение не хранится). Вызывается
+/// заводским сбросом Pr00. Потребителей значений после сброса обновить
+/// settingsApplyAll().
+/// @return true, если все записи в EEPROM прошли
+bool settingsResetDefaults();
+
 /// Записывает допустимый диапазон параметра.
 /// @param param номер параметра
 /// @param minV минимальное значение
@@ -42,3 +49,9 @@ void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV);
 /// Возвращает true, если значение параметра — время суток (рендер ЧЧ:ММ).
 /// @param param номер параметра
 bool settingsIsTime(uint8_t param);
+
+/// Применяет текущие ОЗУ-значения параметров к их потребителям (сейчас —
+/// динамик: Pr01). Вызывать из setup() ПОСЛЕ initSettings() и ДО initBuzzer()
+/// (приветствие не прозвучит при выключенном звуке) и после подтверждения
+/// значения в редакторе параметров.
+void settingsApplyAll();

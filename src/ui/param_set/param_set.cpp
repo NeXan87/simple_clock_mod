@@ -30,7 +30,7 @@ static void noteActivity() {
 }
 
 // Pr00 — служебный флаг «сбросить настройки на заводские», а не параметр
-// настройки: в таблице settings и в EEPROM его значения нет
+// настройки: в EEPROM не хранится, поведение задаёт этот модуль
 static bool isResetParam() {
   return s_param == PARAM_SET_RESET_PARAM;
 }
@@ -104,13 +104,7 @@ static void openValue() {
 static void stepValue(int8_t dir) {
   uint16_t minV = 0;
   uint16_t maxV = 0;
-  if (isResetParam()) {
-    // флаг сброса в таблице settings не описан — диапазон задаём здесь
-    minV = PARAM_SET_RESET_OFF;
-    maxV = PARAM_SET_RESET_ON;
-  } else {
-    settingsGetRange(s_param, minV, maxV);
-  }
+  settingsGetRange(s_param, minV, maxV);
   if (minV == maxV) {
     return;
   }
@@ -124,20 +118,21 @@ static void stepValue(int8_t dir) {
   renderValue();
 }
 
-// Сброс настроек на заводские. Сейчас в EEPROM живут только будильник и
-// расписание смен — сбрасываются они; с появлением параметров PrNN их сброс
-// добавляется сюда. Бип — если прошла хотя бы одна запись (как в time_set).
+// Сброс настроек на заводские: параметры PrNN (сейчас Pr01), будильник и
+// расписание смен. Бип — если прошла хотя бы одна запись (как в time_set).
 static void factoryReset() {
-  bool saved = alarmResetDefaults();
+  bool saved = settingsResetDefaults();
+  saved = alarmResetDefaults() || saved;
   saved = shiftResetDefaults() || saved;
+  settingsApplyAll();  // сброшенные значения — к потребителям (динамик вернётся к дефолту)
   if (saved) {
     buzzerNotify(NotificationId::SAVE_OK);
   }
 }
 
-// Подтверждение значения в VALUE: обычный параметр пишется в EEPROM (~15 мс)
-// с бипом при успехе; Pr00 — флаг действия: 1 запускает сброс настроек (бип
-// при успешной записи), 0 ничего не делает.
+// Подтверждение значения в VALUE: обычный параметр применяется к потребителям
+// и пишется в EEPROM (~15 мс) с бипом при успехе; Pr00 — флаг действия: 1
+// запускает сброс настроек, 0 ничего не делает.
 static void commitValue() {
   if (isResetParam()) {
     if (s_value == PARAM_SET_RESET_ON) {
@@ -146,8 +141,9 @@ static void commitValue() {
     enterNum();
     return;
   }
+  settingsApplyAll();  // значение — потребителям сразу (ОЗУ-значение актуально и при сбое записи)
   if (settingsSaveParam(s_param)) {
-    buzzerNotify(NotificationId::SAVE_OK);
+    buzzerNotify(NotificationId::SAVE_OK);  // бип при Pr01=0 не слышен — динамик только что выключен
   }
   enterNum();
 }
@@ -199,7 +195,7 @@ void updateParamSet() {
     }
     if (buttonClicked(ButtonId::SELECT)) {
       noteActivity();
-      if (isResetParam() || settingsIsDefined(s_param)) {
+      if (settingsIsDefined(s_param)) {
         openValue();
       }
       // неопределённый параметр: остаёмся на PrNN, значение не открываем

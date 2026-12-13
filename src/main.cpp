@@ -26,6 +26,7 @@ void setup() {
   initSecondDots();
   initAt24();
   initSettings();
+  settingsApplyAll();  // динамик (Pr01) — до initBuzzer(): приветствие молчит при выключенном звуке
   initAlarm();
   initShift();
   initButtons();
