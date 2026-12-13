@@ -18,7 +18,7 @@ static constexpr uint16_t ALARM_MAGIC = 0xA17A;
 static constexpr uint8_t ALARM_LAYOUT_VERSION = 1;
 
 // 23:59 в минутах суток — верхняя граница времени срабатывания
-static constexpr uint16_t ALARM_MINUTES_MAX = 24U * 60U - 1U;
+static constexpr uint16_t ALARM_MINUTES_MAX = (24U * 60U) - 1U;
 
 // сентинел latch: не совпадает ни с одной минутой суток
 static constexpr uint16_t ALARM_LATCH_NONE = 0xFFFF;
@@ -46,10 +46,10 @@ static uint16_t s_lastFired = ALARM_LATCH_NONE;
 // выносить в общий util не требуется
 static uint16_t crc16(const uint8_t* data, uint16_t len) {
   uint16_t crc = 0xFFFF;
-  while (len--) {
+  while ((len--) != 0U) {
     crc ^= static_cast<uint16_t>(*data++);
     for (uint8_t i = 0; i < 8; ++i) {
-      crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
+      crc = ((crc & 1) != 0U) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
     }
   }
   return crc;
@@ -57,7 +57,7 @@ static uint16_t crc16(const uint8_t* data, uint16_t len) {
 
 // Чтение слота: false — слота нет или он невалиден, работают дефолты.
 static bool slotRead(bool& enabled, uint16_t& value) {
-  Slot slot;
+  Slot slot{};
   if (!at24Read(ALARM_EEPROM_ADDR, &slot, sizeof(slot))) {
     return false;  // EEPROM молчит
   }
@@ -126,7 +126,7 @@ void updateAlarm() {
   if (!s_enabled || !isDs3231Ok()) {
     return;
   }
-  uint16_t now = static_cast<uint16_t>(ds3231GetHour()) * 60U + ds3231GetMinute();
+  uint16_t now = (static_cast<uint16_t>(ds3231GetHour()) * 60U) + ds3231GetMinute();
   if (now != s_value) {
     // минута срабатывания ушла — взводим latch заново: на следующий день
     // совпадение сработает снова
@@ -160,14 +160,14 @@ void alarmSetTime(uint8_t h, uint8_t m) {
   if (h > DS3231_MAX_HOUR || m > DS3231_MAX_MINUTE) {
     return;
   }
-  s_value = static_cast<uint16_t>(h) * 60U + m;
+  s_value = (static_cast<uint16_t>(h) * 60U) + m;
 }
 
 bool alarmStore() {
   if (!isAt24Ready()) {
     return false;  // EEPROM недоступна — сохранять некуда
   }
-  Slot slot;
+  Slot slot{};
   slot.magic = ALARM_MAGIC;
   slot.version = ALARM_LAYOUT_VERSION;
   slot.enabled = s_enabled ? 1 : 0;

@@ -24,19 +24,21 @@
 #define BMP280_CONFIG 0x80
 
 // ---------- Калибровочные коэффициенты ----------
+// Имена полей — в нижнем регистре (стиль проекта), индексы совпадают с
+// обозначениями даташита (t1..t3, p1..p9), чтобы сверять формулы с DS001.
 struct Bmp280Cal {
-  uint16_t T1;  // беззнаковый — единственный из калибровки
-  int16_t T2;
-  int16_t T3;
-  uint16_t P1;  // тоже беззнаковый
-  int16_t P2;
-  int16_t P3;
-  int16_t P4;
-  int16_t P5;
-  int16_t P6;
-  int16_t P7;
-  int16_t P8;
-  int16_t P9;
+  uint16_t t1;  // беззнаковый — единственный из температурной калибровки
+  int16_t t2;
+  int16_t t3;
+  uint16_t p1;  // тоже беззнаковый
+  int16_t p2;
+  int16_t p3;
+  int16_t p4;
+  int16_t p5;
+  int16_t p6;
+  int16_t p7;
+  int16_t p8;
+  int16_t p9;
 };
 
 static Bmp280Cal s_cal;
@@ -55,7 +57,7 @@ static int32_t s_tFine = 0;  // t_fine нужен давлению для ком
 static bool readRegs(uint8_t addr, uint8_t reg, uint8_t* buf, uint8_t len) {
   Wire.beginTransmission(addr);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) {  // repeated start
+  if (Wire.endTransmission(0U) != 0) {  // repeated start
     return false;
   }
   if (Wire.requestFrom(addr, len) != len) {
@@ -113,18 +115,18 @@ static bool findSensor() {
       s_sensorFound = false;
       return false;
     }
-    s_cal.T1 = leU16(cal + 0);
-    s_cal.T2 = leI16(cal + 2);
-    s_cal.T3 = leI16(cal + 4);
-    s_cal.P1 = leU16(cal + 6);
-    s_cal.P2 = leI16(cal + 8);
-    s_cal.P3 = leI16(cal + 10);
-    s_cal.P4 = leI16(cal + 12);
-    s_cal.P5 = leI16(cal + 14);
-    s_cal.P6 = leI16(cal + 16);
-    s_cal.P7 = leI16(cal + 18);
-    s_cal.P8 = leI16(cal + 20);
-    s_cal.P9 = leI16(cal + 22);
+    s_cal.t1 = leU16(cal + 0);
+    s_cal.t2 = leI16(cal + 2);
+    s_cal.t3 = leI16(cal + 4);
+    s_cal.p1 = leU16(cal + 6);
+    s_cal.p2 = leI16(cal + 8);
+    s_cal.p3 = leI16(cal + 10);
+    s_cal.p4 = leI16(cal + 12);
+    s_cal.p5 = leI16(cal + 14);
+    s_cal.p6 = leI16(cal + 16);
+    s_cal.p7 = leI16(cal + 18);
+    s_cal.p8 = leI16(cal + 20);
+    s_cal.p9 = leI16(cal + 22);
     s_calLoaded = true;
     return true;
   }
@@ -135,29 +137,29 @@ static bool findSensor() {
 
 // Температура: результат в 0.01 °C (целочисленная версия из даташита)
 static int32_t compensateTemp(int32_t adcT) {
-  int32_t var1 = ((((adcT >> 3) - ((int32_t)s_cal.T1 << 1))) * (int32_t)s_cal.T2) >> 11;
+  int32_t var1 = ((((adcT >> 3) - ((int32_t)s_cal.t1 << 1))) * (int32_t)s_cal.t2) >> 11;
   int32_t var2 =
-      (((((adcT >> 4) - (int32_t)s_cal.T1) * ((adcT >> 4) - (int32_t)s_cal.T1)) >> 12) * (int32_t)s_cal.T3) >> 14;
+      (((((adcT >> 4) - (int32_t)s_cal.t1) * ((adcT >> 4) - (int32_t)s_cal.t1)) >> 12) * (int32_t)s_cal.t3) >> 14;
   s_tFine = var1 + var2;
-  return (s_tFine * 5 + 128) >> 8;
+  return ((s_tFine * 5) + 128) >> 8;
 }
 
 // Давление: 64-битная версия, результат в Па
 static uint32_t compensatePressure(int32_t adcP) {
   int64_t var1 = ((int64_t)s_tFine) - 128000;
-  int64_t var2 = var1 * var1 * (int64_t)s_cal.P6;
-  var2 += (var1 * (int64_t)s_cal.P5) << 17;
-  var2 += ((int64_t)s_cal.P4) << 35;
-  var1 = ((var1 * var1 * (int64_t)s_cal.P3) >> 8) + ((var1 * (int64_t)s_cal.P2) << 12);
-  var1 = (((((int64_t)1) << 47) + var1) * (int64_t)s_cal.P1) >> 33;
+  int64_t var2 = var1 * var1 * (int64_t)s_cal.p6;
+  var2 += (var1 * (int64_t)s_cal.p5) << 17;
+  var2 += ((int64_t)s_cal.p4) << 35;
+  var1 = ((var1 * var1 * (int64_t)s_cal.p3) >> 8) + ((var1 * (int64_t)s_cal.p2) << 12);
+  var1 = (((((int64_t)1) << 47) + var1) * (int64_t)s_cal.p1) >> 33;
   if (var1 == 0) {
     return 0;  // защита от деления на ноль при вырожденной калибровке
   }
   int64_t p = 1048576 - adcP;
   p = (((p << 31) - var2) * 3125) / var1;
-  var1 = ((int64_t)s_cal.P9 * (p >> 13) * (p >> 13)) >> 25;
-  var2 = ((int64_t)s_cal.P8 * p) >> 19;
-  p = ((p + var1 + var2) >> 8) + (((int64_t)s_cal.P7) << 4);
+  var1 = ((int64_t)s_cal.p9 * (p >> 13) * (p >> 13)) >> 25;
+  var2 = ((int64_t)s_cal.p8 * p) >> 19;
+  p = ((p + var1 + var2) >> 8) + (((int64_t)s_cal.p7) << 4);
   return (uint32_t)(p >> 8);  // из Q24.8 в целые Па
 }
 
@@ -204,8 +206,8 @@ void updateBmp280() {
   int32_t tempCenti = compensateTemp(adcT);
   uint32_t pressPa = compensatePressure(adcP);
 
-  float tempC = tempCenti / 100.0f;
-  float hPa = pressPa / 100.0f;
+  float tempC = static_cast<float>(tempCenti) / 100.0F;
+  float hPa = static_cast<float>(pressPa) / 100.0F;
 
   bool tempOk = (tempCenti != 0) &&  // 0 сырого кода физически невозможен
                 (tempC >= BMP280_TEMP_MIN_C) && (tempC <= BMP280_TEMP_MAX_C);
@@ -217,13 +219,14 @@ void updateBmp280() {
     s_tempC = (int8_t)((tempCenti + (tempCenti >= 0 ? 50 : -50)) / 100);
   }
   if (pressureOk) {
-    s_pressureMmHg = (uint16_t)(hPa * BMP280_HPA_TO_MMHG + 0.5f);
+    // hPa → мм рт. ст.: ×0.750062, округление через +0.5 в целых числах
+    s_pressureMmHg = (uint16_t)(((pressPa * 75UL) + 5000UL) / 10000UL);
   }
   s_tempValid = tempOk;
   s_pressureValid = pressureOk;
 
-  displaySetSecondary(SecondaryId::PRESSURE, s_pressureMmHg);
-  displaySetSecondaryError(SecondaryId::PRESSURE, pressureOk ? false : true);
+  displaySetSecondary(SecondaryId::PRESSURE, static_cast<int16_t>(s_pressureMmHg));
+  displaySetSecondaryError(SecondaryId::PRESSURE, !pressureOk);
 }
 
 uint16_t bmp280GetPressureMmHg() {

@@ -3,36 +3,37 @@
 # Отключение проверки: добавить её имя в список со знаком минус.
 
 Checks: >
-    -*,
-    bugprone-*,
-    performance-*,
-    portability-*,
-    modernize-*,
-    readability-*,
-    cppcoreguidelines-*,
-    -modernize-use-trailing-return-type,
-    -readability-identifier-length,
-    -readability-magic-numbers,
-    -cppcoreguidelines-avoid-magic-numbers,
-    -readability-function-cognitive-complexity,
-    -cppcoreguidelines-pro-type-reinterpret-cast,
-    -cppcoreguidelines-pro-type-union-access,
-    -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
-    -cppcoreguidelines-pro-bounds-constant-array-index,
-    -cppcoreguidelines-pro-bounds-pointer-arithmetic,
-    -cppcoreguidelines-special-member-functions,
-    -cppcoreguidelines-avoid-non-const-global-variables,
-    -cppcoreguidelines-macro-usage,
-    -cppcoreguidelines-macro-to-enum,
-    -modernize-macro-to-enum,
-    -modernize-deprecated-headers,
-    -cppcoreguidelines-avoid-c-arrays,
-    -modernize-avoid-c-arrays,
-    -portability-avoid-pragma-once,
-    -modernize-avoid-c-style-cast,
-    -modernize-use-auto,
-    -readability-static-accessed-through-instance,
-    -bugprone-easily-swappable-parameters
+ -*,
+ bugprone-*,
+ performance-*,
+ portability-*,
+ modernize-*,
+ readability-*,
+ cppcoreguidelines-*,
+ -modernize-use-trailing-return-type,
+ -readability-identifier-length,
+ -readability-magic-numbers,
+ -cppcoreguidelines-avoid-magic-numbers,
+ -readability-function-cognitive-complexity,
+ -cppcoreguidelines-pro-type-reinterpret-cast,
+ -cppcoreguidelines-pro-type-union-access,
+ -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+ -cppcoreguidelines-pro-bounds-constant-array-index,
+ -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+ -cppcoreguidelines-special-member-functions,
+ -cppcoreguidelines-avoid-non-const-global-variables,
+ -cppcoreguidelines-macro-usage,
+ -cppcoreguidelines-macro-to-enum,
+ -modernize-macro-to-enum,
+ -modernize-deprecated-headers,
+ -cppcoreguidelines-avoid-c-arrays,
+ -modernize-avoid-c-arrays,
+ -portability-avoid-pragma-once,
+ -modernize-avoid-c-style-cast,
+ -modernize-use-auto,
+ -readability-static-accessed-through-instance,
+ -bugprone-easily-swappable-parameters,
+ -readability-use-std-min-max,
 
 # Глобальные переменные и reinterpret_cast нужны в embedded (регистры, ISR),
 # поэтому перечисленные выше правила отключены намеренно.
@@ -63,61 +64,61 @@ Checks: >
 # Смежные параметры одного типа (uint8_t пин, uint8_t значение) — норма
 # для embedded API — bugprone-easily-swappable-parameters отключён.
 
-WarningsAsErrors: ''
-HeaderFilterRegex: '.*'
+WarningsAsErrors: ""
+HeaderFilterRegex: ".*"
 
 CheckOptions:
-    # Функции и методы проекта — camelCase (см. skills/create-module/SKILL.md)
-    - key: readability-identifier-naming.FunctionCase
-      value: camelBack
-    - key: readability-identifier-naming.MethodCase
-      value: camelBack
-    - key: readability-identifier-naming.ClassCase
-      value: CamelCase
-    - key: readability-identifier-naming.StructCase
-      value: CamelCase
-    - key: readability-identifier-naming.EnumCase
-      value: CamelCase
-    - key: readability-identifier-naming.EnumConstantCase
-      value: UPPER_CASE
-    - key: readability-identifier-naming.EnumeratorCase
-      value: UPPER_CASE
-    # Переменные и параметры проекта — camelCase.
-    # ВАЖНО: значения Case обязаны быть валидными (lower_case, UPPER_CASE,
-    # camelBack, aNy_CasE...); «lower_snake_case» не существует — clang-tidy
-    # молча игнорирует такое правило (было в прежней версии конфига).
-    # Правила иерархии применяются ВСЕ сразу (не «самое специфичное»):
-    # static-переменная проверяется и как StaticVariable, и как Variable.
-    # static-переменные модулей бывают двух видов: состояние — s_ + camelCase
-    # (s_secValue), объекты библиотек — просто camelCase (disp, buttons);
-    # один регистр на оба варианта не задаётся, поэтому VariableCase ослаблен
-    # до aNy_CasE. Локальные переменные покрыты LocalVariableCase, параметры —
-    # ParameterCase, constexpr-константы — UPPER_CASE ниже.
-    - key: readability-identifier-naming.VariableCase
-      value: aNy_CasE
-    - key: readability-identifier-naming.LocalVariableCase
-      value: camelBack
-    - key: readability-identifier-naming.ParameterCase
-      value: camelBack
-    - key: readability-identifier-naming.StaticVariableCase
-      value: aNy_CasE
-    # Константные (не constexpr) переменные редки и в разных стилях
-    # (kDaysInMonth, addrs) — регистр не проверяем; constexpr-константы
-    # покрыты ниже значением UPPER_CASE.
-    - key: readability-identifier-naming.ConstantCase
-      value: aNy_CasE
-    - key: readability-identifier-naming.ConstexprVariableCase
-      value: UPPER_CASE
-    - key: readability-identifier-naming.NamespaceCase
-      value: lower_case
-    # Макросы двух видов: константы config.h — UPPER_CASE (DISPLAY_*),
-    # отладочные макросы-функции — camelCase (debugPrint) — общий регистр
-    # не задаётся.
-    - key: readability-identifier-naming.MacroDefinitionCase
-      value: aNy_CasE
-    - key: readability-identifier-naming.TypeAliasCase
-      value: lower_case
-    - key: readability-identifier-naming.MemberCase
-      value: camelBack
-    - key: readability-identifier-naming.MemberPrefix
-      value: ""
+ # Функции и методы проекта — camelCase (см. skills/create-module/SKILL.md)
+ - key: readability-identifier-naming.FunctionCase
+   value: camelBack
+ - key: readability-identifier-naming.MethodCase
+   value: camelBack
+ - key: readability-identifier-naming.ClassCase
+   value: CamelCase
+ - key: readability-identifier-naming.StructCase
+   value: CamelCase
+ - key: readability-identifier-naming.EnumCase
+   value: CamelCase
+ - key: readability-identifier-naming.EnumConstantCase
+   value: UPPER_CASE
+ - key: readability-identifier-naming.EnumeratorCase
+   value: UPPER_CASE
+ # Переменные и параметры проекта — camelCase.
+ # ВАЖНО: значения Case обязаны быть валидными (lower_case, UPPER_CASE,
+ # camelBack, aNy_CasE...); «lower_snake_case» не существует — clang-tidy
+ # молча игнорирует такое правило (было в прежней версии конфига).
+ # Правила иерархии применяются ВСЕ сразу (не «самое специфичное»):
+ # static-переменная проверяется и как StaticVariable, и как Variable.
+ # static-переменные модулей бывают двух видов: состояние — s_ + camelCase
+ # (s_secValue), объекты библиотек — просто camelCase (disp, buttons);
+ # один регистр на оба варианта не задаётся, поэтому VariableCase ослаблен
+ # до aNy_CasE. Локальные переменные покрыты LocalVariableCase, параметры —
+ # ParameterCase, constexpr-константы — UPPER_CASE ниже.
+ - key: readability-identifier-naming.VariableCase
+   value: aNy_CasE
+ - key: readability-identifier-naming.LocalVariableCase
+   value: camelBack
+ - key: readability-identifier-naming.ParameterCase
+   value: camelBack
+ - key: readability-identifier-naming.StaticVariableCase
+   value: aNy_CasE
+ # Константные (не constexpr) переменные редки и в разных стилях
+ # (kDaysInMonth, addrs) — регистр не проверяем; constexpr-константы
+ # покрыты ниже значением UPPER_CASE.
+ - key: readability-identifier-naming.ConstantCase
+   value: aNy_CasE
+ - key: readability-identifier-naming.ConstexprVariableCase
+   value: UPPER_CASE
+ - key: readability-identifier-naming.NamespaceCase
+   value: lower_case
+ # Макросы двух видов: константы config.h — UPPER_CASE (DISPLAY_*),
+ # отладочные макросы-функции — camelCase (debugPrint) — общий регистр
+ # не задаётся.
+ - key: readability-identifier-naming.MacroDefinitionCase
+   value: aNy_CasE
+ - key: readability-identifier-naming.TypeAliasCase
+   value: lower_case
+ - key: readability-identifier-naming.MemberCase
+   value: camelBack
+ - key: readability-identifier-naming.MemberPrefix
+   value: ""

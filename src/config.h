@@ -44,7 +44,7 @@
 #define BUZZER_PIN               9     // D9, BZ1: плюс буззера, минус на GND
 #define BUZZER_ALARM_FREQ_HZ     1000  // частота прерывистого сигнала будильника, Гц
 #define BUZZER_ALARM_ON_MS       200   // фаза «звук» будильника, мс
-#define BUZZER_ALARM_OFF_MS      200   // фаза «тишина» будильника, мс
+#define BUZZER_ALARM_OFF_MS      400   // фаза «тишина» будильника, мс
 #define BUZZER_SAVE_BEEP_FREQ_HZ 2000  // частота бипа сохранения параметра
 #define BUZZER_SAVE_BEEP_MS      120   // длительность ноты бипа сохранения
 

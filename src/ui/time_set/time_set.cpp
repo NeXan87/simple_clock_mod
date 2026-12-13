@@ -67,10 +67,10 @@ static void clampDay() {
 // Вывод четырёхзначного числа на главные разряды (замороженное значение).
 static void overrideNumber(uint16_t v) {
   char buf[5];
-  buf[0] = (char)('0' + (v / 1000) % 10);
-  buf[1] = (char)('0' + (v / 100) % 10);
-  buf[2] = (char)('0' + (v / 10) % 10);
-  buf[3] = (char)('0' + v % 10);
+  buf[0] = (char)('0' + ((v / 1000) % 10));
+  buf[1] = (char)('0' + ((v / 100) % 10));
+  buf[2] = (char)('0' + ((v / 10) % 10));
+  buf[3] = (char)('0' + (v % 10));
   buf[4] = '\0';
   displaySetPrimaryOverride(buf);
 }
@@ -80,11 +80,11 @@ static void refreshShownValue() {
   switch (s_field) {
   case EditField::HOURS:
   case EditField::MINUTES:
-    overrideNumber((uint16_t)s_hour * 100 + s_minute);
+    overrideNumber(((uint16_t)s_hour * 100) + s_minute);
     break;
   case EditField::DAY:
   case EditField::MONTH:
-    overrideNumber((uint16_t)s_day * 100 + s_month);
+    overrideNumber(((uint16_t)s_day * 100) + s_month);
     break;
   case EditField::YEAR:
     overrideNumber(s_year);
@@ -199,9 +199,9 @@ void timeSetStart() {
   s_active = true;
   s_lastEventMs = millis();
 
-  overrideNumber((uint16_t)s_hour * 100 + s_minute);  // замороженное ЧЧ:ММ
-  editViewApply(s_field);                             // мигание часов и постоянные средние точки
-  refreshSecondaryLabel();                            // метка tIME на доп. индикаторах
+  overrideNumber(((uint16_t)s_hour * 100) + s_minute);  // замороженное ЧЧ:ММ
+  editViewApply(s_field);                               // мигание часов и постоянные средние точки
+  refreshSecondaryLabel();                              // метка tIME на доп. индикаторах
 }
 
 void updateTimeSet() {

@@ -59,7 +59,17 @@ static void buzzerPlayCurrentNote(uint32_t now) {
 void initBuzzer() {
   pinMode(BUZZER_PIN, OUTPUT);
   noTone(BUZZER_PIN);
-  // s_mode уже IDLE (статическая инициализация): при старте — тишина
+  // Явный сброс состояния, а не расчёт на статическую инициализацию:
+  // при повторном вызове initBuzzer() иначе останется s_mode != IDLE со
+  // старыми метками времени, и updateBuzzer() тут же оживит звук, хотя
+  // noTone() его заглушил. После сброса драйвер гарантированно молчит.
+  s_mode = BuzzerMode::IDLE;
+  s_alarmSound = false;
+  s_alarmPhaseStartMs = 0;
+  s_melodyNotes = nullptr;
+  s_melodyNoteCount = 0;
+  s_melodyNoteIndex = 0;
+  s_noteStartMs = 0;
 }
 
 void updateBuzzer() {

@@ -29,8 +29,8 @@ static void renderNum() {
   char sym[4];
   sym[0] = 'P';
   sym[1] = 'r';
-  sym[2] = static_cast<char>('0' + s_param / 10);
-  sym[3] = static_cast<char>('0' + s_param % 10);
+  sym[2] = static_cast<char>('0' + (s_param / 10));
+  sym[3] = static_cast<char>('0' + (s_param % 10));
   displaySetPrimaryOverride(sym);
   displaySetPrimaryDp(0);
   displaySetBlink(DisplayBlink::NONE);
@@ -43,19 +43,19 @@ static void renderValue() {
     // минуты суток → ЧЧММ с ведущим нулём
     uint8_t h = static_cast<uint8_t>(s_value / 60);
     uint8_t m = static_cast<uint8_t>(s_value % 60);
-    sym[0] = static_cast<char>('0' + h / 10);
-    sym[1] = static_cast<char>('0' + h % 10);
-    sym[2] = static_cast<char>('0' + m / 10);
-    sym[3] = static_cast<char>('0' + m % 10);
+    sym[0] = static_cast<char>('0' + (h / 10));
+    sym[1] = static_cast<char>('0' + (h % 10));
+    sym[2] = static_cast<char>('0' + (m / 10));
+    sym[3] = static_cast<char>('0' + (m % 10));
     dp = 0x02;  // точка после второй цифры — разделитель часов и минут
   } else {
     // число до 9999: без ведущих нулей, выравнивание вправо
     uint16_t v = s_value;
-    sym[3] = static_cast<char>('0' + v % 10);
+    sym[3] = static_cast<char>('0' + (v % 10));
     v /= 10;
-    sym[2] = (v > 0) ? static_cast<char>('0' + v % 10) : ' ';
+    sym[2] = (v > 0) ? static_cast<char>('0' + (v % 10)) : ' ';
     v /= 10;
-    sym[1] = (v > 0) ? static_cast<char>('0' + v % 10) : ' ';
+    sym[1] = (v > 0) ? static_cast<char>('0' + (v % 10)) : ' ';
     v /= 10;
     sym[0] = (v > 0) ? static_cast<char>('0' + v) : ' ';
   }
@@ -82,7 +82,8 @@ static void openValue() {
 }
 
 static void stepValue(int8_t dir) {
-  uint16_t minV, maxV;
+  uint16_t minV = 0;
+  uint16_t maxV = 0;
   settingsGetRange(s_param, minV, maxV);
   if (minV == maxV) {
     return;

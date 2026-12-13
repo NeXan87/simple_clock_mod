@@ -31,10 +31,10 @@ static void showAlarmPrimary() {
   uint8_t hour = alarmGetHour();
   uint8_t minute = alarmGetMinute();
   char buf[5];
-  buf[0] = (char)('0' + hour / 10);  // ведущий ноль часов — норма для ЧЧ:ММ
-  buf[1] = (char)('0' + hour % 10);
-  buf[2] = (char)('0' + minute / 10);
-  buf[3] = (char)('0' + minute % 10);
+  buf[0] = (char)('0' + (hour / 10));  // ведущий ноль часов — норма для ЧЧ:ММ
+  buf[1] = (char)('0' + (hour % 10));
+  buf[2] = (char)('0' + (minute / 10));
+  buf[3] = (char)('0' + (minute % 10));
   buf[4] = '\0';
   displaySetPrimaryOverride(buf);
   displaySetPrimaryDp(ALARM_VIEW_PRIMARY_DP_MASK);

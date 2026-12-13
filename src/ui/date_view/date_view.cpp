@@ -26,10 +26,10 @@ static void showDatePrimary() {
   uint8_t day = ds3231GetDay();
   uint8_t mon = ds3231GetMonth();
   char buf[5];
-  buf[0] = (char)('0' + day / 10);  // ведущий ноль даты — норма
-  buf[1] = (char)('0' + day % 10);
-  buf[2] = (char)('0' + mon / 10);
-  buf[3] = (char)('0' + mon % 10);
+  buf[0] = (char)('0' + (day / 10));  // ведущий ноль даты — норма
+  buf[1] = (char)('0' + (day % 10));
+  buf[2] = (char)('0' + (mon / 10));
+  buf[3] = (char)('0' + (mon % 10));
   buf[4] = '\0';
   displaySetPrimaryOverride(buf);
   displaySetPrimaryDp(DATE_VIEW_PRIMARY_DP_MASK);

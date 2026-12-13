@@ -47,10 +47,10 @@ static bool s_ready = false;
 // CRC-16/Modbus (poly 0xA001) — без изменений
 static uint16_t crc16(const uint8_t* data, uint16_t len) {
   uint16_t crc = 0xFFFF;
-  while (len--) {
+  while ((len--) != 0U) {
     crc ^= static_cast<uint16_t>(*data++);
     for (uint8_t i = 0; i < 8; ++i) {
-      crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
+      crc = ((crc & 1) != 0U) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
     }
   }
   return crc;
@@ -64,7 +64,7 @@ static bool slotRead(uint8_t param, uint16_t& out) {
   if (param >= PARAMS_COUNT) {
     return false;
   }
-  Slot slot;
+  Slot slot{};
   if (!at24Read(slotAddr(param), &slot, sizeof(slot))) {
     return false;
   }
@@ -116,7 +116,7 @@ bool settingsSaveParam(uint8_t param) {
   if (!s_ready || param >= PARAMS_COUNT) {
     return false;
   }
-  Slot slot;
+  Slot slot{};
   slot.magic = SETTINGS_MAGIC;
   slot.version = SETTINGS_LAYOUT_VERSION;
   slot.reserved = 0;
@@ -146,7 +146,7 @@ bool settingsIsTime(uint8_t param) {
 }
 
 void initSettings() {
-  for (uint8_t i = 0; i < PARAMS_COUNT; ++i) {
+  for (uint16_t i = 0; i < PARAMS_COUNT; ++i) {
     s_values[i] = PARAMS[i].def;
     s_stored[i] = false;
     uint16_t stored = 0;

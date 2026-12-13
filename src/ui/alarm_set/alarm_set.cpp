@@ -25,10 +25,10 @@ static uint32_t s_lastEventMs = 0;
 // ЧЧММ времени будильника на главные разряды (override с ведущими нулями).
 static void showAlarmTime() {
   char buf[5];
-  buf[0] = static_cast<char>('0' + s_hour / 10);
-  buf[1] = static_cast<char>('0' + s_hour % 10);
-  buf[2] = static_cast<char>('0' + s_minute / 10);
-  buf[3] = static_cast<char>('0' + s_minute % 10);
+  buf[0] = static_cast<char>('0' + (s_hour / 10));
+  buf[1] = static_cast<char>('0' + (s_hour % 10));
+  buf[2] = static_cast<char>('0' + (s_minute / 10));
+  buf[3] = static_cast<char>('0' + (s_minute % 10));
   buf[4] = '\0';
   displaySetPrimaryOverride(buf);
 }

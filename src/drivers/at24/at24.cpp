@@ -29,10 +29,10 @@ bool at24Read(uint16_t addr, void* buf, uint16_t len) {
     Wire.beginTransmission(AT24_I2C_ADDR);
     Wire.write(static_cast<uint8_t>(addr >> 8));
     Wire.write(static_cast<uint8_t>(addr & 0xFF));
-    if (Wire.endTransmission(false) != 0) {  // repeated start
+    if (Wire.endTransmission(0U) != 0) {  // repeated start
       return false;
     }
-    if (Wire.requestFrom(static_cast<int>(AT24_I2C_ADDR), static_cast<int>(chunk)) != chunk) {
+    if (Wire.requestFrom(AT24_I2C_ADDR, static_cast<int>(chunk)) != chunk) {
       return false;
     }
     for (uint16_t i = 0; i < chunk; ++i) {
