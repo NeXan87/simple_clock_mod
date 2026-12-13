@@ -15,23 +15,13 @@
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
 #include "utils/edit_view/edit_view.h"
+#include "utils/num_view/num_view.h"
 
 static AlarmSetState s_state = AlarmSetState::IDLE;
 static uint8_t s_hour = 0;
 static uint8_t s_minute = 0;
 static bool s_dirty = false;  // время менялось — сохранить при выходе
 static uint32_t s_lastEventMs = 0;
-
-// ЧЧММ времени будильника на главные разряды (override с ведущими нулями).
-static void showAlarmTime() {
-  char buf[5];
-  buf[0] = static_cast<char>('0' + (s_hour / 10));
-  buf[1] = static_cast<char>('0' + (s_hour % 10));
-  buf[2] = static_cast<char>('0' + (s_minute / 10));
-  buf[3] = static_cast<char>('0' + (s_minute % 10));
-  buf[4] = '\0';
-  displaySetPrimaryOverride(buf);
-}
 
 static void enterEditor() {
   alarmSetEditorActive(true);  // пока редактор открыт, сигнал не запускается
@@ -41,9 +31,9 @@ static void enterEditor() {
   s_dirty = false;
   s_lastEventMs = millis();
   s_state = AlarmSetState::HOURS;
-  showAlarmTime();
-  editViewApply(EditField::HOURS);  // мигание часов, постоянные средние точки
-  displaySetSecondaryText("ALAr");  // метка режима: ALARM без M — 4 разряда
+  numViewShow(((uint16_t)s_hour * 100) + s_minute);  // ЧЧММ с ведущими нулями
+  editViewApply(EditField::HOURS);                   // мигание часов, постоянные средние точки
+  displaySetSecondaryText("ALAr");                   // метка режима: ALARM без M — 4 разряда
 }
 
 // Выход: снять override, мигание и метку на 8888, вернуть секундным точкам
@@ -71,7 +61,7 @@ static void stepValue(int8_t delta) {
   }
   s_dirty = true;
   alarmSetTime(s_hour, s_minute);
-  showAlarmTime();
+  numViewShow(((uint16_t)s_hour * 100) + s_minute);  // показать новое ЧЧММ
 }
 
 void updateAlarmSet() {

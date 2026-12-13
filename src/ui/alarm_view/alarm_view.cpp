@@ -13,6 +13,7 @@
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
+#include "utils/num_view/num_view.h"
 
 // Что было активно на доп. индикаторах до входа — то и вернуть на выходе.
 // В режиме часов это всегда член ROTATE_ORDER (TEMP/HUMID/PRESSURE),
@@ -30,13 +31,7 @@ static uint32_t s_startMs = 0;
 static void showAlarmPrimary() {
   uint8_t hour = alarmGetHour();
   uint8_t minute = alarmGetMinute();
-  char buf[5];
-  buf[0] = (char)('0' + (hour / 10));  // ведущий ноль часов — норма для ЧЧ:ММ
-  buf[1] = (char)('0' + (hour % 10));
-  buf[2] = (char)('0' + (minute / 10));
-  buf[3] = (char)('0' + (minute % 10));
-  buf[4] = '\0';
-  displaySetPrimaryOverride(buf);
+  numViewShow(((uint16_t)hour * 100) + minute);  // ЧЧММ, ведущий ноль часов — норма
   displaySetPrimaryDp(ALARM_VIEW_PRIMARY_DP_MASK);
 }
 

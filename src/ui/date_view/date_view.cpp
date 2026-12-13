@@ -14,6 +14,7 @@
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
+#include "utils/num_view/num_view.h"
 
 // Что было активно на доп. индикаторах до входа — то и вернуть на выходе.
 // В режиме часов это всегда член ROTATE_ORDER (TEMP/HUMID/PRESSURE),
@@ -26,13 +27,7 @@ static uint32_t s_startMs = 0;
 static void showDatePrimary() {
   uint8_t day = ds3231GetDay();
   uint8_t mon = ds3231GetMonth();
-  char buf[5];
-  buf[0] = (char)('0' + (day / 10));  // ведущий ноль даты — норма
-  buf[1] = (char)('0' + (day % 10));
-  buf[2] = (char)('0' + (mon / 10));
-  buf[3] = (char)('0' + (mon % 10));
-  buf[4] = '\0';
-  displaySetPrimaryOverride(buf);
+  numViewShow(((uint16_t)day * 100) + mon);  // ДДММ, ведущий ноль даты — норма
   displaySetPrimaryDp(DATE_VIEW_PRIMARY_DP_MASK);
 }
 

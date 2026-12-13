@@ -13,6 +13,7 @@
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "ui/time_set/time_set.h"
+#include "utils/num_view/num_view.h"
 #include "utils/settings/settings.h"
 
 // ---------- внутреннее состояние ----------
@@ -37,19 +38,16 @@ static void renderNum() {
 }
 
 static void renderValue() {
-  char sym[4];
   uint8_t dp = 0;
   if (settingsIsTime(s_param)) {
     // минуты суток → ЧЧММ с ведущим нулём
     uint8_t h = static_cast<uint8_t>(s_value / 60);
     uint8_t m = static_cast<uint8_t>(s_value % 60);
-    sym[0] = static_cast<char>('0' + (h / 10));
-    sym[1] = static_cast<char>('0' + (h % 10));
-    sym[2] = static_cast<char>('0' + (m / 10));
-    sym[3] = static_cast<char>('0' + (m % 10));
+    numViewShow(((uint16_t)h * 100) + m);
     dp = 0x02;  // точка после второй цифры — разделитель часов и минут
   } else {
     // число до 9999: без ведущих нулей, выравнивание вправо
+    char sym[4];
     uint16_t v = s_value;
     sym[3] = static_cast<char>('0' + (v % 10));
     v /= 10;
@@ -58,8 +56,8 @@ static void renderValue() {
     sym[1] = (v > 0) ? static_cast<char>('0' + (v % 10)) : ' ';
     v /= 10;
     sym[0] = (v > 0) ? static_cast<char>('0' + v) : ' ';
+    displaySetPrimaryOverride(sym);
   }
-  displaySetPrimaryOverride(sym);
   displaySetPrimaryDp(dp);
   displaySetBlink(DisplayBlink::NONE);
 }

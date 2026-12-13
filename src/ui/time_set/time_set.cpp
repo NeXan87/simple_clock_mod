@@ -14,6 +14,7 @@
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "utils/edit_view/edit_view.h"
+#include "utils/num_view/num_view.h"
 
 static bool s_active = false;
 // Редактируемое поле — EditField из utils/edit_view. Порядок переключения
@@ -64,30 +65,19 @@ static void clampDay() {
   }
 }
 
-// Вывод четырёхзначного числа на главные разряды (замороженное значение).
-static void overrideNumber(uint16_t v) {
-  char buf[5];
-  buf[0] = (char)('0' + ((v / 1000) % 10));
-  buf[1] = (char)('0' + ((v / 100) % 10));
-  buf[2] = (char)('0' + ((v / 10) % 10));
-  buf[3] = (char)('0' + (v % 10));
-  buf[4] = '\0';
-  displaySetPrimaryOverride(buf);
-}
-
 // Что показано на главных разрядах — по текущему полю.
 static void refreshShownValue() {
   switch (s_field) {
   case EditField::HOURS:
   case EditField::MINUTES:
-    overrideNumber(((uint16_t)s_hour * 100) + s_minute);
+    numViewShow(((uint16_t)s_hour * 100) + s_minute);
     break;
   case EditField::DAY:
   case EditField::MONTH:
-    overrideNumber(((uint16_t)s_day * 100) + s_month);
+    numViewShow(((uint16_t)s_day * 100) + s_month);
     break;
   case EditField::YEAR:
-    overrideNumber(s_year);
+    numViewShow(s_year);
     break;
   }
 }
@@ -199,7 +189,7 @@ void timeSetStart() {
   s_active = true;
   s_lastEventMs = millis();
 
-  overrideNumber(((uint16_t)s_hour * 100) + s_minute);  // замороженное ЧЧ:ММ
+  numViewShow(((uint16_t)s_hour * 100) + s_minute);  // замороженное ЧЧ:ММ
   editViewApply(s_field);                               // мигание часов и постоянные средние точки
   refreshSecondaryLabel();                              // метка tIME на доп. индикаторах
 }
