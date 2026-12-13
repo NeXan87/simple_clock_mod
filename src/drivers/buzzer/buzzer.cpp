@@ -6,23 +6,28 @@
 
 #include "./buzzer_alarm_melody.h"
 #include "./buzzer_greeting_melody.h"
+#include "./buzzer_lunch_end_melody.h"
+#include "./buzzer_lunch_start_melody.h"
+#include "./buzzer_save_ok_melody.h"
+#include "./buzzer_shift_end_melody.h"
+#include "./buzzer_shift_start_melody.h"
 
-// Согласованность config.h и buzzer.h: таблица мелодий покрывает все значения
-// NotificationId, каждая мелодия укладывается в BUZZER_MELODY_MAX_MS.
-static_assert(sizeof(BUZZER_MELODIES) / sizeof(BUZZER_MELODIES[0]) == BUZZER_NOTIFICATION_COUNT,
-              "BUZZER_MELODIES size must match BUZZER_NOTIFICATION_COUNT in config.h");
-static_assert(static_cast<uint8_t>(NotificationId::SAVE_OK) + 1 == BUZZER_NOTIFICATION_COUNT,
-              "NotificationId must have exactly BUZZER_NOTIFICATION_COUNT values");
-static_assert(buzzerNotesTotalMs(BUZZER_MELODY_SHIFT_START) <= BUZZER_MELODY_MAX_MS,
-              "BUZZER_MELODY_SHIFT_START is longer than BUZZER_MELODY_MAX_MS");
-static_assert(buzzerNotesTotalMs(BUZZER_MELODY_LUNCH_START) <= BUZZER_MELODY_MAX_MS,
-              "BUZZER_MELODY_LUNCH_START is longer than BUZZER_MELODY_MAX_MS");
-static_assert(buzzerNotesTotalMs(BUZZER_MELODY_LUNCH_END) <= BUZZER_MELODY_MAX_MS,
-              "BUZZER_MELODY_LUNCH_END is longer than BUZZER_MELODY_MAX_MS");
-static_assert(buzzerNotesTotalMs(BUZZER_MELODY_SHIFT_END) <= BUZZER_MELODY_MAX_MS,
-              "BUZZER_MELODY_SHIFT_END is longer than BUZZER_MELODY_MAX_MS");
-static_assert(buzzerNotesTotalMs(BUZZER_MELODY_SAVE_OK) <= BUZZER_MELODY_MAX_MS,
-              "BUZZER_MELODY_SAVE_OK is longer than BUZZER_MELODY_MAX_MS");
+// ---- мелодии-уведомления ----
+
+// Таблица мелодий-уведомлений: индекс == NotificationId (buzzer.h). Ноты
+// каждой мелодии живут в своём модуле buzzer_*_melody, там же static_assert
+// о длительности (лимит BUZZER_MELODY_MAX_MS из config.h). Заполняется до
+// main() копиями BuzzerMelody {указатель, счётчик} из аксессоров модулей.
+static const BuzzerMelody s_notificationMelodies[] = {
+    buzzerShiftStartMelody(), buzzerLunchStartMelody(), buzzerLunchEndMelody(),
+    buzzerShiftEndMelody(),   buzzerSaveOkMelody(),
+};
+
+// Согласованность таблицы и enum: мелодий ровно столько, сколько значений
+// NotificationId — иначе индексация в buzzerNotify() выйдет за границу
+static_assert(sizeof(s_notificationMelodies) / sizeof(s_notificationMelodies[0]) ==
+                  static_cast<uint8_t>(NotificationId::SAVE_OK) + 1,
+              "s_notificationMelodies must cover all NotificationId values");
 
 // ---- внутреннее состояние ----
 
@@ -188,7 +193,7 @@ void buzzerNotify(NotificationId id) {
   if (isBuzzerBusy()) {
     return;
   }
-  const BuzzerMelody& melody = BUZZER_MELODIES[static_cast<uint8_t>(id)];
+  const BuzzerMelody& melody = s_notificationMelodies[static_cast<uint8_t>(id)];
   s_melodyNotes = melody.notes;
   s_melodyNoteCount = melody.count;
   s_melodyNoteIndex = 0;

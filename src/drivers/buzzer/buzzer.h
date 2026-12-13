@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 /// Идентификатор мелодии-уведомления. Порядок значений обязан совпадать
-/// с порядком мелодий в таблице BUZZER_MELODIES (config.h).
+/// с порядком мелодий в таблице s_notificationMelodies (buzzer.cpp).
 enum class NotificationId : uint8_t {
   SHIFT_START,  ///< начало смены
   LUNCH_START,  ///< начало обеда

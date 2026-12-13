@@ -1,7 +1,5 @@
 #pragma once
 
-#include <stdint.h>  // uint8_t/uint16_t нужны таблицам мелодий BUZZER
-
 // ================= ОТЛАДКА =================
 // Общий выключатель отладочного вывода
 
@@ -37,8 +35,9 @@
 
 // ================= BUZZER =================
 // Пассивный буззер BZ1: плюс на D9, минус на GND. Мелодия будильника (Super
-// Mario Bros, Overworld — Koji Kondo) и мелодии-уведомления через встроенные
-// tone()/noTone().
+// Mario Bros, Overworld — Koji Kondo), приветствие и мелодии-уведомления
+// через встроенные tone()/noTone(). Ноты каждой мелодии — в своём модуле
+// buzzer_*_melody внутри папки драйвера (src/drivers/buzzer).
 // Внимание: tone() на ATmega168 занимает Timer2, поэтому ШИМ на D3 и D11
 // недоступен (analogWrite в проекте не используется, некритично).
 
@@ -51,65 +50,7 @@
 #define BUZZER_SAVE_BEEP_MS          120   // длительность ноты бипа сохранения
 #define BUZZER_GREETING_ENABLED      1     // 1 = мелодия-приветствие при старте (тест буззера), 0 = тишина
 #define BUZZER_GREETING_MAX_MS       1000  // предел длительности мелодии-приветствия, мс
-
-#define BUZZER_MELODY_MAX_MS      2000  // максимально допустимая длительность мелодии, мс
-#define BUZZER_NOTIFICATION_COUNT 5     // количество мелодий-уведомлений (== значения NotificationId)
-
-/// Нота мелодии буззера.
-struct BuzzerNote {
-  uint16_t freqHz;      ///< частота, Гц; 0 = пауза
-  uint16_t durationMs;  ///< длительность ноты или паузы, мс
-};
-
-/// Мелодия-уведомление: последовательность нот.
-struct BuzzerMelody {
-  const BuzzerNote* notes;  ///< ноты мелодии
-  uint8_t count;            ///< количество нот
-};
-
-// Таблицы нот мелодий: {частота Гц, длительность мс}; частота 0 = пауза.
-
-// Начало смены — восходящий «бодрый старт» (суммарно 350 мс)
-constexpr BuzzerNote BUZZER_MELODY_SHIFT_START[] = {
-    {523, 100},
-    {659, 100},
-    {784, 150},
-};
-
-// Начало обеда — нисходящий «на обед» (суммарно 360 мс)
-constexpr BuzzerNote BUZZER_MELODY_LUNCH_START[] = {
-    {784, 150},
-    {0, 60},
-    {659, 150},
-};
-
-// Конец обеда — восходящий «обед кончился» (суммарно 360 мс)
-constexpr BuzzerNote BUZZER_MELODY_LUNCH_END[] = {
-    {659, 150},
-    {0, 60},
-    {784, 150},
-};
-
-// Окончание смены — нисходящий «домой» (суммарно 640 мс)
-constexpr BuzzerNote BUZZER_MELODY_SHIFT_END[] = {
-    {523, 120},
-    {392, 120},
-    {330, 150},
-    {262, 250},
-};
-
-// Подтверждение сохранения — короткий бип
-constexpr BuzzerNote BUZZER_MELODY_SAVE_OK[] = {{BUZZER_SAVE_BEEP_FREQ_HZ, BUZZER_SAVE_BEEP_MS}};
-
-// Таблица мелодий-уведомлений: индекс == NotificationId (buzzer.h);
-// размер и длительности проверяются static_assert в buzzer.cpp
-constexpr BuzzerMelody BUZZER_MELODIES[] = {
-    {BUZZER_MELODY_SHIFT_START, sizeof(BUZZER_MELODY_SHIFT_START) / sizeof(BUZZER_MELODY_SHIFT_START[0])},
-    {BUZZER_MELODY_LUNCH_START, sizeof(BUZZER_MELODY_LUNCH_START) / sizeof(BUZZER_MELODY_LUNCH_START[0])},
-    {BUZZER_MELODY_LUNCH_END, sizeof(BUZZER_MELODY_LUNCH_END) / sizeof(BUZZER_MELODY_LUNCH_END[0])},
-    {BUZZER_MELODY_SHIFT_END, sizeof(BUZZER_MELODY_SHIFT_END) / sizeof(BUZZER_MELODY_SHIFT_END[0])},
-    {BUZZER_MELODY_SAVE_OK, sizeof(BUZZER_MELODY_SAVE_OK) / sizeof(BUZZER_MELODY_SAVE_OK[0])},
-};
+#define BUZZER_MELODY_MAX_MS         2000  // максимально допустимая длительность мелодии-уведомления, мс
 
 // ================= DS3231 =================
 // (часы реального времени DS3231 по I2C — время, дата, расписание смен)
