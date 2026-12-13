@@ -36,15 +36,17 @@
 #define LIGHT_SENSOR_HYST_LEVEL      100  // гистерезис выхода из состояния «полная темнота»
 
 // ================= BUZZER =================
-// Пассивный буззер BZ1: плюс на D9, минус на GND. Прерывистый сигнал будильника
-// и мелодии-уведомления через встроенные tone()/noTone().
+// Пассивный буззер BZ1: плюс на D9, минус на GND. Мелодия будильника (Super
+// Mario Bros, Overworld — Koji Kondo) и мелодии-уведомления через встроенные
+// tone()/noTone().
 // Внимание: tone() на ATmega168 занимает Timer2, поэтому ШИМ на D3 и D11
 // недоступен (analogWrite в проекте не используется, некритично).
 
-#define BUZZER_PIN               9     // D9, BZ1: плюс буззера, минус на GND
-#define BUZZER_ALARM_FREQ_HZ     1000  // частота прерывистого сигнала будильника, Гц
-#define BUZZER_ALARM_ON_MS       200   // фаза «звук» будильника, мс
-#define BUZZER_ALARM_OFF_MS      400   // фаза «тишина» будильника, мс
+#define BUZZER_PIN                    9     // D9, BZ1: плюс буззера, минус на GND
+#define BUZZER_ALARM_TEMPO            200   // темп мелодии будильника, четвертей в минуту
+#define BUZZER_ALARM_NOTE_FILL_PCT    90    // доля длительности ноты под звук, %
+#define BUZZER_ALARM_REPEAT_PAUSE_MS  2000  // пауза между повторами мелодии будильника, мс
+#define BUZZER_ALARM_NOTE_COUNT       321   // количество нот мелодии будильника (сверка таблицы)
 #define BUZZER_SAVE_BEEP_FREQ_HZ 2000  // частота бипа сохранения параметра
 #define BUZZER_SAVE_BEEP_MS      120   // длительность ноты бипа сохранения
 
