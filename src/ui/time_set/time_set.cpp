@@ -6,6 +6,7 @@
 
 #include <Arduino.h>
 #include "drivers/buttons/buttons.h"
+#include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"  // путь к драйверу секундных точек
@@ -153,16 +154,23 @@ static void nextField() {
 // Выход из режима: с записью (save=true — по удержанию SELECT) или без
 // (save=false — по таймауту бездействия). Записываются только реально
 // изменённые поля; секунды обнуляются при записи времени согласно заданию.
+// Успешная запись времени или даты подтверждается бипом (NotificationId::SAVE_OK).
 static void exitTimeSet(bool save) {
   if (save) {
+    bool savedAny = false;  // прошла запись времени или даты — бип подтверждения
     // Писать нетронутое время нельзя: ds3231SetTime() обнуляет секунды, и
     // кэш GyverDS3231 до 30 с плавно «дотягивает» время назад — секунда
     // замирает, мигание секундных точек гаснет (StampKeeper::sync).
-    if (s_timeDirty) {
-      ds3231SetTime(s_hour, s_minute, 0);  // дата сохраняется прежней
+    if (s_timeDirty && ds3231SetTime(s_hour, s_minute, 0)) {  // дата сохраняется прежней
+      savedAny = true;
     }
-    if (s_dateDirty) {
-      ds3231SetDate(s_day, s_month, s_year);  // время сохраняется текущим
+    if (s_dateDirty && ds3231SetDate(s_day, s_month, s_year)) {  // время сохраняется текущим
+      savedAny = true;
+    }
+    // Подтверждение сохранения (как в alarm_set): бип играет, если прошла
+    // запись времени ИЛИ даты; без бипа, когда записей не было или обе не прошли
+    if (savedAny) {
+      buzzerNotify(NotificationId::SAVE_OK);
     }
   }
   displaySetBlink(DisplayBlink::NONE);
