@@ -14,6 +14,7 @@
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
+#include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
 #include "utils/edit_view/edit_view.h"
 #include "utils/num_view/num_view.h"
@@ -213,9 +214,10 @@ void updateTimeSet() {
   if (buttonHeld(ButtonId::SELECT)) {
     if (!s_active) {
       // не запускать настройку поверх показа даты, показа времени будильника
-      // и редакторов будильника и расписания смен: эти режимы владеют
-      // главными разрядами и SELECT
-      if (!isDateViewActive() && !isAlarmViewActive() && !isAlarmSetActive() && !isShiftSetActive()) {
+      // и редакторов параметров, будильника и расписания смен: эти режимы
+      // владеют главными разрядами и SELECT
+      if (!isDateViewActive() && !isAlarmViewActive() && !isAlarmSetActive() && !isShiftSetActive() &&
+          !isParamSetActive()) {
         timeSetStart();
       }
     } else {

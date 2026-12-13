@@ -7,6 +7,7 @@
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/max72xx/max72xx.h"
+#include "drivers/second_dots/second_dots.h"
 
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
@@ -68,10 +69,19 @@ static void enterNum() {
   renderNum();
 }
 
+// Вход в редактор из режима часов: табло занято PrNN и значениями, время не
+// показывается — секундные точки гаснут на всю правку (как в показе даты)
+static void enterEditor() {
+  s_param = 0;
+  secondDotsBlinkOff();
+  enterNum();
+}
+
 static void exitEditor() {
   s_state = ParamSetState::IDLE;
   displayClearPrimaryOverride();
   displaySetBlink(DisplayBlink::NONE);
+  secondDotsBlinkOn();  // вернуть мигание точек в режиме часов
 }
 
 static void openValue() {
@@ -115,8 +125,7 @@ void updateParamSet() {
     }
     if (buttonMultiClicked(ButtonId::SELECT, 3)) {
       noteActivity();
-      s_param = 0;
-      enterNum();
+      enterEditor();
     }
     return;
   }
