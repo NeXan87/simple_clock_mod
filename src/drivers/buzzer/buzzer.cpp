@@ -5,13 +5,7 @@
 #include "config.h"
 
 #include "./buzzer_alarm_melody.h"
-
-// Суммарная длительность нот таблицы мелодии (мс) для static_assert ниже.
-// Рекурсия вместо цикла: в C++11 constexpr-функции не поддерживают циклы.
-template <uint8_t N>
-static constexpr uint32_t buzzerNotesTotalMs(const BuzzerNote (&notes)[N], uint8_t index = N) {
-  return index == 0 ? 0 : notes[index - 1].durationMs + buzzerNotesTotalMs(notes, static_cast<uint8_t>(index - 1));
-}
+#include "./buzzer_greeting_melody.h"
 
 // Согласованность config.h и buzzer.h: таблица мелодий покрывает все значения
 // NotificationId, каждая мелодия укладывается в BUZZER_MELODY_MAX_MS.
@@ -99,7 +93,8 @@ void initBuzzer() {
   // Явный сброс состояния, а не расчёт на статическую инициализацию:
   // при повторном вызове initBuzzer() иначе останется s_mode != IDLE со
   // старыми метками времени, и updateBuzzer() тут же оживит звук, хотя
-  // noTone() его заглушил. После сброса драйвер гарантированно молчит.
+  // noTone() его заглушил. После сброса — тишина; нарушить её может только
+  // запуск приветствия ниже.
   s_mode = BuzzerMode::IDLE;
   s_alarmNoteIndex = 0;
   s_alarmPhase = AlarmPhase::NOTE_SOUND;
@@ -108,6 +103,17 @@ void initBuzzer() {
   s_melodyNoteCount = 0;
   s_melodyNoteIndex = 0;
   s_noteStartMs = 0;
+#if BUZZER_GREETING_ENABLED
+  // Тест буззера: мелодия-приветствие сразу после сброса. Играет
+  // неблокирующе — движок MELODY доиграет её в updateBuzzer() из loop();
+  // всё это время isBuzzerBusy() истинен, уведомления игнорируются.
+  const BuzzerMelody& melody = buzzerGreetingMelody();
+  s_melodyNotes = melody.notes;
+  s_melodyNoteCount = melody.count;
+  s_melodyNoteIndex = 0;
+  s_mode = BuzzerMode::MELODY;
+  buzzerPlayCurrentNote(millis());  // первая нота стартует сразу
+#endif
 }
 
 void updateBuzzer() {

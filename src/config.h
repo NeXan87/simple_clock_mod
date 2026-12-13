@@ -42,13 +42,15 @@
 // Внимание: tone() на ATmega168 занимает Timer2, поэтому ШИМ на D3 и D11
 // недоступен (analogWrite в проекте не используется, некритично).
 
-#define BUZZER_PIN                    9     // D9, BZ1: плюс буззера, минус на GND
-#define BUZZER_ALARM_TEMPO            200   // темп мелодии будильника, четвертей в минуту
-#define BUZZER_ALARM_NOTE_FILL_PCT    90    // доля длительности ноты под звук, %
-#define BUZZER_ALARM_REPEAT_PAUSE_MS  2000  // пауза между повторами мелодии будильника, мс
-#define BUZZER_ALARM_NOTE_COUNT       321   // количество нот мелодии будильника (сверка таблицы)
-#define BUZZER_SAVE_BEEP_FREQ_HZ 2000  // частота бипа сохранения параметра
-#define BUZZER_SAVE_BEEP_MS      120   // длительность ноты бипа сохранения
+#define BUZZER_PIN                   9     // D9, BZ1: плюс буззера, минус на GND
+#define BUZZER_ALARM_TEMPO           200   // темп мелодии будильника, четвертей в минуту
+#define BUZZER_ALARM_NOTE_FILL_PCT   90    // доля длительности ноты под звук, %
+#define BUZZER_ALARM_REPEAT_PAUSE_MS 2000  // пауза между повторами мелодии будильника, мс
+#define BUZZER_ALARM_NOTE_COUNT      321   // количество нот мелодии будильника (сверка таблицы)
+#define BUZZER_SAVE_BEEP_FREQ_HZ     2000  // частота бипа сохранения параметра
+#define BUZZER_SAVE_BEEP_MS          120   // длительность ноты бипа сохранения
+#define BUZZER_GREETING_ENABLED      1     // 1 = мелодия-приветствие при старте (тест буззера), 0 = тишина
+#define BUZZER_GREETING_MAX_MS       1000  // предел длительности мелодии-приветствия, мс
 
 #define BUZZER_MELODY_MAX_MS      2000  // максимально допустимая длительность мелодии, мс
 #define BUZZER_NOTIFICATION_COUNT 5     // количество мелодий-уведомлений (== значения NotificationId)
