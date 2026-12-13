@@ -191,6 +191,12 @@ bool alarmStore() {
   return at24Write(ALARM_EEPROM_ADDR, &slot, sizeof(slot));
 }
 
+bool alarmResetDefaults() {
+  alarmSetTime(0, 0);
+  alarmSetEnabled(false);  // DP-индикатор гаснет немедленно
+  return alarmStore();
+}
+
 void alarmSetEnabled(bool on) {
   s_enabled = on;
   displaySetAlarmIndicator(s_enabled);  // индикатор — при каждом изменении

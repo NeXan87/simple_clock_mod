@@ -229,6 +229,14 @@ bool shiftStore() {
   return at24Write(SHIFT_EEPROM_ADDR, &slot, sizeof(slot));
 }
 
+bool shiftResetDefaults() {
+  for (uint8_t i = 0; i < SHIFT_SLOT_COUNT; i++) {
+    s_time[i] = SHIFT_DEFAULT_TIME[i];
+  }
+  s_enabledMask = SHIFT_DEFAULT_ENABLED;
+  return shiftStore();
+}
+
 void shiftSetEditorActive(bool active) {
   s_editorActive = active;
 }

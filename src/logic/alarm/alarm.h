@@ -30,6 +30,11 @@ void alarmSetTime(uint8_t h, uint8_t m);
 /// @return true при успешной записи
 bool alarmStore();
 
+/// Сбрасывает будильник на заводские установки (00:00, выключен): ОЗУ и
+/// EEPROM. Индикатор DP гаснет немедленно. Вызывается сбросом настроек Pr00.
+/// @return true при успешной записи в EEPROM
+bool alarmResetDefaults();
+
 /// Устанавливает флаг включённости (только ОЗУ; запись — через alarmStore()).
 /// @param on true — включить; индикатор DP обновляется немедленно
 void alarmSetEnabled(bool on);

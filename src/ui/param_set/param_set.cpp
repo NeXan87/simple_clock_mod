@@ -10,6 +10,7 @@
 #include "drivers/second_dots/second_dots.h"
 
 #include "logic/alarm/alarm.h"
+#include "logic/shift/shift.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
@@ -26,6 +27,12 @@ static uint32_t s_activityMs = 0;
 
 static void noteActivity() {
   s_activityMs = millis();
+}
+
+// Pr00 — служебный флаг «сбросить настройки на заводские», а не параметр
+// настройки: в таблице settings и в EEPROM его значения нет
+static bool isResetParam() {
+  return s_param == PARAM_SET_RESET_PARAM;
 }
 
 static void renderNum() {
@@ -74,6 +81,7 @@ static void enterNum() {
 static void enterEditor() {
   s_param = 0;
   secondDotsBlinkOff();
+  displaySetSecondaryText("PArA");  // метка режима на доп. индикаторах
   enterNum();
 }
 
@@ -81,19 +89,28 @@ static void exitEditor() {
   s_state = ParamSetState::IDLE;
   displayClearPrimaryOverride();
   displaySetBlink(DisplayBlink::NONE);
+  displaySetSecondaryActive(SecondaryId::TEMP);  // снять метку — вернуть ротацию доп. показаний
   secondDotsBlinkOn();  // вернуть мигание точек в режиме часов
 }
 
 static void openValue() {
   s_state = ParamSetState::VALUE;
-  s_value = settingsGetValue(s_param);
+  // Pr00 — флаг мгновенного действия: всегда открывается на 0, «1» нигде
+  // не хранится и при повторном входе не показывается
+  s_value = isResetParam() ? PARAM_SET_RESET_OFF : settingsGetValue(s_param);
   renderValue();
 }
 
 static void stepValue(int8_t dir) {
   uint16_t minV = 0;
   uint16_t maxV = 0;
-  settingsGetRange(s_param, minV, maxV);
+  if (isResetParam()) {
+    // флаг сброса в таблице settings не описан — диапазон задаём здесь
+    minV = PARAM_SET_RESET_OFF;
+    maxV = PARAM_SET_RESET_ON;
+  } else {
+    settingsGetRange(s_param, minV, maxV);
+  }
   if (minV == maxV) {
     return;
   }
@@ -105,6 +122,34 @@ static void stepValue(int8_t dir) {
   }
   settingsSetValue(s_param, s_value);  // ограничение уже соблюдено
   renderValue();
+}
+
+// Сброс настроек на заводские. Сейчас в EEPROM живут только будильник и
+// расписание смен — сбрасываются они; с появлением параметров PrNN их сброс
+// добавляется сюда. Бип — если прошла хотя бы одна запись (как в time_set).
+static void factoryReset() {
+  bool saved = alarmResetDefaults();
+  saved = shiftResetDefaults() || saved;
+  if (saved) {
+    buzzerNotify(NotificationId::SAVE_OK);
+  }
+}
+
+// Подтверждение значения в VALUE: обычный параметр пишется в EEPROM (~15 мс)
+// с бипом при успехе; Pr00 — флаг действия: 1 запускает сброс настроек (бип
+// при успешной записи), 0 ничего не делает.
+static void commitValue() {
+  if (isResetParam()) {
+    if (s_value == PARAM_SET_RESET_ON) {
+      factoryReset();
+    }
+    enterNum();
+    return;
+  }
+  if (settingsSaveParam(s_param)) {
+    buzzerNotify(NotificationId::SAVE_OK);
+  }
+  enterNum();
 }
 
 void updateParamSet() {
@@ -130,7 +175,7 @@ void updateParamSet() {
     return;
   }
 
-  // таймаут бездействия: выход без сохранения (как короткий SELECT в VALUE)
+  // таймаут бездействия: выход без сохранения (как длинный SELECT на PrNN)
   if (now - s_activityMs >= PARAM_SET_IDLE_MS) {
     exitEditor();
     return;
@@ -147,9 +192,14 @@ void updateParamSet() {
       noteActivity();
       renderNum();
     }
+    if (buttonHeld(ButtonId::SELECT)) {
+      // длинный — выход без сохранения, как таймаут бездействия
+      exitEditor();
+      return;
+    }
     if (buttonClicked(ButtonId::SELECT)) {
       noteActivity();
-      if (settingsIsDefined(s_param)) {
+      if (isResetParam() || settingsIsDefined(s_param)) {
         openValue();
       }
       // неопределённый параметр: остаёмся на PrNN, значение не открываем
@@ -167,18 +217,19 @@ void updateParamSet() {
     stepValue(-1);
   }
   if (buttonClicked(ButtonId::SELECT)) {
-    // короткий — назад к номеру без сохранения
     noteActivity();
-    enterNum();
+    if (isResetParam()) {
+      commitValue();  // Pr00: хранить нечего — короткий SELECT подтверждает действие
+    } else {
+      enterNum();  // короткий — назад к номеру без сохранения
+    }
     return;
   }
   if (buttonHeld(ButtonId::SELECT)) {
-    // длинный — сохранить, подтвердить бипом при успехе, вернуться к номеру
+    // длинный — записать значение в EEPROM (Pr00: выполнить действие) и
+    // вернуться к номеру
     noteActivity();
-    if (settingsSaveParam(s_param)) {
-      buzzerNotify(NotificationId::SAVE_OK);
-    }
-    enterNum();
+    commitValue();
   }
 }
 
