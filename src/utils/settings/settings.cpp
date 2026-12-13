@@ -4,6 +4,7 @@
 
 #include "drivers/at24/at24.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/max72xx/max72xx.h"
 
 #include "config.h"
 
@@ -37,6 +38,8 @@ struct ParamDesc {
 static constexpr ParamDesc PARAMS[] = {
     {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false},  // Pr00: флаг сброса (не хранится)
     {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false},    // Pr01: динамик вкл/выкл
+    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false},  // Pr02: анимация главных разрядов
+    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false},   // Pr03: анимация доп. 8888
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -44,7 +47,9 @@ static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of 
 
 // Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
 // используются точками применения значений (settingsApplyAll)
-static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;  // Pr01: динамик вкл/выкл
+static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;      // Pr01: динамик вкл/выкл
+static constexpr uint8_t SETTINGS_PARAM_PRIM_ANIM = 2;  // Pr02: анимация главных разрядов
+static constexpr uint8_t SETTINGS_PARAM_SEC_ANIM = 3;   // Pr03: анимация ротации 8888
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -169,6 +174,11 @@ bool settingsIsTime(uint8_t param) {
 void settingsApplyAll() {
   // Pr01: динамик — 0 = выключен (гейт на выводе ноты в драйвере буззера)
   buzzerSetEnabled(settingsGetValue(SETTINGS_PARAM_SOUND) != 0);
+  // Pr02/Pr03: коды эффектов SegAnim — к драйверу табло; диапазон 0..7
+  // гарантирован таблицей PARAMS, segAnimFromConfig дополнительно сводит
+  // мусорный код к NONE
+  displaySetPrimaryAnim(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_PRIM_ANIM)));
+  displaySetSecondaryAnim(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_SEC_ANIM)));
 }
 
 void initSettings() {

@@ -90,6 +90,16 @@ void displaySetAlarmIndicator(bool on);
 /// @param on true — ночная яркость DISPLAY_BRIGHT_NIGHT.
 void displaySetNightDim(bool on);
 
+/// Задаёт эффект анимации смены минуты на главных разрядах ЧЧ:ММ (Pr02).
+/// Действует с последующих запусков; идущая анимация не прерывается.
+/// @param code Код эффекта SegAnim (0..7, см. seg_anim.h); вне диапазона — NONE.
+void displaySetPrimaryAnim(uint8_t code);
+
+/// Задаёт эффект анимации ротации доп. показаний 8888 (Pr03). Действует с
+/// последующих запусков; идущая анимация не прерывается.
+/// @param code Код эффекта SegAnim (0..7, см. seg_anim.h); вне диапазона — NONE.
+void displaySetSecondaryAnim(uint8_t code);
+
 /// Возвращает применённую яркость 0..15 — для отладки.
 uint8_t displayGetBrightness();
 

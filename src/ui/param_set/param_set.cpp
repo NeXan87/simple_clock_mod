@@ -21,8 +21,9 @@
 
 // ---------- внутреннее состояние ----------
 static ParamSetState s_state = ParamSetState::IDLE;
-static uint8_t s_param = 0;   // текущий номер Pr00..Pr99
-static uint16_t s_value = 0;  // редактируемое значение (время — минуты суток)
+static uint8_t s_param = 0;        // текущий номер Pr00..Pr99
+static uint16_t s_value = 0;       // редактируемое значение (время — минуты суток)
+static uint16_t s_savedValue = 0;  // значение на входе в VALUE: точка отката при выходе без сохранения
 static uint32_t s_activityMs = 0;
 
 static void noteActivity() {
@@ -90,7 +91,7 @@ static void exitEditor() {
   displayClearPrimaryOverride();
   displaySetBlink(DisplayBlink::NONE);
   displaySetSecondaryActive(SecondaryId::TEMP);  // снять метку — вернуть ротацию доп. показаний
-  secondDotsBlinkOn();  // вернуть мигание точек в режиме часов
+  secondDotsBlinkOn();                           // вернуть мигание точек в режиме часов
 }
 
 static void openValue() {
@@ -98,7 +99,16 @@ static void openValue() {
   // Pr00 — флаг мгновенного действия: всегда открывается на 0, «1» нигде
   // не хранится и при повторном входе не показывается
   s_value = isResetParam() ? PARAM_SET_RESET_OFF : settingsGetValue(s_param);
+  s_savedValue = s_value;  // сюда откатится правка при выходе без сохранения
   renderValue();
+}
+
+// Выход из VALUE без сохранения: ОЗУ-значение возвращается к тому, что было
+// на входе в редактор (сохранённое в EEPROM или дефолт). Промежуточные
+// значения потребителям не применялись (settingsApplyAll() — только при
+// подтверждении), поэтому применять откат не нужно.
+static void discardValue() {
+  settingsSetValue(s_param, s_savedValue);
 }
 
 static void stepValue(int8_t dir) {
@@ -118,8 +128,9 @@ static void stepValue(int8_t dir) {
   renderValue();
 }
 
-// Сброс настроек на заводские: параметры PrNN (сейчас Pr01), будильник и
-// расписание смен. Бип — если прошла хотя бы одна запись (как в time_set).
+// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr03: динамик и
+// анимации — все возвращаются к дефолтам из config.h), будильник и расписание
+// смен. Бип — если прошла хотя бы одна запись (как в time_set).
 static void factoryReset() {
   bool saved = settingsResetDefaults();
   saved = alarmResetDefaults() || saved;
@@ -173,6 +184,9 @@ void updateParamSet() {
 
   // таймаут бездействия: выход без сохранения (как длинный SELECT на PrNN)
   if (now - s_activityMs >= PARAM_SET_IDLE_MS) {
+    if (s_state == ParamSetState::VALUE) {
+      discardValue();  // неподтверждённая правка откатывается к прежнему значению
+    }
     exitEditor();
     return;
   }
@@ -217,7 +231,8 @@ void updateParamSet() {
     if (isResetParam()) {
       commitValue();  // Pr00: хранить нечего — короткий SELECT подтверждает действие
     } else {
-      enterNum();  // короткий — назад к номеру без сохранения
+      discardValue();  // короткий — назад к номеру без сохранения: правка откатывается
+      enterNum();
     }
     return;
   }

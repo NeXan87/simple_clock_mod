@@ -26,7 +26,8 @@ void setup() {
   initSecondDots();
   initAt24();
   initSettings();
-  settingsApplyAll();  // динамик (Pr01) — до initBuzzer(): приветствие молчит при выключенном звуке
+  settingsApplyAll();  // динамик (Pr01) — до initBuzzer(): приветствие молчит при выключенном звуке;
+                       // анимации (Pr02/Pr03) — до initDisplay(): сеттеры max72xx пишут static-состояние
   initAlarm();
   initShift();
   initButtons();

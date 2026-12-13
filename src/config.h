@@ -120,8 +120,8 @@
 
 #define DISPLAY_ANIM_MS        300U  // длительность анимации перехода, мс
 #define DISPLAY_ANIM_FRAME_MS  40U   // шаг кадров анимации, мс (~25 кадров/с)
-#define DISPLAY_PRIMARY_ANIM   2U    // смена минуты на главных разрядах: ROLL_UP
-#define DISPLAY_SECONDARY_ANIM 3U    // ротация TEMP→HUMID→PRESSURE: TWIST_FILL
+#define DISPLAY_PRIMARY_ANIM   2U    // смена минуты на ЧЧ:ММ: ROLL_UP (параметр Pr02)
+#define DISPLAY_SECONDARY_ANIM 3U    // ротация TEMP→HUMID→PRESSURE: TWIST_FILL (параметр Pr03)
 
 // ================= DHT22 =================
 // (датчик температуры и влажности DHT22, однопроводной протокол)
@@ -194,19 +194,25 @@
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
 // Pr00 — флаг сброса настроек (значение не хранится, см. PARAM_SET_RESET_*),
-// Pr01 — динамик
-#define SETTINGS_SOUND_DEF 1  // Pr01: динамик включён по умолчанию
-#define SETTINGS_SOUND_MIN 0  // Pr01: 0 — выключен (мелодии и сигналы молчат)
-#define SETTINGS_SOUND_MAX 1  // Pr01: 1 — включён
+// Pr01 — динамик, Pr02/Pr03 — коды эффектов анимаций SegAnim (см. seg_anim.h):
+// 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL, 5 TWIST_CLEAR,
+// 6 SLIDE_UP, 7 SLIDE_DOWN
+#define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
+#define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
+#define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
+#define SETTINGS_PRIM_ANIM_DEF DISPLAY_PRIMARY_ANIM    // Pr02: анимация смены минуты на ЧЧ:ММ
+#define SETTINGS_SEC_ANIM_DEF  DISPLAY_SECONDARY_ANIM  // Pr03: анимация ротации TEMP/HUMID/PRESSURE
+#define SETTINGS_ANIM_MIN      0                       // мин. код эффекта анимации (NONE)
+#define SETTINGS_ANIM_MAX      7                       // макс. код эффекта анимации (SLIDE_DOWN)
 
 // ================= PARAM_SET =================
 // (редактор параметров на главных разрядах: тройной клик SELECT → PrNN →
 // значение; Pr00 — флаг сброса настроек на заводские)
 
-#define PARAM_SET_IDLE_MS      15000  // таймаут бездействия: выход без сохранения
-#define PARAM_SET_RESET_PARAM  0      // номер служебного параметра: Pr00
-#define PARAM_SET_RESET_OFF    0      // значение флага Pr00: сброса нет
-#define PARAM_SET_RESET_ON     1      // значение флага Pr00: сбросить настройки
+#define PARAM_SET_IDLE_MS     15000  // таймаут бездействия: выход без сохранения
+#define PARAM_SET_RESET_PARAM 0      // номер служебного параметра: Pr00
+#define PARAM_SET_RESET_OFF   0      // значение флага Pr00: сброса нет
+#define PARAM_SET_RESET_ON    1      // значение флага Pr00: сбросить настройки
 
 // ================= ALARM =================
 // (будильник: слот в EEPROM, срабатывание, автоотключение)

@@ -637,10 +637,10 @@ SecondaryId displayGetSecondaryActive() {
   return s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
 }
 
-void displaySetPrimaryAnim(SegAnim anim) {
-  s_primAnim = anim;
+void displaySetPrimaryAnim(uint8_t code) {
+  s_primAnim = segAnimFromConfig(code);
 }
 
-void displaySetSecondaryAnim(SegAnim anim) {
-  s_secAnim = anim;
+void displaySetSecondaryAnim(uint8_t code) {
+  s_secAnim = segAnimFromConfig(code);
 }
