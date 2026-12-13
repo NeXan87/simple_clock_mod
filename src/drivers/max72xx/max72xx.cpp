@@ -1,4 +1,5 @@
 #include "./max72xx.h"
+#include "./seg_anim.h"
 
 #include <Arduino.h>
 #include <SPI.h>
@@ -105,6 +106,18 @@ static uint8_t s_curBright = DISPLAY_BRIGHT_DAY;
 static uint32_t s_lastUpdateMs = 0;
 static uint32_t s_lastRotateMs = 0;
 static uint32_t s_lastFadeMs = 0;
+
+// ---------- анимации перехода: движок в seg_anim.cpp, здесь — триггеры ----------
+// Группы разрядов: «primary» — часы/минуты, «secondary» — вторичные показания.
+// Индексы берутся из config.h, поэтому таблицы живут здесь, а не в seg_anim.
+static constexpr uint8_t PRIM_DIGITS[4] = {DISPLAY_DIGIT_H1, DISPLAY_DIGIT_H2, DISPLAY_DIGIT_M1, DISPLAY_DIGIT_M2};
+static constexpr uint8_t SEC_DIGITS[4] = {DISPLAY_DIGIT_S1, DISPLAY_DIGIT_S2, DISPLAY_DIGIT_S3, DISPLAY_DIGIT_S4};
+
+static SegAnim s_primAnim = segAnimFromConfig(DISPLAY_PRIMARY_ANIM);
+static SegAnim s_secAnim = segAnimFromConfig(DISPLAY_SECONDARY_ANIM);
+static uint8_t s_lastWritten[8] = {0, 0, 0, 0, 0, 0, 0, 0};  // последний записанный кадр
+static uint16_t s_lastTimeKey = 0xFFFF;                      // минута суток 0..1439; 0xFFFF = ещё не считали
+static SecondaryId s_lastSecShown = SecondaryId::COUNT;      // COUNT = ещё не показывали
 
 // ---------- рендер ----------
 static void setDashes(uint8_t masks[4]) {
@@ -388,6 +401,51 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   dots[DISPLAY_DIGIT_S4] = false;
 }
 
+// Запись кадра в чип и запоминание его как «последнего показанного»
+static void writeFrame(const uint8_t masks[8], const bool dots[8]) {
+  for (uint8_t d = 0; d < 8; d++) {
+    halSetDigit(d, masks[d], dots[d]);
+    s_lastWritten[d] = masks[d];
+  }
+  halFlush();
+}
+
+// Триггер главных разрядов: смена минуты. При активном мигании (DisplayBlink)
+// и override маски меняются каждый такт — там анимацию не запускаем, иначе
+// она перезапускалась бы сама с собой.
+static void maybeStartPrimaryAnim(const uint8_t masks[8], const bool dots[8], uint32_t now) {
+  if (s_primAnim == SegAnim::NONE || segAnimActive() || s_primaryOverride || s_blink != DisplayBlink::NONE ||
+      !isDs3231Ok()) {
+    return;
+  }
+  const uint16_t key = (static_cast<uint16_t>(ds3231GetHour()) * 60U) + ds3231GetMinute();
+  if (key == s_lastTimeKey) {
+    return;
+  }
+  const bool firstFrame = (s_lastTimeKey == 0xFFFF);  // после старта/теста — без анимации
+  s_lastTimeKey = key;
+  if (!firstFrame) {
+    segAnimStart(s_primAnim, PRIM_DIGITS, s_lastWritten, masks, dots, now);
+  }
+}
+
+// Триггер вторичных разрядов: смена показываемого SecondaryId (ротация
+// TEMP → HUMID → PRESSURE, перевод в DATE/YEAR/PARAM/TEXT)
+static void maybeStartSecondaryAnim(const uint8_t masks[8], const bool dots[8], uint32_t now) {
+  if (s_secAnim == SegAnim::NONE || segAnimActive()) {
+    return;
+  }
+  const SecondaryId shown = s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
+  if (shown == s_lastSecShown) {
+    return;
+  }
+  const bool firstFrame = (s_lastSecShown == SecondaryId::COUNT);
+  s_lastSecShown = shown;
+  if (!firstFrame) {
+    segAnimStart(s_secAnim, SEC_DIGITS, s_lastWritten, masks, dots, now);
+  }
+}
+
 // ---------- API ----------
 void initDisplay() {
   SPI.begin();
@@ -411,6 +469,9 @@ void initDisplay() {
   halSend(REG_DISPLAY_TEST, 0x01);
   s_testActive = true;
   s_testStartMs = millis();
+  segAnimInit();
+  s_lastTimeKey = 0xFFFF;
+  s_lastSecShown = SecondaryId::COUNT;
 }
 
 void updateDisplay() {
@@ -435,8 +496,6 @@ void updateDisplay() {
   // плавный фейд яркости день ↔ ночь (16 ступеней чипа)
   uint8_t target = s_nightDim ? DISPLAY_BRIGHT_NIGHT : DISPLAY_BRIGHT_DAY;
   if (s_curBright != target) {
-    // приведение результата к int8_t — явное: int → int8_t иначе
-    // implementation-defined (bugprone-narrowing-conversions)
     int8_t diff = (int8_t)((int8_t)target - (int8_t)s_curBright);
     uint8_t absDiff = (diff < 0) ? (uint8_t)(-diff) : (uint8_t)diff;
     uint32_t interval = (DISPLAY_FADE_MS / absDiff) > 0 ? (DISPLAY_FADE_MS / absDiff) : 1;
@@ -445,6 +504,16 @@ void updateDisplay() {
       s_curBright += (target > s_curBright) ? 1 : (uint8_t)-1;
       halSend(REG_INTENSITY, s_curBright);
     }
+  }
+
+  // ---- активная анимация: кадры идут своим темпом, мимо DISPLAY_UPDATE_MS ----
+  if (segAnimActive()) {
+    uint8_t masks[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    bool dots[8] = {false, false, false, false, false, false, false, false};
+    if (segAnimRender(masks, dots, now)) {
+      writeFrame(masks, dots);
+    }
+    return;  // до следующего кадра анимации делать нечего
   }
 
   if (now - s_lastUpdateMs < DISPLAY_UPDATE_MS) {
@@ -471,10 +540,21 @@ void updateDisplay() {
   bool dots[8] = {false, false, false, false, false, false, false, false};
   renderPrimary(masks, dots, s_blinkOn);
   renderSecondary(masks, dots);
-  for (uint8_t d = 0; d < 8; d++) {
-    halSetDigit(d, masks[d], dots[d]);
+
+  // триггеры анимаций — до записи кадра, пока «было» ещё на экране
+  maybeStartPrimaryAnim(masks, dots, now);
+  maybeStartSecondaryAnim(masks, dots, now);
+
+  if (segAnimActive()) {
+    uint8_t animMasks[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    bool animDots[8] = {false, false, false, false, false, false, false, false};
+    if (segAnimRender(animMasks, animDots, now)) {
+      writeFrame(animMasks, animDots);  // первый кадр анимации — немедленно
+      return;
+    }
   }
-  halFlush();
+
+  writeFrame(masks, dots);
 }
 
 void displaySetSecondaryError(SecondaryId id, bool on) {
@@ -554,4 +634,12 @@ uint8_t displayGetBrightness() {
 
 SecondaryId displayGetSecondaryActive() {
   return s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
+}
+
+void displaySetPrimaryAnim(SegAnim anim) {
+  s_primAnim = anim;
+}
+
+void displaySetSecondaryAnim(SegAnim anim) {
+  s_secAnim = anim;
 }

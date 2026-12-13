@@ -112,6 +112,17 @@
 #define DISPLAY_DIGIT_S3 6
 #define DISPLAY_DIGIT_S4 7
 
+// ================= SEG_ANIM =================
+// Движок анимаций перехода сегментов; используется драйвером max72xx.
+// Коды эффектов совпадают со значениями SegAnim (seg_anim.h):
+// 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL,
+// 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN
+
+#define DISPLAY_ANIM_MS        400U  // длительность анимации перехода, мс
+#define DISPLAY_ANIM_FRAME_MS  40U   // шаг кадров анимации, мс (~25 кадров/с)
+#define DISPLAY_PRIMARY_ANIM   2U    // смена минуты на главных разрядах: ROLL_UP
+#define DISPLAY_SECONDARY_ANIM 4U    // ротация TEMP→HUMID→PRESSURE: TWIST_FILL
+
 // ================= DHT22 =================
 // (датчик температуры и влажности DHT22, однопроводной протокол)
 
