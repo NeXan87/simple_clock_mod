@@ -1,76 +1,126 @@
 #include "./dht22.h"
 
-#include <DHT.h>
-
 #include "config.h"
 
 #include "drivers/max72xx/max72xx.h"
 
-static DHT dhtSensor(DHT22_PIN, DHT22);
+#include <Arduino.h>
 
-// Состояние: последнее успешное чтение и флаги валидности.
-// Флаги сбрасываются при первом же сбое чтения — драйвер не держит
-// «протухшие» значения валидными вечно.
+// ---- состояние: последнее успешное чтение, только целые десятые ----
+static int16_t s_tempT = 0;  // десятые доли °C
+static int16_t s_humT = 0;   // десятые доли %
 static bool s_tempValid = false;
 static bool s_humValid = false;
-static float s_temp = 0.0F;  // °C
-static float s_hum = 0.0F;   // %
 static uint32_t s_lastPollMs = 0;
 
-// Десятые доли с корректным округлением для отрицательных значений
-static int16_t toTenths(float v) {
-  return (int16_t)((v >= 0.0F) ? ((v * 10.0F) + 0.5F) : ((v * 10.0F) - 0.5F));
+// Физминимум DHT22 между чтениями — 2 с: при более частом опросе датчик
+// не успевает измерить и возвращает мусор (обычно всё нулями).
+static_assert(DHT22_UPDATE_MS >= 2000U, "DHT22_UPDATE_MS must be at least 2000 ms (DHT22 minimum sampling period)");
+
+// Длительность текущего уровня в циклах опроса. 0xFF — таймаут.
+// Циклы вместо micros(): под noInterrupts() micros() отстаёт и даёт
+// скачки ~1 мс на переполнении таймера0, ломая измерение фаз по 26-70 мкс.
+static uint8_t levelCycles(uint8_t level, uint8_t maxCycles) {
+  uint8_t n = 0;
+  while (digitalRead(DHT22_PIN) == level) {
+    if (++n >= maxCycles) {
+      return 0xFFU;  // уровень не сменился — сенсор не отвечает
+    }
+  }
+  return n;
+}
+
+// порог циклов на одну фазу: при digitalRead ~4 мкс за итерацию это
+// перекрывает и фазы бита (26-70 мкс), и фазы ответа (~80 мкс) с запасом
+static constexpr uint8_t DHT22_PHASE_MAX_CYCLES = 100U;
+
+static bool readRaw() {
+  uint8_t data[5] = {0U, 0U, 0U, 0U, 0U};
+
+  noInterrupts();
+  // старт: низ >=1 мс, короткий подъём, отпускаем линию
+  pinMode(DHT22_PIN, OUTPUT);
+  digitalWrite(DHT22_PIN, LOW);
+  delay(1);
+  digitalWrite(DHT22_PIN, HIGH);
+  delayMicroseconds(30);
+  pinMode(DHT22_PIN, INPUT_PULLUP);
+
+  // ответ сенсора: низ ~80 мкс, высок ~80 мкс
+  if (levelCycles(LOW, DHT22_PHASE_MAX_CYCLES) == 0xFFU || levelCycles(HIGH, DHT22_PHASE_MAX_CYCLES) == 0xFFU) {
+    interrupts();
+    return false;
+  }
+
+  // 40 бит: низкая фаза всегда ~50 мкс, высокая кодирует бит
+  // (~26 мкс — 0, ~70 мкс — 1); сравнение ширин вместо порога по мкс
+  for (uint8_t i = 0; i < 40; i++) {
+    const uint8_t lowC = levelCycles(LOW, DHT22_PHASE_MAX_CYCLES);
+    if (lowC == 0xFFU) {
+      interrupts();
+      return false;
+    }
+    const uint8_t highC = levelCycles(HIGH, DHT22_PHASE_MAX_CYCLES);
+    if (highC == 0xFFU) {
+      interrupts();
+      return false;
+    }
+    data[i / 8] = static_cast<uint8_t>(data[i / 8] << 1U);
+    if (highC > lowC) {
+      data[i / 8] |= 1U;
+    }
+  }
+  interrupts();
+
+  // контрольная сумма — без изменений
+  if (static_cast<uint8_t>(data[0] + data[1] + data[2] + data[3]) != data[4]) {
+    return false;
+  }
+  // декодирование в десятые доли — без изменений
+  const uint16_t hum = (static_cast<uint16_t>(data[0]) << 8U) | data[1];
+  const uint16_t mag = (static_cast<uint16_t>(data[2] & 0x7F) << 8U) | data[3];
+  const int16_t tempT = ((data[2] & 0x80) != 0U) ? -static_cast<int16_t>(mag) : static_cast<int16_t>(mag);
+  if ((tempT < DHT22_TEMP_MIN_T) || (tempT > DHT22_TEMP_MAX_T) || (hum > 1000U)) {
+    return false;
+  }
+  s_humT = static_cast<int16_t>(hum);
+  s_tempT = tempT;
+  return true;
 }
 
 void initDht22() {
-  dhtSensor.begin();
-  // первый опрос — после прогрева датчика, а не в первый же loop()
+  pinMode(DHT22_PIN, INPUT_PULLUP);
   s_lastPollMs = millis();
 }
 
 void updateDht22() {
-  uint32_t now = millis();
-  if (now - s_lastPollMs < DHT22_UPDATE_MS) {
+  const uint32_t now = millis();
+  if ((now - s_lastPollMs) < DHT22_UPDATE_MS) {
     return;
   }
   s_lastPollMs = now;
 
-  float t = dhtSensor.readTemperature();  // NaN при сбое
-  float h = dhtSensor.readHumidity();     // NaN при сбое
-
-  s_tempValid = (isnan(t) == 0) && t >= DHT22_TEMP_MIN && t <= DHT22_TEMP_MAX;
-  s_humValid = (isnan(h) == 0) && h >= 0.0F && h <= 100.0F;
-
-  if (s_tempValid) {
-    s_temp = t;
-    displaySetSecondary(SecondaryId::TEMP, toTenths(t));
+  if (readRaw()) {
+    s_tempValid = true;
+    s_humValid = true;
+    displaySetSecondary(SecondaryId::TEMP, s_tempT);
     displaySetSecondaryError(SecondaryId::TEMP, false);
-  } else {
-    displaySetSecondaryError(SecondaryId::TEMP, true);
-  }
-  if (s_humValid) {
-    s_hum = h;
-    displaySetSecondary(SecondaryId::HUMID, toTenths(h));
+    displaySetSecondary(SecondaryId::HUMID, s_humT);
     displaySetSecondaryError(SecondaryId::HUMID, false);
   } else {
+    s_tempValid = false;
+    s_humValid = false;
+    displaySetSecondaryError(SecondaryId::TEMP, true);
     displaySetSecondaryError(SecondaryId::HUMID, true);
   }
 }
 
-float dht22GetTemp() {
-  return s_temp;
-}
-
 int16_t dht22GetTempTenths() {
-  return toTenths(s_temp);
-}
-
-float dht22GetHum() {
-  return s_hum;
+  return s_tempT;
 }
 
 int16_t dht22GetHumTenths() {
-  return toTenths(s_hum);
+  return s_humT;
 }
 
 bool isDht22TempValid() {
