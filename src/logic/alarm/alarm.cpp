@@ -41,6 +41,9 @@ static bool s_suppressed = false;   // кнопки ушли на гашение
 // latch «HH:MM последнего срабатывания» в минутах суток: не даёт
 // перезапустить сигнал внутри той же минуты
 static uint16_t s_lastFired = ALARM_LATCH_NONE;
+// редактор будильника открыт: запуск сигнала подавлен — время срабатывания
+// правится прямо сейчас, звонок посреди настройки был бы ложной тревогой
+static bool s_editorActive = false;
 
 // CRC-16/Modbus (poly 0xA001) — локальная копия функции из settings.cpp;
 // выносить в общий util не требуется
@@ -106,6 +109,10 @@ void updateAlarm() {
     if (anyButton) {
       buzzerAlarmOff();
       s_ringing = false;
+      // глушение кнопкой = полное выключение (как автоотключение): на
+      // следующий день сам не заведётся, DP4 гаснет внутри alarmSetEnabled()
+      alarmSetEnabled(false);
+      alarmStore();
       s_suppressed = true;  // события кнопок «потрачены» на гашение
       return;
     }
@@ -120,9 +127,13 @@ void updateAlarm() {
     return;
   }
 
-  // тишина: слежение за временем. Редакторы срабатывание не отменяют —
-  // звон возможен и при активном time_set/param_set/alarm_set/показе даты.
-  // Без доступного RTC сравнивать нечего: геттеры вернули бы ложные 00:00
+  // тишина: слежение за временем. Редактор будильника запуск отменяет:
+  // время пишется в ОЗУ на каждом шаге, и звонок посреди настройки был бы
+  // ложной тревогой — сработает после закрытия редактора (например,
+  // сохранением длинным SELECT), если минута совпадения ещё не ушла. Прочие
+  // режимы (time_set, param_set, показ даты и времени будильника)
+  // срабатывание не отменяют. Без доступного RTC сравнивать нечего:
+  // геттеры вернули бы ложные 00:00
   if (!s_enabled || !isDs3231Ok()) {
     return;
   }
@@ -132,6 +143,9 @@ void updateAlarm() {
     // совпадение сработает снова
     s_lastFired = ALARM_LATCH_NONE;
     return;
+  }
+  if (s_editorActive) {
+    return;  // настройка будильника: запуск отложен до закрытия редактора
   }
   if (s_lastFired == now) {
     return;  // в этой минуте сигнал уже запускался
@@ -180,6 +194,10 @@ bool alarmStore() {
 void alarmSetEnabled(bool on) {
   s_enabled = on;
   displaySetAlarmIndicator(s_enabled);  // индикатор — при каждом изменении
+}
+
+void alarmSetEditorActive(bool active) {
+  s_editorActive = active;
 }
 
 bool alarmIsRinging() {

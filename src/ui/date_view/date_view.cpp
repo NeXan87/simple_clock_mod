@@ -9,6 +9,7 @@
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
+#include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/param_set/param_set.h"
@@ -55,6 +56,12 @@ static void exitDateView() {
 }
 
 void updateDateView() {
+  // Пока звучит будильник или кнопка заглушила его в этом цикле — кнопки
+  // не обрабатываем вообще (требование buttons.h)
+  if (alarmIsRinging() || alarmInputSuppressed()) {
+    return;
+  }
+
   if (!s_active) {
     if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isAlarmViewActive()) {
       return;  // идёт настройка времени/параметров/будильника или показ

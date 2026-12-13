@@ -34,6 +34,7 @@ static void showAlarmTime() {
 }
 
 static void enterEditor() {
+  alarmSetEditorActive(true);  // пока редактор открыт, сигнал не запускается
   // при пустой/невалидной EEPROM alarmGet* вернут дефолт 00:00
   s_hour = alarmGetHour();
   s_minute = alarmGetMinute();
@@ -48,6 +49,7 @@ static void enterEditor() {
 // Выход: снять override, мигание и метку на 8888, вернуть секундным точкам
 // мигание. Сохранение (если нужно) уже выполнено вызывающим.
 static void exitEditor() {
+  alarmSetEditorActive(false);  // сигнал снова может запускаться
   displayClearPrimaryOverride();
   displaySetBlink(DisplayBlink::NONE);
   displaySetSecondaryActive(SecondaryId::TEMP);  // снять метку — вернуть ротацию доп. показаний
