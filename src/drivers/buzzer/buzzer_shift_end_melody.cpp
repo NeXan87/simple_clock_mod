@@ -4,10 +4,11 @@
 
 // Окончание смены — нисходящий «домой» (суммарно 640 мс)
 static constexpr BuzzerNote BUZZER_SHIFT_END_MELODY[] = {
-    {523, 120},
-    {392, 120},
-    {330, 150},
-    {262, 250},
+    {587, 100},  // D5
+    {392, 100},  // G4
+    {587, 100},  // D5
+    {392, 100},  // G4
+    {392, 220},  // G4 — «пришли», держим
 };
 
 static_assert(buzzerNotesTotalMs(BUZZER_SHIFT_END_MELODY) <= BUZZER_MELODY_MAX_MS,

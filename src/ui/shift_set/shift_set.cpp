@@ -22,7 +22,7 @@
 // Метки времён на доп. индикаторах (SecondaryId::TEXT); индекс == ShiftSlot.
 // Сточные 'u' и 'n' — глифы шрифта max72xx.
 static constexpr const char* const SHIFT_SET_LABELS[] = {
-    "StA1", "StA2", "StA3", "Lun1", "Lun2", "End1", "End2", "FrE1", "FrE2", "ALE1", "ALE2",
+    "StA1", "StA2", "StA3", "Lun1", "Lun2", "ShE1", "ShE2", "FrE1", "FrE2", "ALE1", "ALE2",
 };
 static_assert(sizeof(SHIFT_SET_LABELS) / sizeof(SHIFT_SET_LABELS[0]) == static_cast<uint8_t>(ShiftSlot::COUNT),
               "SHIFT_SET_LABELS must cover all ShiftSlot values");

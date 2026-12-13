@@ -3,10 +3,12 @@
 #include "config.h"
 
 // Начало обеда — нисходящий «на обед» (суммарно 360 мс)
+// Начало обеда — нисходящий перезвон C6→A5→G5→E5 (суммарно 640 мс)
 static constexpr BuzzerNote BUZZER_LUNCH_START_MELODY[] = {
-    {784, 150},
-    {0, 60},
-    {659, 150},
+    {659, 140},   // E5
+    {784, 140},   // G5
+    {880, 140},   // A5
+    {1047, 220},  // C6 — финальная нота подлиннее, «поднялись»
 };
 
 static_assert(buzzerNotesTotalMs(BUZZER_LUNCH_START_MELODY) <= BUZZER_MELODY_MAX_MS,

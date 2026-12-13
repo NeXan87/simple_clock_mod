@@ -4,9 +4,11 @@
 
 // Начало смены — восходящий «бодрый старт» (суммарно 350 мс)
 static constexpr BuzzerNote BUZZER_SHIFT_START_MELODY[] = {
-    {523, 100},
-    {659, 100},
-    {784, 150},
+    {392, 100},  // G4
+    {587, 100},  // D5
+    {392, 100},  // G4
+    {587, 100},  // D5
+    {587, 220},  // D5 — «иди сюда», держим
 };
 
 static_assert(buzzerNotesTotalMs(BUZZER_SHIFT_START_MELODY) <= BUZZER_MELODY_MAX_MS,
