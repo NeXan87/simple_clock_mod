@@ -38,8 +38,12 @@ bool buttonStep(ButtonId id);
 /// @param id Идентификатор кнопки (ButtonId).
 bool isButtonPressed(ButtonId id);
 
-/// Возвращает true один раз в момент N-кратного клика (по BUTTONS_CLICK_MS).
-/// Одиночный клик не считается: при click()>1 click() не срабатывает.
+/// Возвращает true один раз в момент N-кратного клика: серия закрывается по
+/// паузе BUTTONS_CLICK_MS после последнего отпускания. При clicks > 1
+/// одиночный click() внутри серии не срабатывает; clicks = 1 — одиночный
+/// клик с задержкой BUTTONS_CLICK_MS (отличается от двойного/тройного);
+/// серия «клик(и) + удержание» событием не считается: hasClicks() EncButton
+/// гасится флагом удержания.
 /// @param id идентификатор кнопки
-/// @param clicks количество кликов, от 2
+/// @param clicks количество кликов, от 1
 bool buttonMultiClicked(ButtonId id, uint8_t clicks);

@@ -10,10 +10,12 @@
 #include "drivers/second_dots/second_dots.h"
 #include "logic/alarm/alarm.h"
 #include "logic/auto_bright/auto_bright.h"
+#include "logic/shift/shift.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
+#include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
 #include "utils/debug/debug.h"
 #include "utils/settings/settings.h"
@@ -25,6 +27,7 @@ void setup() {
   initAt24();
   initSettings();
   initAlarm();
+  initShift();
   initButtons();
   initLightSensor();
   initDisplay();
@@ -43,9 +46,11 @@ void loop() {
   updateBmp280();
   updateBuzzer();
   updateAlarm();
+  updateShift();
   updateTimeSet();
   updateParamSet();
   updateAlarmSet();
+  updateShiftSet();
   updateDateView();
   updateAlarmView();
   updateDisplay();

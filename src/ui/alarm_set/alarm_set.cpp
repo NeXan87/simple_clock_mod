@@ -13,6 +13,7 @@
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
+#include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
 #include "utils/edit_view/edit_view.h"
 #include "utils/num_view/num_view.h"
@@ -73,9 +74,9 @@ void updateAlarmSet() {
 
   if (s_state == AlarmSetState::IDLE) {
     // Вход — двойной клик SELECT. Не входим поверх владельцев табло:
-    // time_set, param_set, показ даты и показ времени будильника (как
-    // time_set не входит поверх даты)
-    if (isTimeSetActive() || isParamSetActive() || isDateViewActive() || isAlarmViewActive()) {
+    // time_set, param_set, показ даты, показ времени будильника и редактор
+    // расписания смен (как time_set не входит поверх даты)
+    if (isTimeSetActive() || isParamSetActive() || isShiftSetActive() || isDateViewActive() || isAlarmViewActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 2)) {

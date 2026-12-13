@@ -12,6 +12,7 @@
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
+#include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
 #include "utils/num_view/num_view.h"
 
@@ -64,9 +65,9 @@ void updateAlarmView() {
   }
 
   if (!s_active) {
-    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isDateViewActive()) {
-      return;  // идёт настройка времени/параметров/будильника или показ
-               // даты — это не режим часов
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isShiftSetActive() || isDateViewActive()) {
+      return;  // идёт настройка времени/параметров/будильника/расписания или
+               // показ даты — это не режим часов
     }
     if (buttonClicked(ButtonId::UP)) {
       enterAlarmView();
