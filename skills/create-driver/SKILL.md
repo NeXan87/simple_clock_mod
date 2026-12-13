@@ -53,6 +53,8 @@ src/
 - **Константы и макросы** — SCREAMING_SNAKE_CASE: `BUTTONS_DEBOUNCE_MS`, `TEMP_SENSOR_PIN`.
 - **Типы, классы, enum'ы** — PascalCase: `ButtonId`, `TempSensorState`.
 - **Файлы и папки** — snake_case: `temp_sensor.h`, `drivers/temp_sensor/`.
+- **Значения enum** — UPPER_CASE: `ButtonId::SELECT`.
+- **static-состояние драйвера** в `.cpp` — префикс `s_` + camelCase: `s_state`, `s_lastEventMs`; `static`-объекты библиотек — camelCase без префикса: `buttons`.
 - Смешение стилей внутри проекта запрещено. Имя файла (snake_case) и имя API (camelCase) намеренно различаются — это норма; не «уравнивать» их.
 - Префикс функций и констант — имя модуля: файл `temp_sensor.cpp` → `updateTempSensor()`, `TEMP_SENSOR_PIN`.
 
@@ -69,6 +71,54 @@ src/
 9. **Документация.** В `.h` каждая публичная функция сопровождается Doxygen-аннотацией в стиле `///`: краткое описание и, при наличии параметров, `@param`; для `bool`-функций — когда возвращается true. Значения enum — короткая аннотация `///<` в конце строки. В `.cpp` — обычные комментарии `//`, только там, где поясняется неочевидное (инварианты, связь таблиц с enum, особенности библиотеки). Полный Doxygen в `.cpp` не нужен: документация API генерируется из заголовков.
 10. Размер статических таблиц проверять `static_assert` на соответствие количеству элементов из config.h.
 
+## Правила clang (.clang-format / .clang-tidy)
+
+Форматирование и статический анализ закреплены конфигами в корне проекта: `.clang-format` и `.clang-tidy`. Новый код обязан проходить оба без замечаний; шаблоны этого скилла уже им соответствуют.
+
+### Форматирование (.clang-format)
+
+- Отступ — 2 пробела, табы запрещены; предел строки — 120 символов.
+- Открывающая фигурная скобка на той же строке (Attach): `void updateFoo() {`.
+- `case`-метки — на одном уровне с `switch`, без дополнительного отступа:
+
+  ```cpp
+  switch (id) {
+  case TempSensorId::FIRST:  // без отступа относительно switch
+    readFirst();
+    break;
+  case TempSensorId::SECOND:
+    readSecond();
+    break;
+  }
+  ```
+
+- Ничего не сворачивается в одну строку: тела `if`/`for`/`while`/функций — всегда на отдельных строках, даже если состоят из одного оператора.
+- Trailing-комментарии соседних строк выравниваются в один столбец, минимум 2 пробела до `//` — так выровнены аннотации `///<` в enum-шаблоне `.h`.
+- Указатели и ссылки прижимаются к типу: `const uint8_t* data`, `Button& b`.
+- `#include` внутри блока сортируются по алфавиту (регистрозависимо); пустые строки между блоками сохраняются.
+- В `config.h` значения соседних `#define` и их trailing-комментарии выравниваются автоматически (AlignConsecutiveMacros) — не выравнивать вручную: после добавления секции прогнать clang-format по файлу.
+
+### Нотация имён (.clang-tidy: readability-identifier-naming)
+
+| Сущность | Регистр | Пример |
+| -------- | ------- | ------ |
+| Функции, методы | camelCase | `updateButtons()` |
+| Типы: классы, структуры, enum | CamelCase | `ButtonId` |
+| Значения enum | UPPER_CASE | `ButtonId::SELECT` |
+| `constexpr`-константы | UPPER_CASE | `ALARM_MAGIC` |
+| Локальные переменные, параметры | camelCase | `maxDay`, `pin` |
+| `static`-состояние в `.cpp` | `s_` + camelCase | `s_state`, `s_lastEventMs` |
+| `static`-объекты библиотек | camelCase без префикса | `buttons` |
+| Макросы | константы UPPER_CASE, отладочные camelCase | `BUTTONS_DEBOUNCE_MS`, `debugPrint` |
+
+Включённые группы проверок: `bugprone-*`, `performance-*`, `portability-*`, `modernize-*`, `readability-*`, `cppcoreguidelines-*`. Часть правил отключена под специфику embedded (глобальные переменные, `#define`-константы, C-массивы, `<stdint.h>` и др.) — полный список и обоснование в самом `.clang-tidy`.
+
+### Проверка перед сдачей
+
+1. Форматирование: `clang-format -i <новые файлы>` (конфиг подхватится из корня проекта); проверить без правки — `clang-format --dry-run --Werror <файлы>`.
+2. Анализ: `.\scripts\lint.cmd` — clang-tidy по всем `.cpp` из `src/`; в новом коде не должно быть ошибок и предупреждений (clangd показывает замечания `.clang-tidy` на лету — жёлтые подчёркивания в редакторе).
+3. Новые файлы добавить в базу компиляции: `.\scripts\update_compiledb.cmd` — без этого clangd и lint их не увидят.
+
 ## Шаблон config.h (секция драйвера)
 
 Добавлять секцию в конец `src/config.h`:
@@ -77,8 +127,8 @@ src/
 // ================= <ИМЯ ДРАЙВЕРА> =================
 // (кратко: что управляет)
 
-#define <MODULE>_<PARAM>            <значение>   // пояснение
-#define <MODULE>_<PARAM>_MS         <значение>   // тайминг в мс
+#define <MODULE>_<PARAM>    <значение>  // пояснение
+#define <MODULE>_<PARAM>_MS <значение>  // тайминг в мс
 ```
 
 ## Шаблон <имя_модуля>.h
@@ -90,8 +140,8 @@ src/
 
 /// Идентификаторы (заполнить по задаче; перечислить конкретные значения)
 enum class <Модуль>Id : uint8_t {
-    FIRST,   ///< TODO: заменить на реальные имена
-    SECOND   ///< TODO: заменить на реальные имена
+  FIRST,  ///< TODO: заменить на реальные имена
+  SECOND  ///< TODO: заменить на реальные имена
 };
 
 /// Инициализация драйвера: pinMode, begin() библиотеки, set-методы.
@@ -127,7 +177,7 @@ bool is<Модуль>Held(<Модуль>Id id);
 
 // Проверка согласованности конфига и таблицы (пример для таблиц значений):
 // static_assert(sizeof(<MODULE>_VALUES) / sizeof(<MODULE>_VALUES[0]) == <MODULE>_COUNT,
-//               "<MODULE>_VALUES size must match <MODULE>_COUNT");
+//              "<MODULE>_VALUES size must match <MODULE>_COUNT");
 
 // static constexpr ... таблицы значений из config.h
 // static СтороннийКласс instance(<MODULE>_PIN, ...);  // при использовании библиотеки
@@ -135,26 +185,26 @@ bool is<Модуль>Held(<Модуль>Id id);
 /*
 // Раскомментировать, если драйверу нужна инициализация:
 void init<Модуль>() {
-    // pinMode(<MODULE>_PIN, INPUT_PULLUP);          // настройка пинов
-    // instance.begin();                              // если требует библиотека
-    // instance.setDebTimeout(<MODULE>_DEB_MS);       // таймауты — set-методами, не #define
+  // pinMode(<MODULE>_PIN, INPUT_PULLUP);      // настройка пинов
+  // instance.begin();                         // если требует библиотека
+  // instance.setDebTimeout(<MODULE>_DEB_MS);  // таймауты — set-методами, не #define
 }
 */
 
 void update<Модуль>() {
-    // опрос состояния; без delay()
+  // опрос состояния; без delay()
 }
 
 bool <модуль>EventOccurred(<Модуль>Id id) {
-    // реализация по образцу buttons.onPress()
+  // реализация по образцу buttons.onPress()
 }
 
 bool is<Модуль>Active(<Модуль>Id id) {
-    // реализация по образцу buttons.isPressed()
+  // реализация по образцу buttons.isPressed()
 }
 
 bool is<Модуль>Held(<Модуль>Id id) {
-    // реализация по образцу buttons.isPressedAfter(id, <MODULE>_<HOLD>_MS)
+  // реализация по образцу buttons.isPressedAfter(id, <MODULE>_<HOLD>_MS)
 }
 ```
 
@@ -184,5 +234,7 @@ bool is<Модуль>Held(<Модуль>Id id) {
 - [ ] Имена констант по шаблону `<MODULE>_<PARAM>_<UNIT>`.
 - [ ] Нотация соблюдена: функции camelCase, константы SCREAMING_SNAKE, типы PascalCase, файлы и папки snake_case (без kebab-case).
 - [ ] Публичный API задокументирован Doxygen-аннотациями в `.h`; в `.cpp` — только неочевидные обычные комментарии.
+- [ ] Форматирование соответствует `.clang-format` (проверка: `clang-format --dry-run --Werror <файлы>`): отступы 2 пробела, скобки Attach, `case` без отступа, нет однострочных функций.
+- [ ] `.\scripts\lint.cmd` (clang-tidy по `.clang-tidy`) — нет ошибок и предупреждений в новом коде.
 - [ ] Код компилируется (если среда доступна — проверить сборку).
 - [ ] После добавления новых файлов перегенерирована база компиляции для clangd: запущен `.\scripts\update_compiledb.cmd` (обновляет `compile_commands.json` и перезапускает сервер clangd).
