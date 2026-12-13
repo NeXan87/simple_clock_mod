@@ -13,27 +13,55 @@ Checks: >
     -modernize-use-trailing-return-type,
     -readability-identifier-length,
     -readability-magic-numbers,
+    -cppcoreguidelines-avoid-magic-numbers,
     -readability-function-cognitive-complexity,
     -cppcoreguidelines-pro-type-reinterpret-cast,
     -cppcoreguidelines-pro-type-union-access,
     -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+    -cppcoreguidelines-pro-bounds-constant-array-index,
+    -cppcoreguidelines-pro-bounds-pointer-arithmetic,
     -cppcoreguidelines-special-member-functions,
     -cppcoreguidelines-avoid-non-const-global-variables,
     -cppcoreguidelines-macro-usage,
+    -cppcoreguidelines-macro-to-enum,
+    -modernize-macro-to-enum,
     -modernize-deprecated-headers,
     -cppcoreguidelines-avoid-c-arrays,
-    -modernize-avoid-c-arrays
+    -modernize-avoid-c-arrays,
+    -portability-avoid-pragma-once,
+    -modernize-avoid-c-style-cast,
+    -modernize-use-auto,
+    -readability-static-accessed-through-instance,
+    -bugprone-easily-swappable-parameters
 
 # Глобальные переменные и reinterpret_cast нужны в embedded (регистры, ISR),
 # поэтому перечисленные выше правила отключены намеренно.
 #
 # Константы проекта объявляются через #define в config.h (стандарт проекта для
-# Arduino/AVR) — cppcoreguidelines-macro-usage отключён.
+# Arduino/AVR). Отсюда сразу несколько отключений:
+#   - cppcoreguidelines-macro-usage — #define-константы разрешены;
+#   - cppcoreguidelines/modernize-macro-to-enum (одна проверка с двумя
+#     именами, глушим оба, как и avoid-c-arrays) — не требовать enum;
+#   - cppcoreguidelines-pro-bounds-constant-array-index — индексы массивов
+#     приходят из #define (DISPLAY_DIGIT_*), для анализатора не константы;
+#   - cppcoreguidelines-avoid-magic-numbers — алиас уже отключённого
+#     readability-magic-numbers (одно правило с двумя именами): литералы в
+#     таблицах глифов (0x30, 0x7E...), масках регистров и счётчики разрядов —
+#     нормальный embedded-код, а не «магические числа».
 # Заголовки вида <stdint.h> — принятый в Arduino/AVR стиль, шаблоны скиллов
 # используют именно их — modernize-deprecated-headers отключён.
 # C-массивы (static-таблицы, constexpr-мелодии) и sizeof-перебор — стандарт
 # embedded; avoid-c-arrays отключён под обоими именами (это одна проверка с
 # двумя алиасами: cppcoreguidelines- и modernize-).
+# #pragma once в каждом .h — стандарт проекта (skills/create-driver/SKILL.md),
+# а не include guards — portability-avoid-pragma-once отключён.
+# Индексация указателей out[i] и C-приведения (uint8_t)x — привычный стиль
+# Arduino-кода: pro-bounds-pointer-arithmetic и avoid-c-style-cast отключены.
+# Явные типы вместо auto — тоже стиль проекта: modernize-use-auto отключён.
+# Статические методы через объект (SPI.transfer()) — канонический
+# Arduino-стиль — readability-static-accessed-through-instance отключён.
+# Смежные параметры одного типа (uint8_t пин, uint8_t значение) — норма
+# для embedded API — bugprone-easily-swappable-parameters отключён.
 
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
@@ -54,26 +82,41 @@ CheckOptions:
       value: UPPER_CASE
     - key: readability-identifier-naming.EnumeratorCase
       value: UPPER_CASE
-    # Переменные и параметры проекта — camelCase; static-переменные модулей
-    # (s_state и т.п.) — snake_case с префиксом s_
+    # Переменные и параметры проекта — camelCase.
+    # ВАЖНО: значения Case обязаны быть валидными (lower_case, UPPER_CASE,
+    # camelBack, aNy_CasE...); «lower_snake_case» не существует — clang-tidy
+    # молча игнорирует такое правило (было в прежней версии конфига).
+    # Правила иерархии применяются ВСЕ сразу (не «самое специфичное»):
+    # static-переменная проверяется и как StaticVariable, и как Variable.
+    # static-переменные модулей бывают двух видов: состояние — s_ + camelCase
+    # (s_secValue), объекты библиотек — просто camelCase (disp, buttons);
+    # один регистр на оба варианта не задаётся, поэтому VariableCase ослаблен
+    # до aNy_CasE. Локальные переменные покрыты LocalVariableCase, параметры —
+    # ParameterCase, constexpr-константы — UPPER_CASE ниже.
     - key: readability-identifier-naming.VariableCase
-      value: camelBack
+      value: aNy_CasE
     - key: readability-identifier-naming.LocalVariableCase
       value: camelBack
     - key: readability-identifier-naming.ParameterCase
       value: camelBack
     - key: readability-identifier-naming.StaticVariableCase
-      value: lower_snake_case
+      value: aNy_CasE
+    # Константные (не constexpr) переменные редки и в разных стилях
+    # (kDaysInMonth, addrs) — регистр не проверяем; constexpr-константы
+    # покрыты ниже значением UPPER_CASE.
     - key: readability-identifier-naming.ConstantCase
-      value: lower_snake_case
+      value: aNy_CasE
     - key: readability-identifier-naming.ConstexprVariableCase
       value: UPPER_CASE
     - key: readability-identifier-naming.NamespaceCase
-      value: lower_snake_case
+      value: lower_case
+    # Макросы двух видов: константы config.h — UPPER_CASE (DISPLAY_*),
+    # отладочные макросы-функции — camelCase (debugPrint) — общий регистр
+    # не задаётся.
     - key: readability-identifier-naming.MacroDefinitionCase
-      value: UPPER_CASE
+      value: aNy_CasE
     - key: readability-identifier-naming.TypeAliasCase
-      value: lower_snake_case
+      value: lower_case
     - key: readability-identifier-naming.MemberCase
       value: camelBack
     - key: readability-identifier-naming.MemberPrefix

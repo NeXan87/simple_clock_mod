@@ -1,2 +1,11 @@
 CompileFlags:
   CompilationDatabase: .
+  # Под Windows clangd по умолчанию работает в режиме MSVC: не понимает флаги
+  # avr-g++ (-mmcu) и не находит заголовки avr-libc (stdlib.h и т.п.), из-за
+  # чего весь проект подчёркивается как ошибочный. QueryDriver — clangd
+  # спрашивает пути включения у самого avr-g++ из compile_commands.json,
+  # а --target=avr делает флаг -mmcu валидным. Для clang-tidy то же самое
+  # делает scripts/lint.ps1 (у него нет QueryDriver — флаги передаются явно).
+  # __STDC_LIMIT/CONSTANT_MACROS — avr-libc 2.0 прячет *_MAX в C++ (EncButton).
+  QueryDriver: ".*avr-g\\+\\+.*"
+  Add: [--target=avr, -D__STDC_LIMIT_MACROS, -D__STDC_CONSTANT_MACROS]

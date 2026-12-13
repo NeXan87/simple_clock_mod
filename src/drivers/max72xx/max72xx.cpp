@@ -9,9 +9,9 @@
 #include "drivers/ds3231/ds3231.h"
 
 // Маппинг разрядов обязан покрывать все 8 физических без повторов
-static_assert(((1u << DISPLAY_DIGIT_H1) | (1u << DISPLAY_DIGIT_H2) | (1u << DISPLAY_DIGIT_M1) |
-               (1u << DISPLAY_DIGIT_M2) | (1u << DISPLAY_DIGIT_S1) | (1u << DISPLAY_DIGIT_S2) |
-               (1u << DISPLAY_DIGIT_S3) | (1u << DISPLAY_DIGIT_S4)) == 0xFF,
+static_assert(((1U << DISPLAY_DIGIT_H1) | (1U << DISPLAY_DIGIT_H2) | (1U << DISPLAY_DIGIT_M1) |
+               (1U << DISPLAY_DIGIT_M2) | (1U << DISPLAY_DIGIT_S1) | (1U << DISPLAY_DIGIT_S2) |
+               (1U << DISPLAY_DIGIT_S3) | (1U << DISPLAY_DIGIT_S4)) == 0xFF,
               "DISPLAY_DIGIT_* mapping must cover 0..7 without duplicates");
 
 // ---------- тонкая обёртка над shMAX72xxMini ----------
@@ -121,7 +121,7 @@ static bool numToN(uint8_t* out, uint8_t n, int32_t value) {
   }
   bool neg = (value < 0);
   // модуль считаем беззнаково: -(INT32_MIN) переполнил бы int32
-  uint32_t uv = neg ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+  uint32_t uv = neg ? (uint32_t)(-(value + 1)) + 1U : (uint32_t)value;
 
   // определяем число значащих цифр и вес старшей из них
   uint32_t p10 = 1;
@@ -160,6 +160,9 @@ static bool numToN(uint8_t* out, uint8_t n, int32_t value) {
 // Температура/влажность: 2 разряда значения + флаг точки на первом.
 static bool twoDigitValue(SecondaryId id, uint8_t out[2], bool& dot) {
   int16_t v = s_secValue[(uint8_t)id];
+  // При равных DISPLAY_TEMP_DECIMALS и DISPLAY_HUMID_DECIMALS (обе 0) ветки
+  // совпадают после подстановки макросов config.h — это не клон кода.
+  // NOLINTNEXTLINE(bugprone-branch-clone)
   uint8_t decimals = (id == SecondaryId::TEMP) ? DISPLAY_TEMP_DECIMALS : DISPLAY_HUMID_DECIMALS;
   if (id == SecondaryId::HUMID && v < 0) {
     return false;  // влажность отрицательной не бывает
@@ -232,10 +235,10 @@ static void renderPrimary(uint8_t masks[8], bool dots[8], bool blinkOn) {
   // second_dots на своём пине); при override — по маске из
   // displaySetPrimaryDp() (например, точка после ДД); индикатор будильника
   // ИЛИ-ится с маской и горит в любом режиме
-  dots[DISPLAY_DIGIT_H1] = s_primaryOverride && (s_primaryDpMask & 0x01);
-  dots[DISPLAY_DIGIT_H2] = s_primaryOverride && (s_primaryDpMask & 0x02);
-  dots[DISPLAY_DIGIT_M1] = s_primaryOverride && (s_primaryDpMask & 0x04);
-  dots[DISPLAY_DIGIT_M2] = (s_primaryOverride && (s_primaryDpMask & 0x08)) || s_alarmIndicator;
+  dots[DISPLAY_DIGIT_H1] = s_primaryOverride && ((s_primaryDpMask & 0x01) != 0);
+  dots[DISPLAY_DIGIT_H2] = s_primaryOverride && ((s_primaryDpMask & 0x02) != 0);
+  dots[DISPLAY_DIGIT_M1] = s_primaryOverride && ((s_primaryDpMask & 0x04) != 0);
+  dots[DISPLAY_DIGIT_M2] = (s_primaryOverride && ((s_primaryDpMask & 0x08) != 0)) || s_alarmIndicator;
 }
 
 static void renderSecondary(uint8_t masks[8], bool dots[8]) {
@@ -432,7 +435,9 @@ void updateDisplay() {
   // плавный фейд яркости день ↔ ночь (16 ступеней чипа)
   uint8_t target = s_nightDim ? DISPLAY_BRIGHT_NIGHT : DISPLAY_BRIGHT_DAY;
   if (s_curBright != target) {
-    int8_t diff = (int8_t)target - (int8_t)s_curBright;
+    // приведение результата к int8_t — явное: int → int8_t иначе
+    // implementation-defined (bugprone-narrowing-conversions)
+    int8_t diff = (int8_t)((int8_t)target - (int8_t)s_curBright);
     uint8_t absDiff = (diff < 0) ? (uint8_t)(-diff) : (uint8_t)diff;
     uint32_t interval = (DISPLAY_FADE_MS / absDiff) > 0 ? (DISPLAY_FADE_MS / absDiff) : 1;
     if (now - s_lastFadeMs >= interval) {
@@ -480,15 +485,17 @@ void displaySetSecondaryError(SecondaryId id, bool on) {
 }
 
 void displaySetSecondary(SecondaryId id, int16_t value) {
-  if (id == SecondaryId::COUNT)
+  if (id == SecondaryId::COUNT) {
     return;
+  }
   s_secValue[(uint8_t)id] = value;
   s_secValid[(uint8_t)id] = true;
 }
 
 void displaySetSecondaryActive(SecondaryId id) {
-  if (id == SecondaryId::COUNT)
+  if (id == SecondaryId::COUNT) {
     return;
+  }
   if (id == SecondaryId::TEMP || id == SecondaryId::HUMID || id == SecondaryId::PRESSURE) {
     s_secRotate = true;
   } else {

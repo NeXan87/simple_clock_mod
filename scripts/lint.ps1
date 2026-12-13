@@ -4,6 +4,8 @@
 #  Что делает:
 #    1. Прогоняет clang-tidy по каждому .cpp из src/ по правилам .clang-tidy
 #       и базе compile_commands.json (заголовки — через включения).
+#       Таргет AVR и пути avr-libc передаются clang-tidy явно: под Windows он
+#       по умолчанию работает в режиме MSVC и не понимает флаги avr-g++.
 #    2. Скрывает предупреждения из стороннего кода (lib/, Arduino core).
 #    3. Печатает найденные проблемы по файлам и сводку с топом проверок.
 #
@@ -47,6 +49,33 @@ if (-not (Test-Path -LiteralPath (Join-Path $projectRoot 'compile_commands.json'
     exit 1
 }
 
+# --- 2b. Таргет AVR и avr-libc для clang-tidy ---------------------------------
+# Windows-сборка clang-tidy по умолчанию работает в режиме MSVC: не понимает
+# флаги avr-g++ (-mmcu) и не находит заголовки avr-libc — файлы «не разбираются».
+# Даём явный таргет avr и путь avr-libc, выведенный из команды avr-g++ из
+# compile_commands.json — переносимо между машинами с PlatformIO.
+# __STDC_LIMIT_MACROS/CONSTANT_MACROS: avr-libc 2.0 прячет *_MAX/INT*_C в C++
+# за этими макросами (avr-g++ обходит сам, clang — нет; EncButton ждёт UINT8_MAX).
+$extraArgs = @()
+try {
+    $cdb = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'compile_commands.json') | ConvertFrom-Json
+    $cmd = ($cdb | Where-Object { $_.command -match 'avr-g\+\+' } | Select-Object -First 1).command
+    if ($cmd -and $cmd -match '^"?(.+?avr-g\+\+\.exe)"?\s') {
+        $toolchainRoot = Split-Path -Parent (Split-Path -Parent $Matches[1])
+        $avrLibc = Join-Path $toolchainRoot 'avr\include'
+        if (Test-Path -LiteralPath $avrLibc) {
+            $extraArgs = @('--extra-arg=-target', '--extra-arg=avr',
+                           '--extra-arg=-isystem', "--extra-arg=$avrLibc",
+                           '--extra-arg=-D__STDC_LIMIT_MACROS',
+                           '--extra-arg=-D__STDC_CONSTANT_MACROS')
+        }
+    }
+}
+catch { }
+if ($extraArgs.Count -eq 0) {
+    Write-Host 'ВНИМАНИЕ: не удалось определить таргет AVR/пути avr-libc — clang-tidy может не разобрать файлы.' -ForegroundColor Yellow
+}
+
 # --- 3. Сбор файлов ----------------------------------------------------------
 
 $files = @(Get-ChildItem -Path (Join-Path $projectRoot 'src') -Recurse -Filter '*.cpp' | Sort-Object FullName)
@@ -74,7 +103,7 @@ foreach ($file in $files) {
     # EAP 'Continue' на время вызова: в PS 5.1 перенаправление stderr нативной
     # команды (2>&1) при ErrorActionPreference 'Stop' даёт завершающую ошибку
     $ErrorActionPreference = 'Continue'
-    $raw = & $tidyCommand -p $projectRoot --quiet $file.FullName 2>&1
+    $raw = & $tidyCommand -p $projectRoot --quiet @extraArgs $file.FullName 2>&1
     $ErrorActionPreference = 'Stop'
 
     $keepNotes = $false
@@ -87,7 +116,14 @@ foreach ($file in $files) {
             $diagLine = $Matches[2]
             $level = $Matches[4]
             $message = $Matches[5]
-            $diagFile = ($diagFileOrig -replace '/', '\').ToLower()
+            # clang-tidy печатает пути и абсолютные (D:\...\src\...), и
+            # относительные (src\...) — относительные достраиваем от корня,
+            # иначе диагностики своих файлов теряются
+            $diagFile = ($diagFileOrig -replace '/', '\')
+            if (-not [System.IO.Path]::IsPathRooted($diagFile)) {
+                $diagFile = Join-Path $projectRoot $diagFile
+            }
+            $diagFile = $diagFile.ToLower()
 
             if ($diagFile.StartsWith($srcPrefix)) {
                 # имя проверки — в конце сообщения, в квадратных скобках
