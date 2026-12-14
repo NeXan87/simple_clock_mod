@@ -12,9 +12,15 @@ static constexpr uint8_t REG_STATUS = 0x0F;  // также 0x0E (control), 0x00�
 // Биты регистра статуса 0x0F: OSF — генератор останавливался (сбой питания)
 static constexpr uint8_t STATUS_OSF = 0x80;
 
-// Смещение часового пояса в секундах. Дробный пояс (например 5.5) и
-// отрицательный поддерживаются: макрос умножается на 3600.0.
-static constexpr int32_t ZONE_OFFSET_S = static_cast<int32_t>(DS3231_TIMEZONE_H * 3600.0);
+// Смещение часового пояса в секундах (Pr11, целые часы): дефолт —
+// DS3231_TIMEZONE_H из config.h, правится ds3231SetTimezone() через
+// settingsApplyAll() — в setup() он вызывается ПОСЛЕ initDs3231(), поэтому
+// init пояс не сбрасывает. Дробные пояса (например UTC+5:30) не поддерживаются.
+static int32_t s_zoneOffsetS = static_cast<int32_t>(DS3231_TIMEZONE_H) * 3600;
+
+// границы пояса из config.h не должны выходить за известный диапазон UTC
+static_assert(DS3231_TIMEZONE_MIN >= -12 && DS3231_TIMEZONE_MAX <= 14,
+              "Timezone bounds must stay within the known UTC range (-12..+14)");
 
 /// Дата/время в календарном виде; хранится как локальное (с учётом пояса)
 struct RtcDateTime {
@@ -104,12 +110,12 @@ static uint32_t dateTimeToEpoch(const RtcDateTime& dt) {
 // Локальное время → UTC-эпоха. При отрицательном поясе вычитание через
 // беззнаковую арифметику корректно по модулю 2^32 для реальных диапазонов дат
 static uint32_t localToUtcEpoch(const RtcDateTime& local) {
-  return dateTimeToEpoch(local) - static_cast<uint32_t>(ZONE_OFFSET_S);
+  return dateTimeToEpoch(local) - static_cast<uint32_t>(s_zoneOffsetS);
 }
 
 // UTC-эпоха → локальное время
 static void utcEpochToLocal(uint32_t utcEpoch, RtcDateTime& local) {
-  epochToDateTime(utcEpoch + static_cast<uint32_t>(ZONE_OFFSET_S), local);
+  epochToDateTime(utcEpoch + static_cast<uint32_t>(s_zoneOffsetS), local);
 }
 
 static bool readRegs(uint8_t startReg, uint8_t* buffer, uint8_t count) {
@@ -294,6 +300,28 @@ bool ds3231WasReset() {
 
 void ds3231ClearResetFlag() {
   s_resetFlag = false;
+}
+
+void ds3231SetTimezone(int8_t hoursOffset) {
+  int8_t hours = hoursOffset;
+  if (hours < DS3231_TIMEZONE_MIN) {
+    hours = DS3231_TIMEZONE_MIN;
+  }
+  if (hours > DS3231_TIMEZONE_MAX) {
+    hours = DS3231_TIMEZONE_MAX;
+  }
+  const int32_t newOffsetS = static_cast<int32_t>(hours) * 3600;
+  const int32_t deltaS = newOffsetS - s_zoneOffsetS;
+  if (deltaS == 0) {
+    return;
+  }
+  s_zoneOffsetS = newOffsetS;
+  if (s_haveCache) {
+    // кэш хранит локальное время старого пояса: сдвигаем на разницу зон,
+    // чтобы табло переключилось на новый пояс немедленно, без ожидания
+    // очередной синхронизации (раз в DS3231_SYNC_PERIOD_S)
+    epochToDateTime(dateTimeToEpoch(s_cache) + static_cast<uint32_t>(deltaS), s_cache);
+  }
 }
 
 uint8_t ds3231GetHour() {

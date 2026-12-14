@@ -12,14 +12,23 @@ static_assert(SECOND_DOTS_FADE_IN_MS + SECOND_DOTS_HOLD_MS + SECOND_DOTS_FADE_OU
 
 static_assert(SECOND_DOTS_PWM_RES == 8, "Second dots driver assumes 8-bit analogWrite");
 
-// ночное приглушение делит на дневной пик мигания: он обязан быть ненулевым,
-// а ночь не может быть ярче дня
-static_assert(SECOND_DOTS_BLINK_LEVEL > 0, "Second dots night scaling divides by SECOND_DOTS_BLINK_LEVEL");
+// дефолты калибровки (Pr08–Pr10): пик мигания обязан быть ненулевым — ночное
+// приглушение делит на него; ночь не может быть ярче дня. Для правимых в
+// редакторе параметров значений те же инварианты соблюдают сеттеры уровней
+// и dotsApplyNightDim()
+static_assert(SECOND_DOTS_BLINK_LEVEL > 0, "Default SECOND_DOTS_BLINK_LEVEL must be positive");
 static_assert(SECOND_DOTS_NIGHT_LEVEL <= SECOND_DOTS_BLINK_LEVEL,
-              "Second dots night level must not exceed day blink level");
+              "Default night level must not exceed day blink level");
 
 static constexpr uint16_t SECOND_DOTS_CYCLE_MS =
     SECOND_DOTS_FADE_IN_MS + SECOND_DOTS_HOLD_MS + SECOND_DOTS_FADE_OUT_MS + SECOND_DOTS_DARK_MS;
+
+// ---- калибровка (Pr08–Pr10): дефолты из config.h, правится сеттерами через
+// settingsApplyAll() — в setup() он вызывается ПОСЛЕ initSecondDots(), поэтому
+// init уровни не сбрасывает; применяется с ближайшим пересчётом ШИМ ----
+static uint8_t s_blinkLevel = SECOND_DOTS_BLINK_LEVEL;  // пиковая яркость мигания (Pr08)
+static uint8_t s_forceLevel = SECOND_DOTS_FORCE_LEVEL;  // яркость форс-режима (Pr09)
+static uint8_t s_nightLevel = SECOND_DOTS_NIGHT_LEVEL;  // ночная яркость мигания/форса (Pr10)
 
 static SecondDotsMode s_mode = SecondDotsMode::FORCE_ON;  // старт: горят
 static bool s_startHold = true;                           // стартовая фаза «непрерывно светиться»
@@ -31,28 +40,32 @@ static uint8_t s_lastSecond = 255;   // 255 — «секунду ещё не ч�
 // Яркость мигания в текущий момент цикла (линейные фазы, 0 на тёмной фазе)
 static uint8_t dotsBlinkLevel(uint32_t elapsed) {
   if (elapsed < SECOND_DOTS_FADE_IN_MS) {
-    return (uint8_t)((uint16_t)SECOND_DOTS_BLINK_LEVEL * elapsed / SECOND_DOTS_FADE_IN_MS);
+    return (uint8_t)((uint16_t)s_blinkLevel * elapsed / SECOND_DOTS_FADE_IN_MS);
   }
   elapsed -= SECOND_DOTS_FADE_IN_MS;
   if (elapsed < SECOND_DOTS_HOLD_MS) {
-    return SECOND_DOTS_BLINK_LEVEL;
+    return s_blinkLevel;
   }
   elapsed -= SECOND_DOTS_HOLD_MS;
   if (elapsed < SECOND_DOTS_FADE_OUT_MS) {
-    return (uint8_t)((uint16_t)SECOND_DOTS_BLINK_LEVEL * (SECOND_DOTS_FADE_OUT_MS - elapsed) / SECOND_DOTS_FADE_OUT_MS);
+    return (uint8_t)((uint16_t)s_blinkLevel * (SECOND_DOTS_FADE_OUT_MS - elapsed) / SECOND_DOTS_FADE_OUT_MS);
   }
   return 0;  // тёмная фаза
 }
 
-// Ночное приглушение: кривая яркости (дневной пик SECOND_DOTS_BLINK_LEVEL или
-// SECOND_DOTS_FORCE_LEVEL) пропорционально приводится к ночному пику
-// SECOND_DOTS_NIGHT_LEVEL — точки и ночью мигают, только тусклее.
-// Умножение в uint16_t: 255 * 255 < 65536, переполнения нет.
+// Ночное приглушение: кривая яркости (дневной пик — s_blinkLevel (Pr08) или
+// s_forceLevel (Pr09)) пропорционально приводится к ночному пику s_nightLevel
+// (Pr10) — точки и ночью мигают, только тусклее. Умножение в uint16_t:
+// 255 * 255 < 65536, переполнения нет. Нулевой дневной пик даёт нулевой
+// ночной масштаб (защита деления на ноль: параметр Pr08 правится).
 static uint8_t dotsApplyNightDim(uint8_t level) {
   if (!s_nightDim) {
     return level;
   }
-  return (uint8_t)((uint16_t)level * SECOND_DOTS_NIGHT_LEVEL / SECOND_DOTS_BLINK_LEVEL);
+  if (s_blinkLevel == 0) {
+    return 0;  // дневной пик нулевой — ночной масштаб тоже нулевой
+  }
+  return (uint8_t)((uint16_t)level * s_nightLevel / s_blinkLevel);
 }
 
 // Вывод: чистый LOW вместо analogWrite(0), чтобы ШИМ-генератор не гонялся
@@ -73,7 +86,7 @@ void initSecondDots() {
   s_nightDim = false;
   s_cycleStartMs = millis();
   s_lastSecond = 255;
-  dotsWrite(SECOND_DOTS_FORCE_LEVEL);  // светим не дожидаясь первого update()
+  dotsWrite(s_forceLevel);  // светим не дожидаясь первого update()
 }
 
 void updateSecondDots() {
@@ -89,7 +102,7 @@ void updateSecondDots() {
       s_lastSecond = 255;  // цикл начнётся со следующей секундой RTC
       s_cycleStartMs = millis();
     } else {
-      dotsWrite(dotsApplyNightDim(SECOND_DOTS_FORCE_LEVEL));
+      dotsWrite(dotsApplyNightDim(s_forceLevel));
     }
     break;
 
@@ -149,4 +162,20 @@ SecondDotsMode secondDotsGetMode() {
 
 void secondDotsSetNightDim(bool on) {
   s_nightDim = on;
+}
+
+void secondDotsSetBlinkLevel(uint8_t level) {
+  // Pr08 не может быть меньше Pr10 (ночь не ярче дня): подтягивается вверх
+  s_blinkLevel = (level < s_nightLevel) ? s_nightLevel : level;
+}
+
+void secondDotsSetForceLevel(uint8_t level) {
+  s_forceLevel = level;
+}
+
+void secondDotsSetNightLevel(uint8_t level) {
+  s_nightLevel = level;
+  if (s_blinkLevel < s_nightLevel) {
+    s_blinkLevel = s_nightLevel;  // дневной пик подтягивается к ночной яркости
+  }
 }

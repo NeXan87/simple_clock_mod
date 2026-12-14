@@ -60,13 +60,15 @@
 // (часы реального времени DS3231 по I2C — время, дата, расписание смен)
 
 #define DS3231_SET_BUILD_TIME \
-  0                                // 1 = при каждой прошивке ставить время компиляции в RTC; 0 = не трогать
-                                   // никогда
-#define DS3231_I2C_ADDR      0x68  // адрес DS3231 на шине I2C
-#define DS3231_TIMEZONE_H    3     // часовой пояс, часов (UTC+3)
-#define DS3231_SYNC_PERIOD_S 3600  // период синхронизации с RTC, секунд
-#define DS3231_TIME_STR_LEN  9     // буфер «hh:mm:ss»: 8 символов + '\0'
-#define DS3231_RETRY_S       1     // пауза до повторной попытки чтения после ошибки I2C
+  0                                 // 1 = при каждой прошивке ставить время компиляции в RTC; 0 = не трогать
+                                    // никогда
+#define DS3231_I2C_ADDR      0x68   // адрес DS3231 на шине I2C
+#define DS3231_TIMEZONE_H    3      // Pr11: дефолт часового пояса, часов (UTC+3)
+#define DS3231_TIMEZONE_MIN  (-12)  // нижняя граница пояса: UTC−12
+#define DS3231_TIMEZONE_MAX  14     // верхняя граница пояса: UTC+14
+#define DS3231_SYNC_PERIOD_S 3600   // период синхронизации с RTC, секунд
+#define DS3231_TIME_STR_LEN  9      // буфер «hh:mm:ss»: 8 символов + '\0'
+#define DS3231_RETRY_S       1      // пауза до повторной попытки чтения после ошибки I2C
 
 // пределы валидации сеттеров
 #define DS3231_MAX_HOUR   23
@@ -87,9 +89,9 @@
 #define SECOND_DOTS_HOLD_MS     150   // фаза плато полной яркости, мс
 #define SECOND_DOTS_FADE_OUT_MS 200   // фаза затухания, мс
 #define SECOND_DOTS_DARK_MS     450   // фаза темноты, мс (сумма фаз == 1000)
-#define SECOND_DOTS_BLINK_LEVEL 20    // пиковая яркость мигания (0..255)
-#define SECOND_DOTS_FORCE_LEVEL 20    // яркость принудительного включения
-#define SECOND_DOTS_NIGHT_LEVEL 5     // яркость мигания и форса ночью
+#define SECOND_DOTS_BLINK_LEVEL 20    // Pr08: пиковая яркость мигания (0..255), дефолт параметра
+#define SECOND_DOTS_FORCE_LEVEL 20    // Pr09: яркость принудительного включения, дефолт параметра
+#define SECOND_DOTS_NIGHT_LEVEL 5     // Pr10: ночная яркость мигания/форса, дефолт параметра
 #define SECOND_DOTS_PWM_RES     8     // разрядность ШИМ analogWrite, бит
 
 // ================= DISPLAY =================
@@ -203,7 +205,10 @@
 // Pr00 — флаг сброса настроек (значение не хранится, см. PARAM_SET_RESET_*),
 // Pr01 — динамик, Pr02/Pr03 — коды эффектов анимаций SegAnim (см. seg_anim.h):
 // 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL, 5 TWIST_CLEAR,
-// 6 SLIDE_UP, 7 SLIDE_DOWN
+// 6 SLIDE_UP, 7 SLIDE_DOWN, Pr04–Pr07 — калибровка автояркости light_sensor
+// (дефолты — константы LIGHT_SENSOR_* секции LIGHT SENSOR), Pr08–Pr10 —
+// яркости секундных точек (дефолты — SECOND_DOTS_* секции SECOND DOTS),
+// Pr11 — часовой пояс (дефолт — DS3231_TIMEZONE_H секции DS3231)
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
@@ -224,6 +229,21 @@
 #define SETTINGS_LIGHT_ADCMIN    0                        // мин. порог ADC (диапазон Pr06/Pr07)
 #define SETTINGS_LIGHT_ADCMAX    LIGHT_SENSOR_ADC_MAX     // макс. порог ADC (диапазон Pr06/Pr07)
 #define SETTINGS_LIGHT_STEP      5                        // шаг правки Pr04–Pr07 кнопками UP/DOWN
+
+// Pr08–Pr10: яркости секундных точек (диапазон общий, шаг правки —
+// SETTINGS_DOTS_STEP); Pr11: часовой пояс, на табло отображается со знаком
+// (UTC−12…UTC+14), хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12,
+// 12 = UTC±0, 15 = UTC+3, 26 = UTC+14 (известный диапазон поясов).
+#define SETTINGS_DOTS_BLINK_DEF SECOND_DOTS_BLINK_LEVEL     // Pr08: пиковая яркость мигания точек
+#define SETTINGS_DOTS_FORCE_DEF SECOND_DOTS_FORCE_LEVEL     // Pr09: яркость форс-режима точек
+#define SETTINGS_DOTS_NIGHT_DEF SECOND_DOTS_NIGHT_LEVEL     // Pr10: ночная яркость мигания/форса
+#define SETTINGS_DOTS_MIN       0                           // мин. яркость точек (диапазон Pr08–Pr10)
+#define SETTINGS_DOTS_MAX       255                         // макс. яркость точек (диапазон Pr08–Pr10)
+#define SETTINGS_DOTS_STEP      5                           // шаг правки Pr08–Pr10 кнопками UP/DOWN
+#define SETTINGS_TIMEZONE_DEF   (DS3231_TIMEZONE_H + 12)    // Pr11: UTC+3 → 15
+#define SETTINGS_TIMEZONE_MIN   (DS3231_TIMEZONE_MIN + 12)  // Pr11: 0 = UTC−12
+#define SETTINGS_TIMEZONE_MAX   (DS3231_TIMEZONE_MAX + 12)  // Pr11: 26 = UTC+14
+#define SETTINGS_TIMEZONE_BIAS  12                          // Pr11: на табло показывается value − 12
 
 // ================= PARAM_SET =================
 // (редактор параметров на главных разрядах: тройной клик SELECT → PrNN →

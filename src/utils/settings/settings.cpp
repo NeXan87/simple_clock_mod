@@ -4,8 +4,10 @@
 
 #include "drivers/at24/at24.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/ds3231/ds3231.h"
 #include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
+#include "drivers/second_dots/second_dots.h"
 
 #include "config.h"
 
@@ -30,28 +32,38 @@ struct ParamDesc {
   uint16_t max;
   bool isTime;
   uint16_t step;  // шаг правки кнопками UP/DOWN в редакторе
+  int16_t bias;   // смещение отображения: на табло показывается value − bias
 };
 
 // Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
 // заполнять ПОДРЯД с нулевого индекса. Формат записи:
-// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false, STEP} — число с шагом правки STEP;
-// {.., true, 1} — время суток. Pr00 — служебный флаг сброса настроек
-// param_set: дескриптор держит место, чтобы индексы совпадали с номерами
-// табло, значение в EEPROM не пишется. Новые параметры добавлять ТОЛЬКО
-// в конец таблицы (номер == адрес слота EEPROM).
+// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false, STEP, BIAS} — число с шагом правки
+// STEP; на табло показывается value − BIAS (0 — как есть; Pr11 хранит
+// 0..26, показывает −12…+14). {.., true, 1, 0} — время суток. Pr00 —
+// служебный флаг сброса настроек param_set: дескриптор держит место, чтобы
+// индексы совпадали с номерами табло, значение в EEPROM не пишется. Новые
+// параметры добавлять ТОЛЬКО в конец таблицы (номер == адрес слота EEPROM).
 static constexpr ParamDesc PARAMS[] = {
-    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false, 1},  // Pr00: флаг сброса (не хранится)
-    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false, 1},    // Pr01: динамик вкл/выкл
-    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1},  // Pr02: анимация главных разрядов
-    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1},   // Pr03: анимация доп. 8888
-    {SETTINGS_LIGHT_BRMAX_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false,
-     SETTINGS_LIGHT_STEP},  // Pr04: яркость при ярком свете
-    {SETTINGS_LIGHT_BRMIN_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false,
-     SETTINGS_LIGHT_STEP},  // Pr05: яркость в полной темноте
-    {SETTINGS_LIGHT_ADCLO_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false,
-     SETTINGS_LIGHT_STEP},  // Pr06: нижняя граница ADC «ярко»
-    {SETTINGS_LIGHT_ADCHI_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false,
-     SETTINGS_LIGHT_STEP},  // Pr07: верхняя граница ADC «темно»
+    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false, 1, 0},  // Pr00: флаг сброса (не хранится)
+    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false, 1, 0},    // Pr01: динамик вкл/выкл
+    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1, 0},  // Pr02: анимация главных разрядов
+    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1, 0},   // Pr03: анимация доп. 8888
+    {SETTINGS_LIGHT_BRMAX_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false, SETTINGS_LIGHT_STEP,
+     0},  // Pr04: яркость при ярком свете
+    {SETTINGS_LIGHT_BRMIN_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false, SETTINGS_LIGHT_STEP,
+     0},  // Pr05: яркость в полной темноте
+    {SETTINGS_LIGHT_ADCLO_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false, SETTINGS_LIGHT_STEP,
+     0},  // Pr06: нижняя граница ADC «ярко»
+    {SETTINGS_LIGHT_ADCHI_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false, SETTINGS_LIGHT_STEP,
+     0},  // Pr07: верхняя граница ADC «темно»
+    {SETTINGS_DOTS_BLINK_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
+     0},  // Pr08: пиковая яркость мигания точек
+    {SETTINGS_DOTS_FORCE_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
+     0},  // Pr09: яркость форс-режима точек
+    {SETTINGS_DOTS_NIGHT_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
+     0},  // Pr10: ночная яркость мигания/форса
+    {SETTINGS_TIMEZONE_DEF, SETTINGS_TIMEZONE_MIN, SETTINGS_TIMEZONE_MAX, false, 1,
+     SETTINGS_TIMEZONE_BIAS},  // Pr11: часовой пояс (−12…+14, хранится +12)
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -66,6 +78,10 @@ static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMAX = 4;  // Pr04: яркост�
 static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMIN = 5;  // Pr05: яркость в полной темноте
 static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCLO = 6;  // Pr06: нижняя граница ADC «ярко»
 static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCHI = 7;  // Pr07: верхняя граница ADC «темно»
+static constexpr uint8_t SETTINGS_PARAM_DOTS_BLINK = 8;   // Pr08: пиковая яркость мигания точек
+static constexpr uint8_t SETTINGS_PARAM_DOTS_FORCE = 9;   // Pr09: яркость форс-режима точек
+static constexpr uint8_t SETTINGS_PARAM_DOTS_NIGHT = 10;  // Pr10: ночная яркость мигания/форса
+static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 11;    // Pr11: часовой пояс (смещение UTC−12)
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -187,6 +203,10 @@ uint16_t settingsGetStep(uint8_t param) {
   return (param < PARAMS_COUNT) ? PARAMS[param].step : 1;
 }
 
+int16_t settingsGetValueBias(uint8_t param) {
+  return (param < PARAMS_COUNT) ? PARAMS[param].bias : 0;
+}
+
 bool settingsIsTime(uint8_t param) {
   return (param < PARAMS_COUNT) ? PARAMS[param].isTime : false;
 }
@@ -205,6 +225,15 @@ void settingsApplyAll() {
   lightSensorSetBrightMin(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_LIGHT_BRMIN)));
   lightSensorSetAdcBright(settingsGetValue(SETTINGS_PARAM_LIGHT_ADCLO));
   lightSensorSetAdcDark(settingsGetValue(SETTINGS_PARAM_LIGHT_ADCHI));
+  // Pr08–Pr10: яркости точек — к драйверу second_dots; сеттер пары
+  // «день/ночь» подтягивает дневной пик мигания, если ночь его превзошла
+  secondDotsSetBlinkLevel(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DOTS_BLINK)));
+  secondDotsSetForceLevel(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DOTS_FORCE)));
+  secondDotsSetNightLevel(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DOTS_NIGHT)));
+  // Pr11: часовой пояс — 0..26 (хранится со смещением SETTINGS_TIMEZONE_BIAS
+  // от UTC−12) → −12…+14 часов; сеттер немедленно пересчитывает кэш локального
+  // времени под новый пояс
+  ds3231SetTimezone(static_cast<int8_t>(settingsGetValue(SETTINGS_PARAM_TIMEZONE) - SETTINGS_TIMEZONE_BIAS));
 }
 
 void initSettings() {

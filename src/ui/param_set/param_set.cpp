@@ -47,6 +47,41 @@ static void renderNum() {
   displaySetBlink(DisplayBlink::NONE);
 }
 
+// Число со знаком в 4 разряда табло: знак '-' — сегмент перед старшей
+// значащей цифрой (глиф есть в шрифте max72xx), ведущие позиции гасятся.
+// Для значений >= 0 результат совпадает со старым беззнаковым рендером.
+// Возвращает false, если число со знаком не влезает в 4 разряда.
+static bool signedToSym(char sym[4], int32_t value) {
+  const bool neg = value < 0;
+  // модуль считаем беззнаково: -(INT32_MIN) переполнил бы int32
+  const uint32_t uv = neg ? (uint32_t)(-(value + 1)) + 1U : (uint32_t)value;
+  uint32_t p10 = 1;
+  uint8_t digits = 1;
+  while (digits < 4 && uv >= p10 * 10) {
+    p10 *= 10;
+    digits++;
+  }
+  if (uv >= p10 * 10) {
+    return false;  // больше 4 цифр
+  }
+  if (neg && digits == 4) {
+    return false;  // минусу некуда встать
+  }
+  const uint8_t first = static_cast<uint8_t>(4 - digits - (neg ? 1 : 0));
+  for (uint8_t i = 0; i < 4; i++) {
+    if (i < first) {
+      sym[i] = ' ';
+    } else if (neg && i == first) {
+      sym[i] = '-';
+    } else {
+      // приведение к char — строго ПОСЛЕ % 10, иначе байт переполняется
+      sym[i] = static_cast<char>('0' + ((uv / p10) % 10));
+      p10 /= 10;
+    }
+  }
+  return true;
+}
+
 static void renderValue() {
   uint8_t dp = 0;
   if (settingsIsTime(s_param)) {
@@ -56,17 +91,15 @@ static void renderValue() {
     numViewShow(((uint16_t)h * 100) + m);
     dp = 0x02;  // точка после второй цифры — разделитель часов и минут
   } else {
-    // число до 9999: без ведущих нулей, выравнивание вправо
+    // число со смещением отображения (Pr11: хранится 0..26, показывается
+    // −12…+14 со знаком); без смещения — обычное число 0..9999
     char sym[4];
-    uint16_t v = s_value;
-    sym[3] = static_cast<char>('0' + (v % 10));
-    v /= 10;
-    sym[2] = (v > 0) ? static_cast<char>('0' + (v % 10)) : ' ';
-    v /= 10;
-    sym[1] = (v > 0) ? static_cast<char>('0' + (v % 10)) : ' ';
-    v /= 10;
-    sym[0] = (v > 0) ? static_cast<char>('0' + v) : ' ';
-    displaySetPrimaryOverride(sym);
+    const int32_t shown = static_cast<int32_t>(s_value) - settingsGetValueBias(s_param);
+    if (signedToSym(sym, shown)) {
+      displaySetPrimaryOverride(sym);
+    } else {
+      displaySetPrimaryOverride("----");  // не влезло в 4 разряда
+    }
   }
   displaySetPrimaryDp(dp);
   displaySetBlink(DisplayBlink::NONE);
@@ -143,10 +176,10 @@ static void stepValue(int8_t dir) {
   renderValue();
 }
 
-// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr07: динамик,
-// анимации и калибровка датчика света — все возвращаются к дефолтам из
-// config.h), будильник и расписание смен. Бип — если прошла хотя бы одна
-// запись (как в time_set).
+// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr11: динамик,
+// анимации, калибровка датчика света, яркости точек и часовой пояс — все
+// возвращаются к дефолтам из config.h), будильник и расписание смен. Бип —
+// если прошла хотя бы одна запись (как в time_set).
 static void factoryReset() {
   bool saved = settingsResetDefaults();
   saved = alarmResetDefaults() || saved;
