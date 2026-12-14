@@ -86,8 +86,8 @@ void displaySetPrimaryDp(uint8_t mask);
 void displaySetAlarmIndicator(bool on);
 
 /// Включить/выключить ночную яркость с плавным переходом DISPLAY_FADE_MS.
-/// Вызывается драйвером датчика света.
-/// @param on true — ночная яркость DISPLAY_BRIGHT_NIGHT.
+/// Вызывается модулем автояркости.
+/// @param on true — ночная яркость Pr12 (displaySetNightBright).
 void displaySetNightDim(bool on);
 
 /// Задаёт эффект анимации смены минуты на главных разрядах ЧЧ:ММ (Pr02).
@@ -99,6 +99,25 @@ void displaySetPrimaryAnim(uint8_t code);
 /// последующих запусков; идущая анимация не прерывается.
 /// @param code Код эффекта SegAnim (0..7, см. seg_anim.h); вне диапазона — NONE.
 void displaySetSecondaryAnim(uint8_t code);
+
+/// Задаёт дневную яркость табло (Pr11, шкала чипа 1..15). Значение ниже
+/// текущей ночной яркости (Pr12) подтягивается к ней: день не бывает темнее
+/// ночи. Дефолт — DISPLAY_BRIGHT_DAY из config.h, применяет settingsApplyAll().
+/// Идущий фейд не прерывается — меняется только целевая яркость.
+/// @param level Яркость 1..15.
+void displaySetDayBright(uint8_t level);
+
+/// Задаёт ночную яркость табло (Pr12, шкала чипа 1..15). Если значение выше
+/// текущей дневной яркости (Pr11) — дневная подтягивается к нему. Дефолт —
+/// DISPLAY_BRIGHT_NIGHT из config.h, применяет settingsApplyAll().
+/// @param level Яркость 1..15.
+void displaySetNightBright(uint8_t level);
+
+/// Задаёт период ротации TEMP→HUMID→PRESSURE (Pr13). Дефолт —
+/// DISPLAY_ROTATE_MS из config.h, применяет settingsApplyAll(); идущая
+/// ротация не прерывается — новый период действует со следующей смены кадра.
+/// @param seconds Период в секундах (1..99); 0 сводится к 1.
+void displaySetRotatePeriod(uint8_t seconds);
 
 /// Возвращает применённую яркость 0..15 — для отладки.
 uint8_t displayGetBrightness();

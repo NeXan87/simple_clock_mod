@@ -63,7 +63,7 @@
   0                                 // 1 = при каждой прошивке ставить время компиляции в RTC; 0 = не трогать
                                     // никогда
 #define DS3231_I2C_ADDR      0x68   // адрес DS3231 на шине I2C
-#define DS3231_TIMEZONE_H    3      // Pr11: дефолт часового пояса, часов (UTC+3)
+#define DS3231_TIMEZONE_H    3      // Pr15: дефолт часового пояса, часов (UTC+3)
 #define DS3231_TIMEZONE_MIN  (-12)  // нижняя граница пояса: UTC−12
 #define DS3231_TIMEZONE_MAX  14     // верхняя граница пояса: UTC+14
 #define DS3231_SYNC_PERIOD_S 3600   // период синхронизации с RTC, секунд
@@ -101,12 +101,12 @@
 #define DISPLAY_SPI_HZ            1000000UL  // скорость SPI (лимит чипа 10 МГц)
 #define DISPLAY_TEST_MS           2000       // тест индикаторов при старте, мс
 #define DISPLAY_UPDATE_MS         100        // период пересчёта буфера, мс
-#define DISPLAY_ROTATE_MS         4000       // ротация TEMP/HUMID/PRESSURE, мс
+#define DISPLAY_ROTATE_MS         4000       // ротация TEMP/HUMID/PRESSURE, мс (Pr13: параметр хранит секунды)
 #define DISPLAY_BLINK_ON_MS       500        // мигание: свечение, мс
 #define DISPLAY_BLINK_OFF_MS      500        // мигание: гашение, мс
 #define DISPLAY_FADE_MS           500        // плавный переход яркости, мс
-#define DISPLAY_BRIGHT_DAY        15         // дневная яркость (шкала чипа 0..15)
-#define DISPLAY_BRIGHT_NIGHT      3          // ночная яркость (0 — не полный отказ)
+#define DISPLAY_BRIGHT_DAY        15         // дневная яркость (Pr11: дефолт параметра, шкала чипа 0..15)
+#define DISPLAY_BRIGHT_NIGHT      3          // ночная яркость (Pr12: дефолт параметра, 0 — не полный отказ)
 #define DISPLAY_TEMP_DECIMALS     0          // знаков после точки: 0 = целое, 1 = X.Y
 #define DISPLAY_HUMID_DECIMALS    0
 #define DISPLAY_PRESSURE_DECIMALS 0
@@ -185,7 +185,7 @@
 // ================= AUTO BRIGHT =================
 // (автоматическое приглушение табло и секундных точек по фоторезистору)
 
-#define AUTO_BRIGHT_DELAY_MS 1000  // устойчивые темнота/свет до переключения, мс
+#define AUTO_BRIGHT_DELAY_MS 1000  // устойчивые темнота/свет до переключения, мс (Pr14: параметр хранит секунды)
 
 // ================= AT24 =================
 // (EEPROM AT24C32 на модуле RTC: хранилище настроек)
@@ -208,7 +208,11 @@
 // 6 SLIDE_UP, 7 SLIDE_DOWN, Pr04–Pr07 — калибровка автояркости light_sensor
 // (дефолты — константы LIGHT_SENSOR_* секции LIGHT SENSOR), Pr08–Pr10 —
 // яркости секундных точек (дефолты — SECOND_DOTS_* секции SECOND DOTS),
-// Pr11 — часовой пояс (дефолт — DS3231_TIMEZONE_H секции DS3231)
+// Pr11/Pr12 — яркости табло день/ночь (дефолты — DISPLAY_BRIGHT_* секции
+// DISPLAY), Pr13 — период ротации доп. показаний в секундах (дефолт —
+// DISPLAY_ROTATE_MS), Pr14 — задержка автояркости в секундах (дефолт —
+// AUTO_BRIGHT_DELAY_MS), Pr15 — часовой пояс (дефолт — DS3231_TIMEZONE_H
+// секции DS3231)
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
@@ -231,19 +235,36 @@
 #define SETTINGS_LIGHT_STEP      5                        // шаг правки Pr04–Pr07 кнопками UP/DOWN
 
 // Pr08–Pr10: яркости секундных точек (диапазон общий, шаг правки —
-// SETTINGS_DOTS_STEP); Pr11: часовой пояс, на табло отображается со знаком
-// (UTC−12…UTC+14), хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12,
-// 12 = UTC±0, 15 = UTC+3, 26 = UTC+14 (известный диапазон поясов).
-#define SETTINGS_DOTS_BLINK_DEF SECOND_DOTS_BLINK_LEVEL     // Pr08: пиковая яркость мигания точек
-#define SETTINGS_DOTS_FORCE_DEF SECOND_DOTS_FORCE_LEVEL     // Pr09: яркость форс-режима точек
-#define SETTINGS_DOTS_NIGHT_DEF SECOND_DOTS_NIGHT_LEVEL     // Pr10: ночная яркость мигания/форса
-#define SETTINGS_DOTS_MIN       0                           // мин. яркость точек (диапазон Pr08–Pr10)
-#define SETTINGS_DOTS_MAX       255                         // макс. яркость точек (диапазон Pr08–Pr10)
-#define SETTINGS_DOTS_STEP      5                           // шаг правки Pr08–Pr10 кнопками UP/DOWN
-#define SETTINGS_TIMEZONE_DEF   (DS3231_TIMEZONE_H + 12)    // Pr11: UTC+3 → 15
-#define SETTINGS_TIMEZONE_MIN   (DS3231_TIMEZONE_MIN + 12)  // Pr11: 0 = UTC−12
-#define SETTINGS_TIMEZONE_MAX   (DS3231_TIMEZONE_MAX + 12)  // Pr11: 26 = UTC+14
-#define SETTINGS_TIMEZONE_BIAS  12                          // Pr11: на табло показывается value − 12
+// SETTINGS_DOTS_STEP).
+#define SETTINGS_DOTS_BLINK_DEF SECOND_DOTS_BLINK_LEVEL  // Pr08: пиковая яркость мигания точек
+#define SETTINGS_DOTS_FORCE_DEF SECOND_DOTS_FORCE_LEVEL  // Pr09: яркость форс-режима точек
+#define SETTINGS_DOTS_NIGHT_DEF SECOND_DOTS_NIGHT_LEVEL  // Pr10: ночная яркость мигания/форса
+#define SETTINGS_DOTS_MIN       0                        // мин. яркость точек (диапазон Pr08–Pr10)
+#define SETTINGS_DOTS_MAX       255                      // макс. яркость точек (диапазон Pr08–Pr10)
+#define SETTINGS_DOTS_STEP      5                        // шаг правки Pr08–Pr10 кнопками UP/DOWN
+
+// Pr11/Pr12: яркости табло день/ночь по шкале чипа MAX7219 (диапазон общий,
+// шаг правки — 1); Pr13: период ротации TEMP→HUMID→PRESSURE и Pr14: задержка
+// подтверждения день/ночь в автояркости — оба хранят СЕКУНДЫ (дефолты
+// алиасят миллисекундные константы), шаг правки — 1.
+#define SETTINGS_BRDAY_DEF      DISPLAY_BRIGHT_DAY             // Pr11: дневная яркость табло
+#define SETTINGS_BRNIGHT_DEF    DISPLAY_BRIGHT_NIGHT           // Pr12: ночная яркость табло
+#define SETTINGS_BR_MIN         1                              // мин. яркость табло (диапазон Pr11/Pr12)
+#define SETTINGS_BR_MAX         15                             // макс. яркость табло (шкала чипа 0..15)
+#define SETTINGS_ROTATE_DEF     (DISPLAY_ROTATE_MS / 1000)     // Pr13: ротация доп. показаний, секунд
+#define SETTINGS_ROTATE_MIN     1                              // мин. период ротации, секунд
+#define SETTINGS_ROTATE_MAX     99                             // макс. период ротации, секунд
+#define SETTINGS_AUTOBRIGHT_DEF (AUTO_BRIGHT_DELAY_MS / 1000)  // Pr14: задержка автояркости, секунд
+#define SETTINGS_AUTOBRIGHT_MIN 1                              // мин. задержка автояркости, секунд
+#define SETTINGS_AUTOBRIGHT_MAX 99                             // макс. задержка автояркости, секунд
+
+// Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
+// хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,
+// 15 = UTC+3, 26 = UTC+14 (известный диапазон поясов).
+#define SETTINGS_TIMEZONE_DEF  (DS3231_TIMEZONE_H + 12)    // Pr15: UTC+3 → 15
+#define SETTINGS_TIMEZONE_MIN  (DS3231_TIMEZONE_MIN + 12)  // Pr15: 0 = UTC−12
+#define SETTINGS_TIMEZONE_MAX  (DS3231_TIMEZONE_MAX + 12)  // Pr15: 26 = UTC+14
+#define SETTINGS_TIMEZONE_BIAS 12                          // Pr15: на табло показывается value − 12
 
 // ================= PARAM_SET =================
 // (редактор параметров на главных разрядах: тройной клик SELECT → PrNN →

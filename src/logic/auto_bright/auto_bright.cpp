@@ -12,9 +12,10 @@
 // Применённое состояние: false = день. Старт совпадает с драйверами: табло
 // стартует с дневной яркости, точки — без приглушения.
 static bool s_night = false;
-static bool s_pending = false;         // идёт отсчёт задержки подтверждения
-static bool s_pendingNight = false;    // целевое состояние в ожидании
-static uint32_t s_pendingStartMs = 0;  // момент старта отсчёта
+static uint32_t s_delayMs = AUTO_BRIGHT_DELAY_MS;  // Pr14: задержка подтверждения, мс
+static bool s_pending = false;                     // идёт отсчёт задержки подтверждения
+static bool s_pendingNight = false;                // целевое состояние в ожидании
+static uint32_t s_pendingStartMs = 0;              // момент старта отсчёта
 
 void updateAutoBright() {
   // до первого полного цикла усреднения данные датчика недостоверны
@@ -42,7 +43,7 @@ void updateAutoBright() {
     return;
   }
 
-  if (millis() - s_pendingStartMs < AUTO_BRIGHT_DELAY_MS) {
+  if (millis() - s_pendingStartMs < s_delayMs) {
     return;  // ещё не подтверждено
   }
 
@@ -55,4 +56,13 @@ void updateAutoBright() {
 
 bool isAutoBrightNight() {
   return s_night;
+}
+
+void autoBrightSetDelay(uint8_t seconds) {
+  // диапазон 1..99 гарантирован дескриптором параметра; 0 сводится к 1 с —
+  // задержка подтверждения не должна вырождаться в мгновенное переключение
+  if (seconds == 0) {
+    seconds = 1;
+  }
+  s_delayMs = static_cast<uint32_t>(seconds) * 1000U;
 }

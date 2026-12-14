@@ -102,10 +102,13 @@ static bool s_blinkOn = true;
 static uint32_t s_lastBlinkMs = 0;
 
 static bool s_nightDim = false;
+static uint8_t s_dayBright = DISPLAY_BRIGHT_DAY;      // Pr11: дневная яркость табло
+static uint8_t s_nightBright = DISPLAY_BRIGHT_NIGHT;  // Pr12: ночная яркость табло
 static uint8_t s_curBright = DISPLAY_BRIGHT_DAY;
 
 static uint32_t s_lastUpdateMs = 0;
 static uint32_t s_lastRotateMs = 0;
+static uint32_t s_rotatePeriodMs = DISPLAY_ROTATE_MS;  // Pr13: период ротации, мс
 static uint32_t s_lastFadeMs = 0;
 
 // ---------- анимации перехода: движок в seg_anim.cpp, здесь — триггеры ----------
@@ -125,6 +128,30 @@ static void setDashes(uint8_t masks[4]) {
   for (uint8_t i = 0; i < 4; i++) {
     masks[i] = glyphForChar('-');
   }
+}
+
+// Копия масок в разряды вторичной группы: S1..S4 обязаны идти подряд —
+// на это завязаны все циклы DISPLAY_DIGIT_S1 + i.
+static void setSecondaryMasks(uint8_t masks[8], const uint8_t m[4]) {
+  for (uint8_t i = 0; i < 4; i++) {
+    masks[DISPLAY_DIGIT_S1 + i] = m[i];
+  }
+}
+
+// Прочерки во вторичную группу: «значение недоступно».
+static void setSecondaryDash(uint8_t masks[8]) {
+  uint8_t m[4];
+  setDashes(m);
+  setSecondaryMasks(masks, m);
+}
+
+// Копия масок в главные разряды: H1/H2/M1/M2 — позиции из config.h,
+// смежность НЕ требуется (маппинг произвольный).
+static void setPrimaryMasks(uint8_t masks[8], const uint8_t m[4]) {
+  masks[DISPLAY_DIGIT_H1] = m[0];
+  masks[DISPLAY_DIGIT_H2] = m[1];
+  masks[DISPLAY_DIGIT_M1] = m[2];
+  masks[DISPLAY_DIGIT_M2] = m[3];
 }
 
 // Число в n разрядов с гашением ведущих нулей и знаком перед старшей цифрой.
@@ -240,10 +267,7 @@ static void renderPrimary(uint8_t masks[8], bool dots[8], bool blinkOn) {
       break;
     }
   }
-  masks[DISPLAY_DIGIT_H1] = m[0];
-  masks[DISPLAY_DIGIT_H2] = m[1];
-  masks[DISPLAY_DIGIT_M1] = m[2];
-  masks[DISPLAY_DIGIT_M2] = m[3];
+  setPrimaryMasks(masks, m);
   // DP главных разрядов: без override — всегда погашены, кроме индикатора
   // будильника на M2 (штатные средние точки, двоеточие, живут в драйвере
   // second_dots на своём пине); при override — по маске из
@@ -259,85 +283,70 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   uint8_t m[4];
   bool dot = false;
   if (!s_secEnabled) {
-    masks[DISPLAY_DIGIT_S1] = 0x00;
-    masks[DISPLAY_DIGIT_S2] = 0x00;
-    masks[DISPLAY_DIGIT_S3] = 0x00;
-    masks[DISPLAY_DIGIT_S4] = 0x00;
+    uint8_t blank[4] = {0, 0, 0, 0};
+    setSecondaryMasks(masks, blank);
     return;
   }
   SecondaryId shown = s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
   switch (shown) {
   case SecondaryId::TEMP: {
     if (s_secError[(uint8_t)SecondaryId::TEMP]) {
-      masks[DISPLAY_DIGIT_S1] = glyphForChar('E');
-      masks[DISPLAY_DIGIT_S2] = glyphForChar('r');
-      masks[DISPLAY_DIGIT_S3] = GLYPH_DEG;
-      masks[DISPLAY_DIGIT_S4] = glyphForChar('C');
+      m[0] = glyphForChar('E');
+      m[1] = glyphForChar('r');
+      m[2] = GLYPH_DEG;
+      m[3] = glyphForChar('C');
+      setSecondaryMasks(masks, m);
       dots[DISPLAY_DIGIT_S1] = false;
     } else {
       bool ok = s_secValid[(uint8_t)SecondaryId::TEMP] && twoDigitValue(SecondaryId::TEMP, m, dot);
       if (ok) {
-        masks[DISPLAY_DIGIT_S1] = m[0];
-        masks[DISPLAY_DIGIT_S2] = m[1];
-        masks[DISPLAY_DIGIT_S3] = GLYPH_DEG;
-        masks[DISPLAY_DIGIT_S4] = glyphForChar('C');
+        m[2] = GLYPH_DEG;
+        m[3] = glyphForChar('C');
+        setSecondaryMasks(masks, m);
         dots[DISPLAY_DIGIT_S1] = dot;
       } else {
-        setDashes(m);
-        masks[DISPLAY_DIGIT_S1] = m[0];
-        masks[DISPLAY_DIGIT_S2] = m[1];
-        masks[DISPLAY_DIGIT_S3] = m[2];
-        masks[DISPLAY_DIGIT_S4] = m[3];
+        setSecondaryDash(masks);
       }
     }
     break;
   }
   case SecondaryId::HUMID: {
     if (s_secError[(uint8_t)SecondaryId::HUMID]) {
-      masks[DISPLAY_DIGIT_S1] = glyphForChar('E');
-      masks[DISPLAY_DIGIT_S2] = glyphForChar('r');
-      masks[DISPLAY_DIGIT_S3] = GLYPH_PERCENT_1;
-      masks[DISPLAY_DIGIT_S4] = GLYPH_PERCENT_2;
+      m[0] = glyphForChar('E');
+      m[1] = glyphForChar('r');
+      m[2] = GLYPH_PERCENT_1;
+      m[3] = GLYPH_PERCENT_2;
+      setSecondaryMasks(masks, m);
       dots[DISPLAY_DIGIT_S1] = false;
     } else {
       bool ok = s_secValid[(uint8_t)SecondaryId::HUMID] && twoDigitValue(SecondaryId::HUMID, m, dot);
       if (ok) {
-        masks[DISPLAY_DIGIT_S1] = m[0];
-        masks[DISPLAY_DIGIT_S2] = m[1];
-        masks[DISPLAY_DIGIT_S3] = GLYPH_PERCENT_1;
-        masks[DISPLAY_DIGIT_S4] = GLYPH_PERCENT_2;
+        m[2] = GLYPH_PERCENT_1;
+        m[3] = GLYPH_PERCENT_2;
+        setSecondaryMasks(masks, m);
         dots[DISPLAY_DIGIT_S1] = dot;
       } else {
-        setDashes(m);
-        masks[DISPLAY_DIGIT_S1] = m[0];
-        masks[DISPLAY_DIGIT_S2] = m[1];
-        masks[DISPLAY_DIGIT_S3] = m[2];
-        masks[DISPLAY_DIGIT_S4] = m[3];
+        setSecondaryDash(masks);
       }
     }
     break;
   }
   case SecondaryId::PRESSURE: {
     if (s_secError[(uint8_t)SecondaryId::PRESSURE]) {
-      masks[DISPLAY_DIGIT_S1] = glyphForChar('E');
-      masks[DISPLAY_DIGIT_S2] = glyphForChar('r');
-      masks[DISPLAY_DIGIT_S3] = 0x00;
-      masks[DISPLAY_DIGIT_S4] = glyphForChar('P');
+      m[0] = glyphForChar('E');
+      m[1] = glyphForChar('r');
+      m[2] = 0x00;
+      m[3] = glyphForChar('P');
+      setSecondaryMasks(masks, m);
       dots[DISPLAY_DIGIT_S1] = false;
     } else {
       bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] && numToN(m, 3, s_secValue[(uint8_t)SecondaryId::PRESSURE]);
       if (ok) {
-        masks[DISPLAY_DIGIT_S1] = m[0];
-        masks[DISPLAY_DIGIT_S2] = m[1];
-        masks[DISPLAY_DIGIT_S3] = m[2];
-        masks[DISPLAY_DIGIT_S4] = glyphForChar('P');
+        m[3] = glyphForChar('P');
+        setSecondaryMasks(masks, m);
         dots[DISPLAY_DIGIT_S1] = false;
       } else {
-        setDashes(m);
-        masks[DISPLAY_DIGIT_S1] = m[0];
-        masks[DISPLAY_DIGIT_S2] = m[1];
-        masks[DISPLAY_DIGIT_S3] = m[2];
-        masks[DISPLAY_DIGIT_S4] = m[3];
+        setSecondaryDash(masks);
       }
     }
     break;
@@ -357,9 +366,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
         m[3] = digitGlyph(mon % 10);
       }
     }
-    for (uint8_t i = 0; i < 4; i++) {
-      masks[DISPLAY_DIGIT_S1 + i] = m[i];
-    }
+    setSecondaryMasks(masks, m);
     dots[DISPLAY_DIGIT_S2] = (m[0] != glyphForChar('-'));  // точка на валидной дате
     break;
   }
@@ -370,36 +377,23 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     } else {
       numToN(m, 4, (int32_t)ds3231GetYear());
     }
-    for (uint8_t i = 0; i < 4; i++) {
-      masks[DISPLAY_DIGIT_S1 + i] = m[i];
-    }
+    setSecondaryMasks(masks, m);
     break;
   }
   case SecondaryId::PARAM: {
     bool ok = s_secValid[(uint8_t)SecondaryId::PARAM] && numToN(m, 4, s_secValue[(uint8_t)SecondaryId::PARAM]);
-    if (ok) {
-      for (uint8_t i = 0; i < 4; i++) {
-        masks[DISPLAY_DIGIT_S1 + i] = m[i];
-      }
-    } else {
+    if (!ok) {
       setDashes(m);
-      for (uint8_t i = 0; i < 4; i++) {
-        masks[DISPLAY_DIGIT_S1 + i] = m[i];
-      }
     }
+    setSecondaryMasks(masks, m);
     break;
   }
   case SecondaryId::TEXT: {
-    for (uint8_t i = 0; i < 4; i++) {
-      masks[DISPLAY_DIGIT_S1 + i] = s_secTextMasks[i];
-    }
+    setSecondaryMasks(masks, s_secTextMasks);
     break;
   }
   case SecondaryId::COUNT:  // служебное значение — не показывается
-    setDashes(m);
-    for (uint8_t i = 0; i < 4; i++) {
-      masks[DISPLAY_DIGIT_S1 + i] = m[i];
-    }
+    setSecondaryDash(masks);
     break;
   }
   dots[DISPLAY_DIGIT_S3] = false;
@@ -453,6 +447,7 @@ static void maybeStartSecondaryAnim(const uint8_t masks[8], const bool dots[8], 
 
 // ---------- API ----------
 void initDisplay() {
+  disp.init();  // до конфигурирования регистров: init может прописать свои дефолты
   SPI.begin();
   pinMode(DISPLAY_LOAD_PIN, OUTPUT);
   digitalWrite(DISPLAY_LOAD_PIN, HIGH);
@@ -462,7 +457,7 @@ void initDisplay() {
   halSend(REG_SCAN_LIMIT, 0x07);   // все 8 разрядов
   halSend(REG_SHUTDOWN,
           0x01);  // нормальная работа (после подачи питания чип в shutdown)
-  halSend(REG_INTENSITY, DISPLAY_BRIGHT_DAY);
+  halSend(REG_INTENSITY, s_dayBright);
 
   for (uint8_t d = 0; d < 8; d++) {
     halSetDigit(d, 0x00, false);
@@ -490,7 +485,7 @@ void updateDisplay() {
     halSend(REG_DISPLAY_TEST, 0x00);
     s_testActive = false;
     // ступенчатый переход тест → дневная яркость считается нормой
-    s_curBright = DISPLAY_BRIGHT_DAY;
+    s_curBright = s_dayBright;
     halSend(REG_INTENSITY, s_curBright);
     s_lastUpdateMs = 0;  // перерисоваться немедленно
     s_lastRotateMs = now;
@@ -499,7 +494,7 @@ void updateDisplay() {
   }
 
   // плавный фейд яркости день ↔ ночь (16 ступеней чипа)
-  uint8_t target = s_nightDim ? DISPLAY_BRIGHT_NIGHT : DISPLAY_BRIGHT_DAY;
+  uint8_t target = s_nightDim ? s_nightBright : s_dayBright;
   if (s_curBright != target) {
     int8_t diff = (int8_t)((int8_t)target - (int8_t)s_curBright);
     uint8_t absDiff = (diff < 0) ? (uint8_t)(-diff) : (uint8_t)diff;
@@ -536,7 +531,7 @@ void updateDisplay() {
   }
 
   // ротация TEMP → HUMID → PRESSURE
-  if (s_secRotate && now - s_lastRotateMs >= DISPLAY_ROTATE_MS) {
+  if (s_secRotate && now - s_lastRotateMs >= s_rotatePeriodMs) {
     s_lastRotateMs = now;
     s_rotateIdx = (s_rotateIdx + 1) % 3;
   }
@@ -647,4 +642,25 @@ void displaySetPrimaryAnim(uint8_t code) {
 
 void displaySetSecondaryAnim(uint8_t code) {
   s_secAnim = segAnimFromConfig(code);
+}
+
+void displaySetDayBright(uint8_t level) {
+  // Pr11 не может быть меньше Pr12 (день не темнее ночи): подтягивается вверх
+  s_dayBright = (level < s_nightBright) ? s_nightBright : level;
+}
+
+void displaySetNightBright(uint8_t level) {
+  s_nightBright = level;
+  if (s_dayBright < s_nightBright) {
+    s_dayBright = s_nightBright;  // день подтягивается к ночной яркости
+  }
+}
+
+void displaySetRotatePeriod(uint8_t seconds) {
+  // диапазон 1..99 гарантирован дескриптором параметра; 0 сводится к 1 с —
+  // ротация не должна вырождаться в смену кадра каждый цикл
+  if (seconds == 0) {
+    seconds = 1;
+  }
+  s_rotatePeriodMs = static_cast<uint32_t>(seconds) * 1000U;
 }

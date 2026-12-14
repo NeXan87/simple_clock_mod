@@ -8,6 +8,7 @@
 #include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
+#include "logic/auto_bright/auto_bright.h"
 
 #include "config.h"
 
@@ -38,7 +39,7 @@ struct ParamDesc {
 // Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
 // заполнять ПОДРЯД с нулевого индекса. Формат записи:
 // {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false, STEP, BIAS} — число с шагом правки
-// STEP; на табло показывается value − BIAS (0 — как есть; Pr11 хранит
+// STEP; на табло показывается value − BIAS (0 — как есть; Pr15 хранит
 // 0..26, показывает −12…+14). {.., true, 1, 0} — время суток. Pr00 —
 // служебный флаг сброса настроек param_set: дескриптор держит место, чтобы
 // индексы совпадали с номерами табло, значение в EEPROM не пишется. Новые
@@ -61,13 +62,23 @@ static constexpr ParamDesc PARAMS[] = {
     {SETTINGS_DOTS_FORCE_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
      0},  // Pr09: яркость форс-режима точек
     {SETTINGS_DOTS_NIGHT_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
-     0},  // Pr10: ночная яркость мигания/форса
+     0},                                                                           // Pr10: ночная яркость мигания/форса
+    {SETTINGS_BRDAY_DEF, SETTINGS_BR_MIN, SETTINGS_BR_MAX, false, 1, 0},           // Pr11: дневная яркость табло
+    {SETTINGS_BRNIGHT_DEF, SETTINGS_BR_MIN, SETTINGS_BR_MAX, false, 1, 0},         // Pr12: ночная яркость табло
+    {SETTINGS_ROTATE_DEF, SETTINGS_ROTATE_MIN, SETTINGS_ROTATE_MAX, false, 1, 0},  // Pr13: период ротации 8888, секунд
+    {SETTINGS_AUTOBRIGHT_DEF, SETTINGS_AUTOBRIGHT_MIN, SETTINGS_AUTOBRIGHT_MAX, false, 1,
+     0},  // Pr14: задержка автояркости, секунд
     {SETTINGS_TIMEZONE_DEF, SETTINGS_TIMEZONE_MIN, SETTINGS_TIMEZONE_MAX, false, 1,
-     SETTINGS_TIMEZONE_BIAS},  // Pr11: часовой пояс (−12…+14, хранится +12)
+     SETTINGS_TIMEZONE_BIAS},  // Pr15: часовой пояс (−12…+14, хранится +12)
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
 static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
+
+// Дефолты Pr13/Pr14 алиасят миллисекундные константы config.h делением на
+// 1000 — значения обязаны быть целыми секундами
+static_assert(DISPLAY_ROTATE_MS % 1000 == 0, "DISPLAY_ROTATE_MS must be a whole number of seconds");
+static_assert(AUTO_BRIGHT_DELAY_MS % 1000 == 0, "AUTO_BRIGHT_DELAY_MS must be a whole number of seconds");
 
 // Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
 // используются точками применения значений (settingsApplyAll)
@@ -81,7 +92,11 @@ static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCHI = 7;  // Pr07: верхня�
 static constexpr uint8_t SETTINGS_PARAM_DOTS_BLINK = 8;   // Pr08: пиковая яркость мигания точек
 static constexpr uint8_t SETTINGS_PARAM_DOTS_FORCE = 9;   // Pr09: яркость форс-режима точек
 static constexpr uint8_t SETTINGS_PARAM_DOTS_NIGHT = 10;  // Pr10: ночная яркость мигания/форса
-static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 11;    // Pr11: часовой пояс (смещение UTC−12)
+static constexpr uint8_t SETTINGS_PARAM_BRDAY = 11;       // Pr11: дневная яркость табло
+static constexpr uint8_t SETTINGS_PARAM_BRNIGHT = 12;     // Pr12: ночная яркость табло
+static constexpr uint8_t SETTINGS_PARAM_ROTATE = 13;      // Pr13: период ротации 8888, секунд
+static constexpr uint8_t SETTINGS_PARAM_AUTOBRIGHT = 14;  // Pr14: задержка автояркости, секунд
+static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 15;    // Pr15: часовой пояс (смещение UTC−12)
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -105,7 +120,9 @@ static uint16_t slotAddr(uint8_t param) {
   return static_cast<uint16_t>(param) * SETTINGS_SLOT_SIZE;
 }
 
-static bool slotRead(uint8_t param, uint16_t& out) {
+// Сырое чтение слота: магия + версия раскладки + CRC, без проверки диапазона
+// (диапазон зависит от текущего дескриптора; нужен миграции раскладки)
+static bool slotReadRaw(uint8_t param, uint16_t& out) {
   if (param >= PARAMS_COUNT) {
     return false;
   }
@@ -120,10 +137,19 @@ static bool slotRead(uint8_t param, uint16_t& out) {
   if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
     return false;
   }
-  if (slot.value < PARAMS[param].min || slot.value > PARAMS[param].max) {
+  out = slot.value;
+  return true;
+}
+
+static bool slotRead(uint8_t param, uint16_t& out) {
+  uint16_t value = 0;
+  if (!slotReadRaw(param, value)) {
     return false;
   }
-  out = slot.value;
+  if (value < PARAMS[param].min || value > PARAMS[param].max) {
+    return false;
+  }
+  out = value;
   return true;
 }
 
@@ -157,19 +183,36 @@ void settingsSetValue(uint8_t param, uint16_t value) {
   s_values[param] = value;
 }
 
-bool settingsSaveParam(uint8_t param) {
-  if (!s_ready || param >= PARAMS_COUNT) {
-    return false;
-  }
+// Запись слота: магия + версия раскладки + значение + CRC (используется и
+// миграцией раскладки, до готовности модуля)
+static bool slotWrite(uint8_t param, uint16_t value) {
   Slot slot{};
   slot.magic = SETTINGS_MAGIC;
   slot.version = SETTINGS_LAYOUT_VERSION;
   slot.reserved = 0;
-  slot.value = s_values[param];
+  slot.value = value;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
+  return at24Write(slotAddr(param), &slot, sizeof(slot));
+}
 
-  if (!at24Write(slotAddr(param), &slot, sizeof(slot))) {
+// Стирание слота: все байты 0xFF, как в чистой EEPROM, — магия не совпадает,
+// слот считается пустым
+static bool slotErase(uint8_t param) {
+  Slot empty{};
+  empty.magic = 0xFFFF;
+  empty.version = 0xFF;
+  empty.reserved = 0xFF;
+  empty.value = 0xFFFF;
+  empty.crc = 0xFFFF;
+  return at24Write(slotAddr(param), &empty, sizeof(empty));
+}
+
+bool settingsSaveParam(uint8_t param) {
+  if (!s_ready || param >= PARAMS_COUNT) {
+    return false;
+  }
+  if (!slotWrite(param, s_values[param])) {
     return false;
   }
   s_stored[param] = true;
@@ -230,13 +273,43 @@ void settingsApplyAll() {
   secondDotsSetBlinkLevel(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DOTS_BLINK)));
   secondDotsSetForceLevel(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DOTS_FORCE)));
   secondDotsSetNightLevel(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DOTS_NIGHT)));
-  // Pr11: часовой пояс — 0..26 (хранится со смещением SETTINGS_TIMEZONE_BIAS
+  // Pr11/Pr12: яркости табло день/ночь — к драйверу max72xx; сеттеры пары
+  // «день/ночь» подтягивают дневную яркость, если ночь оказалась ярче
+  displaySetDayBright(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_BRDAY)));
+  displaySetNightBright(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_BRNIGHT)));
+  // Pr13: период ротации TEMP→HUMID→PRESSURE — параметр в секундах, драйвер
+  // хранит миллисекунды
+  displaySetRotatePeriod(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_ROTATE)));
+  // Pr14: задержка подтверждения день/ночь — параметр в секундах, модуль
+  // хранит миллисекунды
+  autoBrightSetDelay(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_AUTOBRIGHT)));
+  // Pr15: часовой пояс — 0..26 (хранится со смещением SETTINGS_TIMEZONE_BIAS
   // от UTC−12) → −12…+14 часов; сеттер немедленно пересчитывает кэш локального
   // времени под новый пояс
   ds3231SetTimezone(static_cast<int8_t>(settingsGetValue(SETTINGS_PARAM_TIMEZONE) - SETTINGS_TIMEZONE_BIAS));
 }
 
+// Разовая миграция раскладки: часовой пояс переехал с Pr11 (слот 11) на Pr15.
+// Валидный слот 11 старой раскладки — это сохранённый ранее пояс: значение
+// переносится в пустой слот 15, сам слот 11 стирается — иначе старое число
+// прочиталось бы как яркость табло Pr11 (диапазон 1..15).
+static void migrateTimezoneSlot() {
+  uint16_t old = 0;
+  if (!slotReadRaw(11, old)) {
+    return;  // слот 11 пуст или повреждён — мигрировать нечего
+  }
+  uint16_t cur = 0;
+  if (!slotReadRaw(15, cur) && old >= SETTINGS_TIMEZONE_MIN && old <= SETTINGS_TIMEZONE_MAX) {
+    slotWrite(15, old);  // перенос пояса; при сбое записи останется дефолт
+  }
+  slotErase(11);  // слот 11 стирается всегда: теперь он принадлежит яркости Pr11
+}
+
 void initSettings() {
+  const bool ready = isAt24Ready();
+  if (ready) {
+    migrateTimezoneSlot();
+  }
   for (uint16_t i = 0; i < PARAMS_COUNT; ++i) {
     s_values[i] = PARAMS[i].def;
     s_stored[i] = false;
@@ -246,5 +319,5 @@ void initSettings() {
       s_stored[i] = true;
     }
   }
-  s_ready = isAt24Ready();
+  s_ready = ready;
 }
