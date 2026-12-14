@@ -365,7 +365,11 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   }
 
   case SecondaryId::YEAR: {
-    numToN(m, 4, (int32_t)ds3231GetYear());
+    if (!isDs3231Ok()) {
+      setDashes(m);
+    } else {
+      numToN(m, 4, (int32_t)ds3231GetYear());
+    }
     for (uint8_t i = 0; i < 4; i++) {
       masks[DISPLAY_DIGIT_S1 + i] = m[i];
     }
