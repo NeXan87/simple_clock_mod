@@ -22,7 +22,7 @@ normal = doc.styles["Normal"]
 normal.font.name = "Calibri"
 normal.font.size = Pt(12)
 normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Calibri")
-for name, size in (("Heading 1", 16), ("Heading 2", 13)):
+for name, size in (("Heading 1", 18), ("Heading 2", 15), ("Heading 3", 13)):
     style = doc.styles[name]
     style.font.name = "Calibri"
     style.font.size = Pt(size)
@@ -48,7 +48,9 @@ page_run._r.append(fld_end)
 
 
 def h(text, level=1):
-    doc.add_heading(text, level)
+    # level 1 — раздел (Heading 2), level 2 — подраздел (Heading 3);
+    # Heading 1 зарезервирован за заголовком на титульном листе
+    doc.add_heading(text, level + 1)
 
 
 def p(text="", bold=False, center=False):
@@ -89,8 +91,8 @@ def table(headers, rows):
 
 
 # --- титульный лист ---
-p("ЧАСЫ НАСТОЛЬНЫЕ", bold=True, center=True)
-p("на базе Arduino Nano (проект simple_clock_mod)", center=True)
+title = doc.add_heading("Часы настольные на базе Arduino Nano (simple_clock_mod)", 1)
+title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p()
 p("Руководство по эксплуатации", bold=True, center=True)
 p()
