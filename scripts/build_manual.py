@@ -7,10 +7,12 @@
 import os
 
 from docx import Document
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC_PATH = os.path.join(ROOT, "docs", "руководство_по_эксплуатации.docx")
@@ -20,17 +22,26 @@ doc = Document()
 # --- стили документа: Calibri, чёрные заголовки ---
 normal = doc.styles["Normal"]
 normal.font.name = "Calibri"
-normal.font.size = Pt(12)
+normal.font.size = Pt(11)
 normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Calibri")
+normal.paragraph_format.line_spacing = 1.0
 for name, size in (("Heading 1", 18), ("Heading 2", 15), ("Heading 3", 13)):
     style = doc.styles[name]
     style.font.name = "Calibri"
     style.font.size = Pt(size)
     style.font.color.rgb = RGBColor(0, 0, 0)
     style.element.rPr.rFonts.set(qn("w:eastAsia"), "Calibri")
+doc.styles["Heading 2"].paragraph_format.space_after = Pt(6)  # интервал под заголовками разделов
+doc.styles["Heading 3"].paragraph_format.space_after = Pt(6)  # интервал под подразделами
+
+# --- поля страницы: верхнее 2 см, левое 3 см, правое 1,5 см, нижнее 2 см ---
+section = doc.sections[0]
+section.top_margin = Cm(2)
+section.left_margin = Cm(3)
+section.right_margin = Cm(1.5)
+section.bottom_margin = Cm(2)
 
 # --- нумерация страниц: поле PAGE внизу по центру; титульный лист без номера ---
-section = doc.sections[0]
 section.different_first_page_header_footer = True
 footer_par = section.footer.paragraphs[0]
 footer_par.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -53,50 +64,147 @@ def h(text, level=1):
     doc.add_heading(text, level + 1)
 
 
-def p(text="", bold=False, center=False):
+def p(text="", bold=False, center=False, size=None):
     par = doc.add_paragraph()
+    par.paragraph_format.space_before = Pt(10)
+    par.paragraph_format.space_after = Pt(10)
     if center:
         par.alignment = WD_ALIGN_PARAGRAPH.CENTER
     else:
         par.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY  # по ширине; таблицы p() не используют
     run = par.add_run(text)
     run.bold = bold
+    if size is not None:
+        run.font.size = Pt(size)
     return par
+
+
+def hyperlink(par, url, text):
+    """Добавляет в абзац кликабельную ссылку (в python-docx нет прямого API)."""
+    r_id = par.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    r_pr = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "0563C1")
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    r_pr.append(color)
+    r_pr.append(underline)
+    run.append(r_pr)
+    text_el = OxmlElement("w:t")
+    text_el.set(qn("xml:space"), "preserve")
+    text_el.text = text
+    run.append(text_el)
+    link.append(run)
+    par._p.append(link)
+    return par
+
+
+def set_cell_margins(t, top, left, bottom, right):
+    """Поля ячеек таблицы в dxa (двадцатых пункта); прямого API в python-docx нет."""
+    tbl_pr = t._tbl.tblPr
+    cell_mar = OxmlElement("w:tblCellMar")
+    for tag, value in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
+        side = OxmlElement("w:" + tag)
+        side.set(qn("w:w"), str(value))
+        side.set(qn("w:type"), "dxa")
+        cell_mar.append(side)
+    look = tbl_pr.find(qn("w:tblLook"))
+    if look is not None:
+        look.addprevious(cell_mar)  # порядок дочерних tblPr: tblCellMar до tblLook
+    else:
+        tbl_pr.append(cell_mar)
+
+
+def set_table_width_100(t):
+    """Ширина таблицы 100% рабочей области (w:tblW pct 5000); прямого API в python-docx нет."""
+    tbl_pr = t._tbl.tblPr
+    tbl_w = tbl_pr.find(qn("w:tblW"))
+    if tbl_w is None:
+        tbl_w = OxmlElement("w:tblW")
+        anchor = None  # порядок дочерних tblPr: tblW до tblLayout/tblCellMar/tblLook
+        for tag in ("w:tblLayout", "w:tblCellMar", "w:tblLook"):
+            anchor = tbl_pr.find(qn(tag))
+            if anchor is not None:
+                break
+        if anchor is not None:
+            anchor.addprevious(tbl_w)
+        else:
+            tbl_pr.append(tbl_w)
+    tbl_w.set(qn("w:w"), "5000")  # 5000 пятидесятых процента = 100 %
+    tbl_w.set(qn("w:type"), "pct")
 
 
 def bullets(items):
     for item in items:
         par = doc.add_paragraph(item, style="List Bullet")
         par.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        par.paragraph_format.space_before = Pt(10)
+        par.paragraph_format.space_after = Pt(10)
 
 
 def numbered(items):
     for item in items:
         par = doc.add_paragraph(item, style="List Number")
         par.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        par.paragraph_format.space_before = Pt(10)
+        par.paragraph_format.space_after = Pt(10)
 
 
-def table(headers, rows):
+def table(headers, rows, widths_cm=None, center_cols=None):
     t = doc.add_table(rows=1, cols=len(headers))
     t.style = "Table Grid"
+    set_table_width_100(t)  # ширина таблицы — 100% рабочей области
+    # поля ячеек: верх/низ 0,1 см (57 dxa), слева/справа — штатные Word 108 dxa
+    set_cell_margins(t, 57, 108, 57, 108)
     for i, txt in enumerate(headers):
         cell = t.rows[0].cells[i]
         cell.text = str(txt)
         cell.paragraphs[0].runs[0].bold = True
+        cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER  # заголовки по центру горизонтали
     for row in rows:
         cells = t.add_row().cells
         for i, txt in enumerate(row):
             cells[i].text = str(txt)
+    for row in t.rows:
+        for cell in row.cells:
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            for par in cell.paragraphs:
+                par.paragraph_format.space_before = Pt(0)
+                par.paragraph_format.space_after = Pt(0)
+    if center_cols:  # тело: перечисленные колонки — горизонтально по центру
+        for row in t.rows[1:]:
+            for i, cell in enumerate(row.cells):
+                if i in center_cols:
+                    for par in cell.paragraphs:
+                        par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if widths_cm:
+        # фиксированные ширины колонок, см (autofit off → tblLayout fixed)
+        t.autofit = False
+        for i, width in enumerate(widths_cm):
+            t.columns[i].width = Cm(width)
+        for row in t.rows:
+            for i, width in enumerate(widths_cm):
+                row.cells[i].width = Cm(width)
     return t
 
 
 # --- титульный лист ---
-title = doc.add_heading("Часы настольные на базе Arduino Nano (simple_clock_mod)", 1)
+title = doc.add_heading("Часы настольные на базе Arduino Nano", 1)
 title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+title.runs[0].font.size = Pt(22)
+p("Руководство по эксплуатации", bold=True, center=True, size=16)
+link_par = p(center=True)
+hyperlink(link_par, "https://github.com/NeXan87/simple_clock_mod",
+          "github.com/NeXan87/simple_clock_mod")
 p()
-p("Руководство по эксплуатации", bold=True, center=True)
-p()
-p("Версия 1.0 — декабрь 2026 г.", center=True)
+# --- фото изделия: 100% ширины рабочей области, горизонтально по центру ---
+img_par = p(center=True)
+img_par.add_run().add_picture(
+    os.path.join(ROOT, "photos", "shtrih.jpg"),
+    width=section.page_width - section.left_margin - section.right_margin)
 doc.add_page_break()
 
 # --- 1 Описание и работа ---
@@ -128,6 +236,8 @@ table(
         ("Органы управления", "три тактовые кнопки UP, DOWN, SELECT"),
         ("Отладочный порт", "Serial, 115200 бод"),
     ],
+    # ширины колонок, см: пропорции 5,19/11,31 растянуты до 100% ширины (сумма 17,09 см)
+    widths_cm=(5.38, 11.71),
 )
 h("1.3 Состав изделия", 2)
 table(
@@ -146,6 +256,8 @@ table(
                    "10 кОм к 5 В, RC-фильтр 100 нФ", "D2, D3, D4"),
         ("Питание", "7,5–12 В, предохранитель 0,5 А", "по схеме"),
     ],
+    # ширины колонок, см: Узел и Подключение зафиксированы, Компонент — остаток рабочей ширины
+    widths_cm=(3.44, 7.95, 5.7),
 )
 h("1.4 Индикация", 2)
 bullets([
@@ -185,6 +297,8 @@ table(
         ("Импульсное удержание", "после удержания — шаг каждые 200 мс"),
         ("Мультиклик", "серия кликов, закрывается паузой 500 мс; различаются 1, 2 и 3 клика"),
     ],
+    # ширины колонок, см: Событие зафиксировано, Описание — остаток рабочей ширины
+    widths_cm=(4.69, 12.4),
 )
 p("Успешное сохранение подтверждается бипом; настройки записываются в EEPROM и "
   "сохраняются при отключении питания.")
@@ -200,6 +314,8 @@ table(
         ("Удержание SELECT", "настройка времени и даты (п. 2.4)"),
         ("Любая кнопка при звонке", "глушит будильник"),
     ],
+    # ширины колонок: Действие 35%, Результат — остаток рабочей ширины
+    widths_cm=(5.98, 11.11),
 )
 h("2.4 Настройка времени и даты", 2)
 bullets([
@@ -227,6 +343,8 @@ table(
         ("Удержание SELECT", "сохранить время (бип) и выйти"),
         ("Таймаут 15 с", "выход без сохранения"),
     ],
+    # ширины колонок: Действие 35%, Результат — остаток рабочей ширины
+    widths_cm=(5.98, 11.11),
 )
 p("Срабатывание: в минуту срабатывания запускается мелодия, играющая по кругу "
   "до заглушения. Любая кнопка глушит сигнал — в этот день он не повторяется; "
@@ -250,6 +368,8 @@ table(
         ("Удержание SELECT (в правке)", "сохранить (бип) и вернуться к перебору"),
         ("Таймаут 15 с", "выход в режим часов"),
     ],
+    # ширины колонок: Действие 35%, Результат — остаток рабочей ширины
+    widths_cm=(5.98, 11.11),
 )
 p("Слоты расписания и заводские времена (редактируются в редакторе):")
 table(
@@ -267,6 +387,8 @@ table(
         ("ALE1", "конец смены, все дни", "19:30"),
         ("ALE2", "конец смены, все дни", "20:30"),
     ],
+    # ширины колонок: Метка 22,6%, Назначение 51%, Заводское время — остаток 26,4%
+    widths_cm=(3.86, 8.72, 4.51),
 )
 
 h("2.7 Параметры PrNN", 2)
@@ -283,6 +405,8 @@ table(
         ("Удержание SELECT (номер)", "выход из редактора"),
         ("Таймаут 15 с", "выход без сохранения"),
     ],
+    # ширины колонок: Действие 35%, Результат — остаток рабочей ширины
+    widths_cm=(5.98, 11.11),
 )
 p("Заводской сброс: подтвердить значение Pr00 = 1 удержанием SELECT — все "
   "параметры, будильник и расписание смен возвращаются к заводским значениям.")
@@ -311,6 +435,10 @@ table(
         ("Pr18", "длительность показа даты, с", "1…99", "5", "1"),
         ("Pr19", "длительность показа времени будильника, с", "1…99", "5", "1"),
     ],
+    # ширины колонок: Параметр 12,5%, Назначение — остаток 54,5%, Диапазон/Заводское/Шаг — по 11%
+    widths_cm=(2.14, 9.31, 1.88, 1.88, 1.88),
+    # колонки Параметр, Диапазон, Заводское, Шаг — горизонтально по центру
+    center_cols=(0, 2, 3, 4),
 )
 p("Коды эффектов анимаций (Pr02, Pr03): 0 — NONE, 1 — BLINK, 2 — ROLL_UP, "
   "3 — ROLL_DOWN, 4 — TWIST_FILL, 5 — TWIST_CLEAR, 6 — SLIDE_UP, 7 — SLIDE_DOWN.")
