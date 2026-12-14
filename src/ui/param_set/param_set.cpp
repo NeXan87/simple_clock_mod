@@ -118,19 +118,35 @@ static void stepValue(int8_t dir) {
   if (minV == maxV) {
     return;
   }
-  // циклический ход внутри диапазона: у времени — переход через полночь
+  // шаг правки из дескриптора параметра: 1 — время и коды, 5 — Pr04–Pr07
+  const uint16_t step = settingsGetStep(s_param);
+  // циклический ход внутри диапазона: у времени — переход через полночь;
+  // у края диапазона крайнее значение досчитывается шагом, затем перенос
   if (dir > 0) {
-    s_value = (s_value >= maxV) ? minV : static_cast<uint16_t>(s_value + 1);
+    if (s_value >= maxV) {
+      s_value = minV;
+    } else if (maxV - s_value > step) {
+      s_value = static_cast<uint16_t>(s_value + step);
+    } else {
+      s_value = maxV;
+    }
   } else {
-    s_value = (s_value <= minV) ? maxV : static_cast<uint16_t>(s_value - 1);
+    if (s_value <= minV) {
+      s_value = maxV;
+    } else if (s_value - minV > step) {
+      s_value = static_cast<uint16_t>(s_value - step);
+    } else {
+      s_value = minV;
+    }
   }
   settingsSetValue(s_param, s_value);  // ограничение уже соблюдено
   renderValue();
 }
 
-// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr03: динамик и
-// анимации — все возвращаются к дефолтам из config.h), будильник и расписание
-// смен. Бип — если прошла хотя бы одна запись (как в time_set).
+// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr07: динамик,
+// анимации и калибровка датчика света — все возвращаются к дефолтам из
+// config.h), будильник и расписание смен. Бип — если прошла хотя бы одна
+// запись (как в time_set).
 static void factoryReset() {
   bool saved = settingsResetDefaults();
   saved = alarmResetDefaults() || saved;

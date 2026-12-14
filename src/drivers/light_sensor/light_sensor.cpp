@@ -4,11 +4,19 @@
 
 #include "config.h"
 
+// ---- калибровка (Pr04–Pr07): дефолты из config.h, правится сеттерами через
+// settingsApplyAll() — в setup() он вызывается ДО initLightSensor(), поэтому
+// init калибровку не сбрасывает ----
+static uint8_t s_brightMax = LIGHT_SENSOR_BRIGHT_MAX;   // яркость при ярком свете (Pr04)
+static uint8_t s_brightMin = LIGHT_SENSOR_BRIGHT_MIN;   // яркость в полной темноте (Pr05)
+static uint16_t s_adcBright = LIGHT_SENSOR_ADC_BRIGHT;  // нижняя граница ADC «ярко» (Pr06)
+static uint16_t s_adcDark = LIGHT_SENSOR_ADC_DARK;      // верхняя граница ADC «темно» (Pr07)
+
 // ---- внутреннее состояние ----
 static uint16_t s_sum = 0;         // сумма выборок текущего цикла
 static uint8_t s_sampleCount = 0;  // собрано выборок в текущем цикле
 static uint16_t s_level = 0;       // усреднённый уровень 0..1023
-static uint8_t s_brightness = LIGHT_SENSOR_BRIGHT_MAX;
+static uint8_t s_brightness = s_brightMax;
 static bool s_dark = false;          // состояние «полная темнота» с гистерезисом
 static bool s_valid = false;         // завершён хотя бы один полный цикл
 static bool s_sampling = false;      // идёт набор выборок текущего цикла
@@ -20,7 +28,7 @@ void initLightSensor() {
   s_sum = 0;
   s_sampleCount = 0;
   s_level = 0;
-  s_brightness = LIGHT_SENSOR_BRIGHT_MAX;
+  s_brightness = s_brightMax;
   s_dark = false;
   s_valid = false;
   s_sampling = false;
@@ -61,27 +69,63 @@ void updateLightSensor() {
   uint16_t avg = s_sum / LIGHT_SENSOR_SAMPLE_COUNT;
   s_level = avg;
 
-  // гистерезис: вход в «темноту» при ADC >= LIGHT_SENSOR_ADC_DARK,
-  // выход только при ADC < LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_HYST_LEVEL
-  if (avg >= LIGHT_SENSOR_ADC_DARK) {
+  // гистерезис: вход в «темноту» при ADC >= Pr07 (s_adcDark),
+  // выход только при ADC < Pr07 - LIGHT_SENSOR_HYST_LEVEL
+  if (avg >= s_adcDark) {
     s_dark = true;
-  } else if (avg < LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_HYST_LEVEL) {
+  } else if (avg < s_adcDark - LIGHT_SENSOR_HYST_LEVEL) {
     s_dark = false;
   }
 
-  if (avg <= LIGHT_SENSOR_ADC_BRIGHT) {
-    s_brightness = LIGHT_SENSOR_BRIGHT_MAX;
+  if (avg <= s_adcBright) {
+    s_brightness = s_brightMax;
   } else if (s_dark) {
-    s_brightness = LIGHT_SENSOR_BRIGHT_MIN;
+    s_brightness = s_brightMin;
   } else {
-    // линейное отображение ADC 40 -> 255 ... ADC 900 -> 10;
-    // умножение в uint32_t: (900-40)*255 не влезает в uint16_t
-    uint32_t span = (uint32_t)(avg - LIGHT_SENSOR_ADC_BRIGHT) * (LIGHT_SENSOR_BRIGHT_MAX - LIGHT_SENSOR_BRIGHT_MIN);
-    s_brightness = LIGHT_SENSOR_BRIGHT_MAX - (uint8_t)(span / (LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_ADC_BRIGHT));
+    // линейное отображение adcBright -> brightMax ... adcDark -> brightMin;
+    // умножение в uint32_t: (1020-0)*255 не влезает в uint16_t
+    uint32_t span = (uint32_t)(avg - s_adcBright) * (s_brightMax - s_brightMin);
+    s_brightness = s_brightMax - (uint8_t)(span / (s_adcDark - s_adcBright));
   }
 
   s_valid = true;
   s_sampling = false;
+}
+
+void lightSensorSetBrightMax(uint8_t level) {
+  // Pr04 не может быть меньше Pr05: при конфликте подтягивается к минимуму
+  s_brightMax = (level < s_brightMin) ? s_brightMin : level;
+}
+
+void lightSensorSetBrightMin(uint8_t level) {
+  s_brightMin = level;
+  if (s_brightMax < s_brightMin) {
+    s_brightMax = s_brightMin;  // Pr04 подтягивается к Pr05
+  }
+}
+
+void lightSensorSetAdcBright(uint16_t level) {
+  // Pr07 должно оставаться строго выше Pr06: яркая граница не выше ADC_MAX - 1
+  const uint16_t maxBright = static_cast<uint16_t>(LIGHT_SENSOR_ADC_MAX - 1);
+  if (level > maxBright) {
+    level = maxBright;
+  }
+  s_adcBright = level;
+  const uint16_t minDark = static_cast<uint16_t>(s_adcBright + 1);
+  if (s_adcDark < minDark) {
+    s_adcDark = minDark;  // Pr07 подтягивается выше Pr06
+  }
+}
+
+void lightSensorSetAdcDark(uint16_t level) {
+  if (level > LIGHT_SENSOR_ADC_MAX) {
+    level = LIGHT_SENSOR_ADC_MAX;
+  }
+  const uint16_t minDark = static_cast<uint16_t>(s_adcBright + 1);
+  if (level < minDark) {
+    level = minDark;  // строго выше Pr06: защита деления на ноль
+  }
+  s_adcDark = level;
 }
 
 uint16_t getLightSensorLevel() {

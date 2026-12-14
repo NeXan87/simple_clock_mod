@@ -46,12 +46,18 @@ bool settingsResetDefaults();
 /// @param maxV максимальное значение
 void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV);
 
+/// Возвращает шаг правки значения кнопками UP/DOWN в редакторе параметров
+/// (1 — пошагово; 5 — калибровка датчика света Pr04–Pr07).
+/// @param param номер параметра
+uint16_t settingsGetStep(uint8_t param);
+
 /// Возвращает true, если значение параметра — время суток (рендер ЧЧ:ММ).
 /// @param param номер параметра
 bool settingsIsTime(uint8_t param);
 
 /// Применяет текущие ОЗУ-значения параметров к их потребителям (динамик:
-/// Pr01, анимации табло: Pr02/Pr03). Вызывать из setup() ПОСЛЕ initSettings()
+/// Pr01, анимации табло: Pr02/Pr03, калибровка датчика света: Pr04–Pr07).
+/// Вызывать из setup() ПОСЛЕ initSettings()
 /// и ДО initBuzzer() (приветствие не прозвучит при выключенном звуке) и после
 /// подтверждения значения в редакторе параметров.
 void settingsApplyAll();

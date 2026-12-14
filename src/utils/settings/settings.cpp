@@ -4,6 +4,7 @@
 
 #include "drivers/at24/at24.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
 
 #include "config.h"
@@ -28,18 +29,29 @@ struct ParamDesc {
   uint16_t min;
   uint16_t max;
   bool isTime;
+  uint16_t step;  // шаг правки кнопками UP/DOWN в редакторе
 };
 
 // Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
 // заполнять ПОДРЯД с нулевого индекса. Формат записи:
-// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false} — число; {.., true} — время суток.
-// Pr00 — служебный флаг сброса настроек param_set: дескриптор держит место,
-// чтобы индексы совпадали с номерами табло, значение в EEPROM не пишется.
+// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false, STEP} — число с шагом правки STEP;
+// {.., true, 1} — время суток. Pr00 — служебный флаг сброса настроек
+// param_set: дескриптор держит место, чтобы индексы совпадали с номерами
+// табло, значение в EEPROM не пишется. Новые параметры добавлять ТОЛЬКО
+// в конец таблицы (номер == адрес слота EEPROM).
 static constexpr ParamDesc PARAMS[] = {
-    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false},  // Pr00: флаг сброса (не хранится)
-    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false},    // Pr01: динамик вкл/выкл
-    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false},  // Pr02: анимация главных разрядов
-    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false},   // Pr03: анимация доп. 8888
+    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false, 1},  // Pr00: флаг сброса (не хранится)
+    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false, 1},    // Pr01: динамик вкл/выкл
+    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1},  // Pr02: анимация главных разрядов
+    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1},   // Pr03: анимация доп. 8888
+    {SETTINGS_LIGHT_BRMAX_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false,
+     SETTINGS_LIGHT_STEP},  // Pr04: яркость при ярком свете
+    {SETTINGS_LIGHT_BRMIN_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false,
+     SETTINGS_LIGHT_STEP},  // Pr05: яркость в полной темноте
+    {SETTINGS_LIGHT_ADCLO_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false,
+     SETTINGS_LIGHT_STEP},  // Pr06: нижняя граница ADC «ярко»
+    {SETTINGS_LIGHT_ADCHI_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false,
+     SETTINGS_LIGHT_STEP},  // Pr07: верхняя граница ADC «темно»
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -47,9 +59,13 @@ static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of 
 
 // Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
 // используются точками применения значений (settingsApplyAll)
-static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;      // Pr01: динамик вкл/выкл
-static constexpr uint8_t SETTINGS_PARAM_PRIM_ANIM = 2;  // Pr02: анимация главных разрядов
-static constexpr uint8_t SETTINGS_PARAM_SEC_ANIM = 3;   // Pr03: анимация ротации 8888
+static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;        // Pr01: динамик вкл/выкл
+static constexpr uint8_t SETTINGS_PARAM_PRIM_ANIM = 2;    // Pr02: анимация главных разрядов
+static constexpr uint8_t SETTINGS_PARAM_SEC_ANIM = 3;     // Pr03: анимация ротации 8888
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMAX = 4;  // Pr04: яркость при ярком свете
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMIN = 5;  // Pr05: яркость в полной темноте
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCLO = 6;  // Pr06: нижняя граница ADC «ярко»
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCHI = 7;  // Pr07: верхняя граница ADC «темно»
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -167,6 +183,10 @@ void settingsGetRange(uint8_t param, uint16_t& minV, uint16_t& maxV) {
   maxV = PARAMS[param].max;
 }
 
+uint16_t settingsGetStep(uint8_t param) {
+  return (param < PARAMS_COUNT) ? PARAMS[param].step : 1;
+}
+
 bool settingsIsTime(uint8_t param) {
   return (param < PARAMS_COUNT) ? PARAMS[param].isTime : false;
 }
@@ -179,6 +199,12 @@ void settingsApplyAll() {
   // мусорный код к NONE
   displaySetPrimaryAnim(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_PRIM_ANIM)));
   displaySetSecondaryAnim(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_SEC_ANIM)));
+  // Pr04–Pr07: калибровка автояркости — копии к драйверу light_sensor;
+  // сеттеры сами подтягивают верхнюю границу пары, если нижняя её превзошла
+  lightSensorSetBrightMax(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_LIGHT_BRMAX)));
+  lightSensorSetBrightMin(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_LIGHT_BRMIN)));
+  lightSensorSetAdcBright(settingsGetValue(SETTINGS_PARAM_LIGHT_ADCLO));
+  lightSensorSetAdcDark(settingsGetValue(SETTINGS_PARAM_LIGHT_ADCHI));
 }
 
 void initSettings() {

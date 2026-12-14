@@ -27,11 +27,15 @@
 #define LIGHT_SENSOR_UPDATE_MS       100  // период полного цикла усреднения, мс
 #define LIGHT_SENSOR_SAMPLE_COUNT    8    // выборок на одно усреднение
 #define LIGHT_SENSOR_SAMPLE_PAUSE_MS 5    // пауза между выборками (C9 медленный, ~47 мс)
-#define LIGHT_SENSOR_BRIGHT_MAX      255  // яркость индикаторов при ярком свете
-#define LIGHT_SENSOR_BRIGHT_MIN      10   // яркость в полной темноте
-#define LIGHT_SENSOR_ADC_BRIGHT      40   // нижняя граница ADC (яркий свет)
-#define LIGHT_SENSOR_ADC_DARK        800  // верхняя граница ADC (полная темнота)
-#define LIGHT_SENSOR_HYST_LEVEL      100  // гистерезис выхода из состояния «полная темнота»
+// Калибровка автояркости — дефолты параметров Pr04–Pr07: правятся в редакторе
+// параметров, заводской сброс Pr00 возвращает их. Драйвер использует копии,
+// применяемые settingsApplyAll() через сеттеры (см. light_sensor.h).
+#define LIGHT_SENSOR_BRIGHT_MAX 255   // Pr04: яркость индикаторов при ярком свете
+#define LIGHT_SENSOR_BRIGHT_MIN 10    // Pr05: яркость в полной темноте
+#define LIGHT_SENSOR_ADC_BRIGHT 40    // Pr06: нижняя граница ADC (яркий свет)
+#define LIGHT_SENSOR_ADC_DARK   800   // Pr07: верхняя граница ADC (полная темнота)
+#define LIGHT_SENSOR_ADC_MAX    1020  // верх порогов ADC Pr06/Pr07: 1023 − 3 = 1020, кратен шагу 5
+#define LIGHT_SENSOR_HYST_LEVEL 100   // гистерезис выхода из состояния «полная темнота»
 
 // ================= BUZZER =================
 // Пассивный буззер BZ1: плюс на D9, минус на GND. Мелодия будильника (Super
@@ -207,6 +211,19 @@
 #define SETTINGS_SEC_ANIM_DEF  DISPLAY_SECONDARY_ANIM  // Pr03: анимация ротации TEMP/HUMID/PRESSURE
 #define SETTINGS_ANIM_MIN      0                       // мин. код эффекта анимации (NONE)
 #define SETTINGS_ANIM_MAX      7                       // макс. код эффекта анимации (SLIDE_DOWN)
+
+// Pr04–Pr07: калибровка автояркости. Дефолты алиасят константы секции
+// LIGHT SENSOR; диапазоны правки в редакторе — общие для пар (Pr04/Pr05 и
+// Pr06/Pr07), шаг правки — SETTINGS_LIGHT_STEP.
+#define SETTINGS_LIGHT_BRMAX_DEF LIGHT_SENSOR_BRIGHT_MAX  // Pr04: яркость при ярком свете
+#define SETTINGS_LIGHT_BRMIN_DEF LIGHT_SENSOR_BRIGHT_MIN  // Pr05: яркость в полной темноте
+#define SETTINGS_LIGHT_ADCLO_DEF LIGHT_SENSOR_ADC_BRIGHT  // Pr06: нижняя граница ADC (яркий свет)
+#define SETTINGS_LIGHT_ADCHI_DEF LIGHT_SENSOR_ADC_DARK    // Pr07: верхняя граница ADC (полная темнота)
+#define SETTINGS_LIGHT_BRMIN     10                       // мин. яркость индикаторов (диапазон Pr04/Pr05)
+#define SETTINGS_LIGHT_BRMAX     255                      // макс. яркость индикаторов (диапазон Pr04/Pr05)
+#define SETTINGS_LIGHT_ADCMIN    0                        // мин. порог ADC (диапазон Pr06/Pr07)
+#define SETTINGS_LIGHT_ADCMAX    LIGHT_SENSOR_ADC_MAX     // макс. порог ADC (диапазон Pr06/Pr07)
+#define SETTINGS_LIGHT_STEP      5                        // шаг правки Pr04–Pr07 кнопками UP/DOWN
 
 // ================= PARAM_SET =================
 // (редактор параметров на главных разрядах: тройной клик SELECT → PrNN →
