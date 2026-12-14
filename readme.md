@@ -41,7 +41,7 @@
 
 KiCad-проект схемы и платы — `electric/`, паспорта компонентов — `datasheets/`.
 
-Руководство по эксплуатации — `docs/руководство_по_эксплуатации.docx` (перегенерация: `python scripts/build_manual.py`, нужен пакет `python-docx`).
+Руководство по эксплуатации — [скачать `руководство_по_эксплуатации.docx`](https://github.com/NeXan87/simple_clock_mod/raw/master/docs/руководство_по_эксплуатации.docx). Собирается скриптом `scripts/build_manual.py`: `python scripts/build_manual.py` из корня репозитория (нужен пакет `python-docx`), результат — `docs/руководство_по_эксплуатации.docx`.
 
 ## Сборка и прошивка
 
