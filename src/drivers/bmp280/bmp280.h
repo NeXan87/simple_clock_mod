@@ -30,3 +30,9 @@ bool isBmp280TempValid();
 /// Датчик отвечает по шине и инициализирован (ID прочитан, калибровка
 /// загружена).
 bool isBmp280SensorFound();
+
+/// Задаёт период опроса датчика (Pr17). Дефолт — BMP280_UPDATE_MS из config.h;
+/// значение применяет settingsApplyAll(). Сеттер только пишет
+/// static-состояние: безопасен до init, идущий опрос не прерывается.
+/// @param seconds Период в секундах (1..99); 0 сводится к 1.
+void bmp280SetUpdatePeriod(uint8_t seconds);

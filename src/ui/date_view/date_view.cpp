@@ -23,6 +23,7 @@
 static SecondaryId s_savedSecondary = SecondaryId::TEMP;
 static bool s_active = false;
 static uint32_t s_startMs = 0;
+static uint32_t s_showMs = DATE_VIEW_SHOW_MS;  // Pr18: длительность показа, мс
 
 // ДД.ММ. на главные разряды: override четырёх символов + точки после ДД и ММ
 static void showDatePrimary() {
@@ -70,11 +71,19 @@ void updateDateView() {
   }
 
   // активны: повторные нажатия DOWN игнорируем — таймер не продлевается
-  if (millis() - s_startMs >= DATE_VIEW_SHOW_MS) {
+  if (millis() - s_startMs >= s_showMs) {
     exitDateView();
   }
 }
 
 bool isDateViewActive() {
   return s_active;
+}
+
+void dateViewSetShowDuration(uint8_t seconds) {
+  // диапазон 1..99 гарантирован дескриптором параметра; 0 сводится к 1 с
+  if (seconds == 0) {
+    seconds = 1;
+  }
+  s_showMs = static_cast<uint32_t>(seconds) * 1000U;
 }

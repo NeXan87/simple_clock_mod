@@ -12,6 +12,7 @@ static int16_t s_humT = 0;   // десятые доли %
 static bool s_tempValid = false;
 static bool s_humValid = false;
 static uint32_t s_lastPollMs = 0;
+static uint32_t s_updatePeriodMs = DHT22_UPDATE_MS;  // Pr16: период опроса, мс
 
 // Физминимум DHT22 между чтениями — 2 с: при более частом опросе датчик
 // не успевает измерить и возвращает мусор (обычно всё нулями).
@@ -95,7 +96,7 @@ void initDht22() {
 
 void updateDht22() {
   const uint32_t now = millis();
-  if ((now - s_lastPollMs) < DHT22_UPDATE_MS) {
+  if ((now - s_lastPollMs) < s_updatePeriodMs) {
     return;
   }
   s_lastPollMs = now;
@@ -129,4 +130,13 @@ bool isDht22TempValid() {
 
 bool isDht22HumValid() {
   return s_humValid;
+}
+
+void dht22SetUpdatePeriod(uint8_t seconds) {
+  // диапазон 2..99 гарантирован дескриптором параметра; мусор сводится
+  // к физминимуму DHT22 — более частый опрос возвращает мусорные измерения
+  if (seconds < 2) {
+    seconds = 2;
+  }
+  s_updatePeriodMs = static_cast<uint32_t>(seconds) * 1000U;
 }

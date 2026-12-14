@@ -3,12 +3,16 @@
 #include <Arduino.h>
 
 #include "drivers/at24/at24.h"
+#include "drivers/bmp280/bmp280.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/dht22/dht22.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "logic/auto_bright/auto_bright.h"
+#include "ui/alarm_view/alarm_view.h"
+#include "ui/date_view/date_view.h"
 
 #include "config.h"
 
@@ -69,16 +73,27 @@ static constexpr ParamDesc PARAMS[] = {
     {SETTINGS_AUTOBRIGHT_DEF, SETTINGS_AUTOBRIGHT_MIN, SETTINGS_AUTOBRIGHT_MAX, false, 1,
      0},  // Pr14: задержка автояркости, секунд
     {SETTINGS_TIMEZONE_DEF, SETTINGS_TIMEZONE_MIN, SETTINGS_TIMEZONE_MAX, false, 1,
-     SETTINGS_TIMEZONE_BIAS},  // Pr15: часовой пояс (−12…+14, хранится +12)
+     SETTINGS_TIMEZONE_BIAS},                                             // Pr15: часовой пояс (−12…+14, хранится +12)
+    {SETTINGS_DHT_DEF, SETTINGS_DHT_MIN, SETTINGS_DHT_MAX, false, 1, 0},  // Pr16: период опроса DHT22, секунд
+    {SETTINGS_BMP_DEF, SETTINGS_BMP_MIN, SETTINGS_BMP_MAX, false, 1, 0},  // Pr17: период опроса BMP280, секунд
+    {SETTINGS_DATEVIEW_DEF, SETTINGS_DATEVIEW_MIN, SETTINGS_DATEVIEW_MAX, false, 1,
+     0},  // Pr18: длительность показа даты, секунд
+    {SETTINGS_ALARMVIEW_DEF, SETTINGS_ALARMVIEW_MIN, SETTINGS_ALARMVIEW_MAX, false, 1,
+     0},  // Pr19: длительность показа будильника, секунд
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
 static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
 
-// Дефолты Pr13/Pr14 алиасят миллисекундные константы config.h делением на
-// 1000 — значения обязаны быть целыми секундами
+// Дефолты секундных параметров (Pr13/Pr14, Pr16–Pr19) алиасят
+// миллисекундные константы config.h делением на 1000 — значения обязаны
+// быть целыми секундами
 static_assert(DISPLAY_ROTATE_MS % 1000 == 0, "DISPLAY_ROTATE_MS must be a whole number of seconds");
 static_assert(AUTO_BRIGHT_DELAY_MS % 1000 == 0, "AUTO_BRIGHT_DELAY_MS must be a whole number of seconds");
+static_assert(DHT22_UPDATE_MS % 1000 == 0, "DHT22_UPDATE_MS must be a whole number of seconds");
+static_assert(BMP280_UPDATE_MS % 1000 == 0, "BMP280_UPDATE_MS must be a whole number of seconds");
+static_assert(DATE_VIEW_SHOW_MS % 1000 == 0, "DATE_VIEW_SHOW_MS must be a whole number of seconds");
+static_assert(ALARM_VIEW_SHOW_MS % 1000 == 0, "ALARM_VIEW_SHOW_MS must be a whole number of seconds");
 
 // Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
 // используются точками применения значений (settingsApplyAll)
@@ -97,6 +112,10 @@ static constexpr uint8_t SETTINGS_PARAM_BRNIGHT = 12;     // Pr12: ночная 
 static constexpr uint8_t SETTINGS_PARAM_ROTATE = 13;      // Pr13: период ротации 8888, секунд
 static constexpr uint8_t SETTINGS_PARAM_AUTOBRIGHT = 14;  // Pr14: задержка автояркости, секунд
 static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 15;    // Pr15: часовой пояс (смещение UTC−12)
+static constexpr uint8_t SETTINGS_PARAM_DHT = 16;         // Pr16: период опроса DHT22, секунд
+static constexpr uint8_t SETTINGS_PARAM_BMP = 17;         // Pr17: период опроса BMP280, секунд
+static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 18;    // Pr18: длительность показа даты, секунд
+static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 19;   // Pr19: длительность показа будильника, секунд
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -287,6 +306,14 @@ void settingsApplyAll() {
   // от UTC−12) → −12…+14 часов; сеттер немедленно пересчитывает кэш локального
   // времени под новый пояс
   ds3231SetTimezone(static_cast<int8_t>(settingsGetValue(SETTINGS_PARAM_TIMEZONE) - SETTINGS_TIMEZONE_BIAS));
+  // Pr16/Pr17: периоды опроса датчиков — параметры в секундах, драйверы
+  // хранят миллисекунды; сеттер DHT22 не опускает период ниже физминимума
+  dht22SetUpdatePeriod(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DHT)));
+  bmp280SetUpdatePeriod(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_BMP)));
+  // Pr18/Pr19: длительности показов даты и времени будильника — параметры
+  // в секундах
+  dateViewSetShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEVIEW)));
+  alarmViewSetShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_ALARMVIEW)));
 }
 
 // Разовая миграция раскладки: часовой пояс переехал с Pr11 (слот 11) на Pr15.

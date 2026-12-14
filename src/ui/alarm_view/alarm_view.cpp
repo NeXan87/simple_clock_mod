@@ -22,6 +22,7 @@
 static SecondaryId s_savedSecondary = SecondaryId::TEMP;
 static bool s_active = false;
 static uint32_t s_startMs = 0;
+static uint32_t s_showMs = ALARM_VIEW_SHOW_MS;  // Pr19: длительность показа, мс
 
 // ЧЧММ времени будильника на главные разряды: override четырёх символов с
 // ведущими нулями. Двоеточие между ЧЧ и ММ — секундные точки на своём пине,
@@ -76,11 +77,19 @@ void updateAlarmView() {
   }
 
   // активны: повторные нажатия UP игнорируем — таймер не продлевается
-  if (millis() - s_startMs >= ALARM_VIEW_SHOW_MS) {
+  if (millis() - s_startMs >= s_showMs) {
     exitAlarmView();
   }
 }
 
 bool isAlarmViewActive() {
   return s_active;
+}
+
+void alarmViewSetShowDuration(uint8_t seconds) {
+  // диапазон 1..99 гарантирован дескриптором параметра; 0 сводится к 1 с
+  if (seconds == 0) {
+    seconds = 1;
+  }
+  s_showMs = static_cast<uint32_t>(seconds) * 1000U;
 }

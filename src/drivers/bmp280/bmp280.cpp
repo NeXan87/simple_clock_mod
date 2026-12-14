@@ -50,7 +50,8 @@ static bool s_pressureValid = false;
 static int8_t s_tempC = 0;
 static bool s_tempValid = false;
 static uint32_t s_lastPollMs = 0;
-static int32_t s_tFine = 0;  // t_fine нужен давлению для компенсации
+static uint32_t s_updatePeriodMs = BMP280_UPDATE_MS;  // Pr17: период опроса, мс
+static int32_t s_tFine = 0;                           // t_fine нужен давлению для компенсации
 
 // ---------- Низкоуровневый I2C ----------
 
@@ -174,7 +175,7 @@ void initBmp280() {
 
 void updateBmp280() {
   uint32_t now = millis();
-  if (now - s_lastPollMs < BMP280_UPDATE_MS) {
+  if (now - s_lastPollMs < s_updatePeriodMs) {
     return;
   }
   s_lastPollMs = now;
@@ -247,4 +248,12 @@ bool isBmp280TempValid() {
 
 bool isBmp280SensorFound() {
   return s_sensorFound;
+}
+
+void bmp280SetUpdatePeriod(uint8_t seconds) {
+  // диапазон 1..99 гарантирован дескриптором параметра; 0 сводится к 1 с
+  if (seconds == 0) {
+    seconds = 1;
+  }
+  s_updatePeriodMs = static_cast<uint32_t>(seconds) * 1000U;
 }

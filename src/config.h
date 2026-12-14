@@ -136,7 +136,7 @@
 // (датчик температуры и влажности DHT22, однопроводной протокол)
 
 #define DHT22_PIN        8       // DATA датчика на D8
-#define DHT22_UPDATE_MS  10000   // период опроса, мс (физминимум DHT22 — 2000)
+#define DHT22_UPDATE_MS  10000   // период опроса, мс (Pr16: параметр хранит секунды; физминимум DHT22 — 2000)
 #define DHT22_WARMUP_MS  2500    // задержка первого опроса после подачи питания
 #define DHT22_TEMP_MIN_T (-400)  // рабочий диапазон DHT22, десятые доли °C (−40,0)
 #define DHT22_TEMP_MAX_T (800)   // +80,0 °C
@@ -146,7 +146,7 @@
 
 #define BMP280_I2C_ADDR_1    0x76       // адрес при SDO -> GND
 #define BMP280_I2C_ADDR_2    0x77       // адрес при SDO -> VCC
-#define BMP280_UPDATE_MS     10000      // период опроса, мс
+#define BMP280_UPDATE_MS     10000      // период опроса, мс (Pr17: параметр хранит секунды)
 #define BMP280_PRESS_MIN_HPA 300        // нижняя граница давления, гПа
 #define BMP280_PRESS_MAX_HPA 1100       // верхняя граница давления, гПа
 #define BMP280_TEMP_MIN_C    (-40)      // нижняя граница температуры, °C
@@ -169,13 +169,13 @@
 // ================= DATE VIEW =================
 // (показ даты ДД.ММ.ГГГГ по клику DOWN в режиме часов)
 
-#define DATE_VIEW_SHOW_MS         5000  // длительность показа даты, мс
+#define DATE_VIEW_SHOW_MS         5000  // длительность показа даты, мс (Pr18: параметр хранит секунды)
 #define DATE_VIEW_PRIMARY_DP_MASK 0x0A  // DP главных разрядов: точка после ДД (бит 1) и после ММ (бит 3)
 
 // ================= ALARM VIEW =================
 // (показ времени будильника ЧЧ:ММ по клику UP в режиме часов)
 
-#define ALARM_VIEW_SHOW_MS 5000  // длительность показа времени будильника, мс
+#define ALARM_VIEW_SHOW_MS 5000  // длительность показа времени будильника, мс (Pr19: параметр хранит секунды)
 // DP главных разрядов при показе: без точек. Двоеточие ЧЧ:ММ — это
 // секундные точки (secondDotsForceOn), а DP4 — индикатор включённости
 // будильника — управляется модулем alarm, ИЛИ-ится с маской в драйвере
@@ -198,8 +198,8 @@
 // ================= SETTINGS =================
 // (сохранение параметров в EEPROM: слот 8 байт на параметр)
 
-#define SETTINGS_PARAMS_TOTAL 100  // максимум параметров (Pr00..Pr99)
-#define SETTINGS_SLOT_SIZE    8    // размер слота одного параметра, байт
+#define SETTINGS_PARAMS_TOTAL 20  // максимум параметров (Pr00..Pr19)
+#define SETTINGS_SLOT_SIZE    8   // размер слота одного параметра, байт
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
 // Pr00 — флаг сброса настроек (значение не хранится, см. PARAM_SET_RESET_*),
@@ -212,7 +212,10 @@
 // DISPLAY), Pr13 — период ротации доп. показаний в секундах (дефолт —
 // DISPLAY_ROTATE_MS), Pr14 — задержка автояркости в секундах (дефолт —
 // AUTO_BRIGHT_DELAY_MS), Pr15 — часовой пояс (дефолт — DS3231_TIMEZONE_H
-// секции DS3231)
+// секции DS3231), Pr16/Pr17 — периоды опроса DHT22 и BMP280 в секундах
+// (дефолты — DHT22_UPDATE_MS и BMP280_UPDATE_MS), Pr18/Pr19 — длительности
+// показа даты и времени будильника в секундах (дефолты — DATE_VIEW_SHOW_MS
+// и ALARM_VIEW_SHOW_MS)
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
@@ -257,6 +260,22 @@
 #define SETTINGS_AUTOBRIGHT_DEF (AUTO_BRIGHT_DELAY_MS / 1000)  // Pr14: задержка автояркости, секунд
 #define SETTINGS_AUTOBRIGHT_MIN 1                              // мин. задержка автояркости, секунд
 #define SETTINGS_AUTOBRIGHT_MAX 99                             // макс. задержка автояркости, секунд
+
+// Pr16–Pr19: периоды опроса датчиков и длительности показов — все хранят
+// СЕКУНДЫ (дефолты алиасят миллисекундные константы), шаг правки — 1.
+// Минимум Pr16 — 2 с: физминимум DHT22 между чтениями (см. DHT22_UPDATE_MS).
+#define SETTINGS_DHT_DEF       (DHT22_UPDATE_MS / 1000)     // Pr16: опрос DHT22, секунд
+#define SETTINGS_DHT_MIN       2                            // мин. период опроса DHT22, секунд (физминимум)
+#define SETTINGS_DHT_MAX       99                           // макс. период опроса DHT22, секунд
+#define SETTINGS_BMP_DEF       (BMP280_UPDATE_MS / 1000)    // Pr17: опрос BMP280, секунд
+#define SETTINGS_BMP_MIN       1                            // мин. период опроса BMP280, секунд
+#define SETTINGS_BMP_MAX       99                           // макс. период опроса BMP280, секунд
+#define SETTINGS_DATEVIEW_DEF  (DATE_VIEW_SHOW_MS / 1000)   // Pr18: показ даты, секунд
+#define SETTINGS_DATEVIEW_MIN  1                            // мин. длительность показа даты, секунд
+#define SETTINGS_DATEVIEW_MAX  99                           // макс. длительность показа даты, секунд
+#define SETTINGS_ALARMVIEW_DEF (ALARM_VIEW_SHOW_MS / 1000)  // Pr19: показ будильника, секунд
+#define SETTINGS_ALARMVIEW_MIN 1                            // мин. длительность показа будильника, секунд
+#define SETTINGS_ALARMVIEW_MAX 99                           // макс. длительность показа будильника, секунд
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,
