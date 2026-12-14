@@ -1,53 +1,291 @@
-#include "./ds3231.h"
+#include "drivers/ds3231/ds3231.h"
 
 #include <Arduino.h>
-#include <GyverDS3231.h>  // тянет Stamp (Datime, StampUtils)
+#include <Wire.h>
 
 #include "config.h"
 
-// период синхронизации задаётся конструктором (у библиотеки это setPeriod,
-// одно и то же)
-static GyverDS3231 rtc(DS3231_SYNC_PERIOD_S);
+// Регистры DS3231 по даташиту (раздел "Register Summary")
+static constexpr uint8_t REG_SECONDS = 0x00;
+static constexpr uint8_t REG_STATUS = 0x0F;  // также 0x0E (control), 0x00…0x06 (время)
 
-static bool s_ready = false;      // begin() прошёл успешно
-static bool s_resetFlag = false;  // обнаружен сброс питания RTC
+// Биты регистра статуса 0x0F: OSF — генератор останавливался (сбой питания)
+static constexpr uint8_t STATUS_OSF = 0x80;
 
-// Текущие локальные дата/время: дешёвое преобразование из StampKeeper,
-// без обращения к шине I2C (rtc.getTime() ходит на чип — не используем)
-static Datime ds3231Now() {
-  Datime dt = rtc;
-  return dt;
+// Смещение часового пояса в секундах. Дробный пояс (например 5.5) и
+// отрицательный поддерживаются: макрос умножается на 3600.0.
+static constexpr int32_t ZONE_OFFSET_S = static_cast<int32_t>(DS3231_TIMEZONE_H * 3600.0);
+
+/// Дата/время в календарном виде; хранится как локальное (с учётом пояса)
+struct RtcDateTime {
+  uint8_t second = 0;
+  uint8_t minute = 0;
+  uint8_t hour = 0;
+  uint8_t day = 1;
+  uint8_t month = 1;
+  uint16_t year = 2000;
+};
+
+static bool s_ready = false;       // init прошёл успешно, чип отвечал
+static bool s_isOk = false;        // последняя синхронизация прошла успешно
+static bool s_resetFlag = false;   // обнаружен сброс питания RTC
+static bool s_haveCache = false;   // кэш заполнен хотя бы раз
+static uint32_t s_lastSyncMs = 0;  // момент последней успешной синхронизации
+static uint32_t s_nextTryMs = 0;   // момент следующей попытки синхронизации
+
+// Кэш локального времени: геттеры не ходят на шину I2C, между синхронизациями
+// время наращивается по millis()
+static RtcDateTime s_cache;
+
+static constexpr uint8_t DAYS_IN_MONTH[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+static uint8_t bcdToBin(uint8_t value) {
+  return static_cast<uint8_t>((value & 0x0F) + ((value >> 4) * 10));
+}
+
+static uint8_t binToBcd(uint8_t value) {
+  return static_cast<uint8_t>(((value / 10) << 4) | (value % 10));
+}
+
+static uint8_t daysInMonth(uint8_t month, uint16_t year) {
+  if (month == 2) {
+    const bool leap = (year % 4 == 0) && ((year % 100 != 0) || (year % 400 == 0));
+    return leap ? 29 : 28;
+  }
+  return DAYS_IN_MONTH[month - 1];
+}
+
+// Конвертация даты в дни от 1970-01-01 по алгоритму Ховарда Хиннанта
+// (days_from_civil): без таблиц, корректны високосные годы и смена века (2100)
+static int32_t daysFromCivil(uint16_t year, uint8_t month, uint8_t day) {
+  int32_t y = year;
+  const int32_t era = (y >= 0 ? y : y - 399) / 400;
+  const int32_t yoe = y - (era * 400);  // год в эре, 0…399
+  const int32_t doy = (((153 * (month + (month > 2 ? -3 : 9))) + 2) / 5) + day - 1;
+  const int32_t doe = (yoe * 365) + (yoe / 4) - (yoe / 100) + doy;
+  return (era * 146097) + doe - 719468;
+}
+
+// Обратная конвертация дней от эпохи в дату (civil_from_days, Хиннант)
+static void civilFromDays(int32_t z, uint16_t& year, uint8_t& month, uint8_t& day) {
+  z += 719468;
+  const int32_t era = (z >= 0 ? z : z - 146096) / 146097;
+  const int32_t doe = z - (era * 146097);                                              // 0…146096
+  const int32_t yoe = (doe - (doe / 1460) + (doe / 36524) - (doe / 146096)) / 365;     // 0…399
+  const int32_t doy = doe - ((365 * yoe) + (yoe / 4) - (yoe / 100));                   // 0…365
+  const int32_t mp = ((5 * doy) + 2) / 153;                                            // 0…11
+  day = static_cast<uint8_t>(doy - (((153 * mp) + 2) / 5) + 1);                        // 1…31
+  month = static_cast<uint8_t>(mp < 10 ? mp + 3 : mp - 9);                             // 1…12
+  year = static_cast<uint16_t>(yoe + (era * 400) + static_cast<int32_t>(month <= 2));  // month до смены года
+}
+
+// День недели по дате: 1 — воскресенье … 7 — суббота (формат регистра DS3231)
+static uint8_t weekdayDs3231(uint16_t year, uint8_t month, uint8_t day) {
+  const int32_t z = daysFromCivil(year, month, day);
+  const int32_t wd = (z >= -4 ? (z + 4) % 7 : ((z + 5) % 7) + 6);
+  return static_cast<uint8_t>(wd + 1);
+}
+
+static void epochToDateTime(uint32_t epoch, RtcDateTime& out) {
+  const int32_t days = static_cast<int32_t>(epoch / 86400UL);
+  const uint32_t rem = epoch % 86400UL;
+  out.hour = static_cast<uint8_t>(rem / 3600UL);
+  out.minute = static_cast<uint8_t>((rem % 3600UL) / 60UL);
+  out.second = static_cast<uint8_t>(rem % 60UL);
+  civilFromDays(days, out.year, out.month, out.day);
+}
+
+static uint32_t dateTimeToEpoch(const RtcDateTime& dt) {
+  const uint32_t days = static_cast<uint32_t>(daysFromCivil(dt.year, dt.month, dt.day));
+  return (days * 86400UL) + (static_cast<uint32_t>(dt.hour) * 3600UL) + (static_cast<uint32_t>(dt.minute) * 60UL) +
+         dt.second;
+}
+
+// Локальное время → UTC-эпоха. При отрицательном поясе вычитание через
+// беззнаковую арифметику корректно по модулю 2^32 для реальных диапазонов дат
+static uint32_t localToUtcEpoch(const RtcDateTime& local) {
+  return dateTimeToEpoch(local) - static_cast<uint32_t>(ZONE_OFFSET_S);
+}
+
+// UTC-эпоха → локальное время
+static void utcEpochToLocal(uint32_t utcEpoch, RtcDateTime& local) {
+  epochToDateTime(utcEpoch + static_cast<uint32_t>(ZONE_OFFSET_S), local);
+}
+
+static bool readRegs(uint8_t startReg, uint8_t* buffer, uint8_t count) {
+  Wire.beginTransmission(DS3231_I2C_ADDR);
+  Wire.write(startReg);
+  if (Wire.endTransmission(0U) != 0) {
+    return false;
+  }
+  if (Wire.requestFrom(static_cast<uint8_t>(DS3231_I2C_ADDR), count) != count) {
+    return false;
+  }
+  for (uint8_t i = 0; i < count; i++) {
+    if (Wire.available() == 0) {
+      return false;
+    }
+    buffer[i] = static_cast<uint8_t>(Wire.read());
+  }
+  return true;
+}
+
+static bool writeRegs(uint8_t startReg, const uint8_t* data, uint8_t count) {
+  Wire.beginTransmission(DS3231_I2C_ADDR);
+  Wire.write(startReg);
+  for (uint8_t i = 0; i < count; i++) {
+    Wire.write(data[i]);
+  }
+  return Wire.endTransmission() == 0;
+}
+
+// Чтение 7 регистров времени (0x00…0x06), формат BCD; формат часов — 24-часовой
+static bool readDateTime(RtcDateTime& out) {
+  uint8_t buffer[7];
+  if (!readRegs(REG_SECONDS, buffer, 7)) {
+    return false;
+  }
+  out.second = bcdToBin(buffer[0]);
+  out.minute = bcdToBin(buffer[1]);
+  out.hour = bcdToBin(buffer[2] & 0x3F);  // биты 6-7: 12/24 и AM/PM
+  out.day = bcdToBin(buffer[4]);
+  out.month = bcdToBin(static_cast<uint8_t>(buffer[5] & 0x1F));  // сбрасываем бит века
+  out.year = static_cast<uint16_t>(2000 + bcdToBin(buffer[6]));
+  return true;
+}
+
+// Запись времени в чип; бит века в регистре месяцев остаётся 0 (2000-е годы)
+static bool writeDateTime(const RtcDateTime& utc) {
+  uint8_t buffer[7];
+  buffer[0] = binToBcd(utc.second);
+  buffer[1] = binToBcd(utc.minute);
+  buffer[2] = binToBcd(utc.hour);
+  buffer[3] = binToBcd(weekdayDs3231(utc.year, utc.month, utc.day));
+  buffer[4] = binToBcd(utc.day);
+  buffer[5] = binToBcd(utc.month);
+  buffer[6] = binToBcd(static_cast<uint8_t>(utc.year - 2000));
+  return writeRegs(REG_SECONDS, buffer, 7);
+}
+
+// Текущее локальное время: кэш + прошедшее с синхронизации время по millis()
+static RtcDateTime nowLocal() {
+  RtcDateTime local = s_cache;
+  if (s_haveCache) {
+    const uint32_t elapsedS = (millis() - s_lastSyncMs) / 1000UL;
+    if (elapsedS > 0) {
+      epochToDateTime(dateTimeToEpoch(local) + elapsedS, local);
+    }
+  }
+  return local;
+}
+
+// Запись локального времени в чип; при успехе кэш сразу выравнивается
+// по записанному значению, чтобы сеттер и геттеры не разошлись
+static bool writeLocal(const RtcDateTime& local) {
+  RtcDateTime utc;
+  epochToDateTime(localToUtcEpoch(local), utc);
+  if (!writeDateTime(utc)) {
+    return false;
+  }
+  s_cache = local;
+  s_lastSyncMs = millis();
+  s_nextTryMs = s_lastSyncMs + (static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
+  return true;
 }
 
 void initDs3231() {
-  // часовой пояс — глобальная настройка Stamp, до любых действий со временем
-  setStampZone(DS3231_TIMEZONE_H);
-
   Wire.begin();
-  bool ok = rtc.begin(&Wire, DS3231_I2C_ADDR);
 
-  // флаг сброса питания фиксируем в обоих режимах — вызова ds3231WasReset()
-  // это не касается, поведение уведомления не меняется
-  s_resetFlag = rtc.isReset();
+  // чтение статус-регистра: проверка шины + флаг сброса питания (OSF, бит 7)
+  uint8_t status = 0;
+  if (!readRegs(REG_STATUS, &status, 1)) {
+    return;  // шина недоступна, s_ready остаётся false
+  }
+  s_ready = true;
+  s_isOk = true;
+  if ((status & STATUS_OSF) != 0) {
+    s_resetFlag = true;
+    // сбрасываем только OSF: A1F/A2F/EN32/BSY не трогаем (даташит, п. Status)
+    status = static_cast<uint8_t>(status & ~STATUS_OSF);
+    writeRegs(REG_STATUS, &status, 1);
+  }
 
 #if DS3231_SET_BUILD_TIME
-  // После прошивки время в чипе перезаписывается временем компиляции
-  // всегда, а не только после сброса питания. Успех записи заодно служит
-  // проверкой шины: если I2C жив, запись проходит, чип считается готовым
-  if (ok || rtc.isReset()) {
-    ok = rtc.setBuildTime();
+  // Название месяца из __DATE__ ("Mmm DD YYYY"); сравнение по трём буквам
+  static uint8_t monthFromName(const char* name) {
+    static const char NAMES[] = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
+    for (uint8_t i = 0; i < 12; i++) {
+      if (name[0] == NAMES[i * 3] && name[1] == NAMES[(i * 3) + 1] && name[2] == NAMES[(i * 3) + 2]) {
+        return static_cast<uint8_t>(i + 1);
+      }
+    }
+    return 0;
+  }
+
+  // Разбор __DATE__/__TIME__ компилятора в локальную дату/время
+  static bool parseBuildTime(RtcDateTime & out) {
+    const uint8_t month = monthFromName(__DATE__);
+    if (month == 0) {
+      return false;
+    }
+    // первый символ дня — пробел, если число < 10
+    const int dayTens = __DATE__[4] == ' ' ? 0 : __DATE__[4] - '0';
+    out.month = month;
+    out.day = static_cast<uint8_t>(dayTens * 10 + (__DATE__[5] - '0'));
+    out.year = static_cast<uint16_t>((__DATE__[7] - '0') * 1000 + (__DATE__[8] - '0') * 100 + (__DATE__[9] - '0') * 10 +
+                                     (__DATE__[10] - '0'));
+    out.hour = static_cast<uint8_t>((__TIME__[0] - '0') * 10 + (__TIME__[1] - '0'));
+    out.minute = static_cast<uint8_t>((__TIME__[3] - '0') * 10 + (__TIME__[4] - '0'));
+    out.second = static_cast<uint8_t>((__TIME__[6] - '0') * 10 + (__TIME__[7] - '0'));
+    return true;
+  }
+
+  // после прошивки время перезаписывается временем компиляции всегда,
+  // а не только после сброса питания; время компиляции трактуется как локальное
+  RtcDateTime local;
+  if (parseBuildTime(local) && !writeLocal(local)) {
+    s_ready = false;  // запись не прошла — шина неисправна
   }
 #endif
 
-  s_ready = ok;
+  if (s_ready && !s_haveCache) {
+    RtcDateTime utc;
+    if (readDateTime(utc)) {
+      utcEpochToLocal(dateTimeToEpoch(utc), s_cache);
+      s_lastSyncMs = millis();
+      s_haveCache = true;
+    } else {
+      s_ready = false;  // чип перестал отвечать между двумя транзакциями
+    }
+  }
+  s_nextTryMs = millis() + (static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
 }
 
 void updateDs3231() {
-  rtc.tick();
+  if (!s_ready) {
+    return;
+  }
+  const uint32_t nowMs = millis();
+  // wrap-безопасная проверка: разность unsigned корректна и при переполнении
+  // millis(), пока интервалы много меньше половины периода счётчика
+  if (static_cast<int32_t>(nowMs - s_nextTryMs) < 0) {
+    return;
+  }
+  RtcDateTime utc;
+  if (readDateTime(utc)) {
+    utcEpochToLocal(dateTimeToEpoch(utc), s_cache);
+    s_lastSyncMs = nowMs;
+    s_haveCache = true;
+    s_isOk = true;
+    s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
+  } else {
+    s_isOk = false;
+    s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
+  }
 }
 
 bool isDs3231Ok() {
-  return s_ready && rtc.isOK();
+  return s_ready && s_isOk;
 }
 
 bool ds3231WasReset() {
@@ -59,31 +297,36 @@ void ds3231ClearResetFlag() {
 }
 
 uint8_t ds3231GetHour() {
-  return s_ready ? ds3231Now().hour : 0;
+  return s_ready ? nowLocal().hour : 0;
 }
 
 uint8_t ds3231GetMinute() {
-  return s_ready ? ds3231Now().minute : 0;
+  return s_ready ? nowLocal().minute : 0;
 }
 
 uint8_t ds3231GetSecond() {
-  return s_ready ? ds3231Now().second : 0;
+  return s_ready ? nowLocal().second : 0;
 }
 
 uint8_t ds3231GetDay() {
-  return s_ready ? ds3231Now().day : 0;
+  return s_ready ? nowLocal().day : 0;
 }
 
 uint8_t ds3231GetMonth() {
-  return s_ready ? ds3231Now().month : 0;
+  return s_ready ? nowLocal().month : 0;
 }
 
 uint16_t ds3231GetYear() {
-  return s_ready ? ds3231Now().year : 0;
+  return s_ready ? nowLocal().year : 0;
 }
 
 uint8_t ds3231GetWeekDay() {
-  return s_ready ? ds3231Now().weekDay() : 0;
+  if (!s_ready) {
+    return 0;
+  }
+  const RtcDateTime local = nowLocal();
+  const uint8_t wd = weekdayDs3231(local.year, local.month, local.day);  // 1=ВС…7=СБ
+  return static_cast<uint8_t>(wd == 1 ? 7 : wd - 1);                     // API: 1=ПН…7=ВС
 }
 
 void ds3231GetTimeString(char* buf, uint8_t size) {
@@ -91,9 +334,19 @@ void ds3231GetTimeString(char* buf, uint8_t size) {
     return;
   }
   buf[0] = '\0';
-  if (s_ready) {
-    ds3231Now().timeToChar(buf);  // пишет "hh:mm:ss" + '\0'
+  if (!s_ready) {
+    return;
   }
+  const RtcDateTime local = nowLocal();
+  buf[0] = static_cast<char>('0' + (local.hour / 10));
+  buf[1] = static_cast<char>('0' + (local.hour % 10));
+  buf[2] = ':';
+  buf[3] = static_cast<char>('0' + (local.minute / 10));
+  buf[4] = static_cast<char>('0' + (local.minute % 10));
+  buf[5] = ':';
+  buf[6] = static_cast<char>('0' + (local.second / 10));
+  buf[7] = static_cast<char>('0' + (local.second % 10));
+  buf[8] = '\0';
 }
 
 bool ds3231SetTime(uint8_t hour, uint8_t minute, uint8_t second) {
@@ -103,21 +356,30 @@ bool ds3231SetTime(uint8_t hour, uint8_t minute, uint8_t second) {
   if (hour > DS3231_MAX_HOUR || minute > DS3231_MAX_MINUTE || second > DS3231_MAX_SECOND) {
     return false;
   }
-  Datime dt = ds3231Now();  // дата сохраняется текущей
-  return rtc.setTime(dt.year, dt.month, dt.day, hour, minute, second);
+  RtcDateTime updated = nowLocal();  // дата сохраняется текущей
+  updated.hour = hour;
+  updated.minute = minute;
+  updated.second = second;
+  return writeLocal(updated);
 }
 
 bool ds3231SetDate(uint8_t day, uint8_t month, uint16_t year) {
   if (!s_ready) {
     return false;
   }
+  if (year < DS3231_MIN_YEAR || year > DS3231_MAX_YEAR) {
+    return false;  // чип хранит год как 00–99 + бит века: за пределами 2000–2099 дата запишется с искажением
+  }
   if (month < DS3231_MIN_MONTH || month > DS3231_MAX_MONTH || day < DS3231_MIN_DAY) {
     return false;
   }
   // верхняя граница дня — по реальному календарю (високосный год учтён)
-  if (day > StampUtils::daysInMonth(month, year)) {
+  if (day > daysInMonth(month, year)) {
     return false;
   }
-  Datime dt = ds3231Now();  // время сохраняется текущим
-  return rtc.setTime(year, month, day, dt.hour, dt.minute, dt.second);
+  RtcDateTime updated = nowLocal();  // время сохраняется текущим
+  updated.day = day;
+  updated.month = month;
+  updated.year = year;
+  return writeLocal(updated);
 }
