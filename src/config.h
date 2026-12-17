@@ -71,12 +71,12 @@
 #define DS3231_RETRY_S       1      // пауза до повторной попытки чтения после ошибки I2C
 
 // пределы валидации сеттеров
-#define DS3231_MAX_HOUR   23
-#define DS3231_MAX_MINUTE 59
-#define DS3231_MAX_SECOND 59
-#define DS3231_MIN_MONTH  1
-#define DS3231_MAX_MONTH  12
-#define DS3231_MIN_DAY    1
+#define DS3231_MAX_HOUR   23  // верхняя граница часа (0..23)
+#define DS3231_MAX_MINUTE 59  // верхняя граница минут (0..59)
+#define DS3231_MAX_SECOND 59  // верхняя граница секунд (0..59)
+#define DS3231_MIN_MONTH  1   // нижняя граница месяца (1..12)
+#define DS3231_MAX_MONTH  12  // верхняя граница месяца (1..12)
+#define DS3231_MIN_DAY    1   // нижняя граница дня месяца
 #define DS3231_MIN_YEAR   2000  // нижняя граница года для сеттера (чип хранит 00–99)
 #define DS3231_MAX_YEAR   2099  // верхняя граница: бит века в регистре месяцев, следующий переворот — 2100
 
@@ -109,18 +109,18 @@
 #define DISPLAY_BRIGHT_DAY             15         // дневная яркость (Pr11: дефолт параметра, шкала чипа 0..15)
 #define DISPLAY_BRIGHT_NIGHT           3          // ночная яркость (Pr12: дефолт параметра, 0 — не полный отказ)
 #define DISPLAY_TEMP_DECIMALS          0          // знаков после точки: 0 = целое, 1 = X.Y
-#define DISPLAY_HUMID_DECIMALS         0
-#define DISPLAY_PRESSURE_DECIMALS      0
-#define DISPLAY_PARAM_DECIMALS         0
+#define DISPLAY_HUMID_DECIMALS         0          // знаков после точки при отображении влажности
+#define DISPLAY_PRESSURE_DECIMALS      0          // знаков после точки при отображении давления
+#define DISPLAY_PARAM_DECIMALS         0          // знаков после точки при отображении значения параметра
 // маппинг ролей на физические разряды DIG0..DIG7
 #define DISPLAY_DIGIT_H1 0  // часы, старший
-#define DISPLAY_DIGIT_H2 1
-#define DISPLAY_DIGIT_M1 2
-#define DISPLAY_DIGIT_M2 3
+#define DISPLAY_DIGIT_H2 1  // часы, младший
+#define DISPLAY_DIGIT_M1 2  // минуты, старший
+#define DISPLAY_DIGIT_M2 3  // минуты, младший
 #define DISPLAY_DIGIT_S1 4  // доп. блок, левый
-#define DISPLAY_DIGIT_S2 5
-#define DISPLAY_DIGIT_S3 6
-#define DISPLAY_DIGIT_S4 7
+#define DISPLAY_DIGIT_S2 5  // доп. блок, второй слева
+#define DISPLAY_DIGIT_S3 6  // доп. блок, третий слева
+#define DISPLAY_DIGIT_S4 7  // доп. блок, правый
 
 // ================= SEG_ANIM =================
 // Движок анимаций перехода сегментов; используется драйвером max72xx.
@@ -184,7 +184,7 @@
 // секундные точки (secondDotsForceOn), а DP4 — индикатор включённости
 // будильника — управляется модулем alarm, ИЛИ-ится с маской в драйвере
 // и горит в любом режиме, пока будильник включён
-#define ALARM_VIEW_PRIMARY_DP_MASK 0x00
+#define ALARM_VIEW_PRIMARY_DP_MASK 0x00  // маска точек главных разрядов: все точки выключены
 
 // ================= AUTO BRIGHT =================
 // (автоматическое приглушение табло и секундных точек по фоторезистору)
@@ -209,21 +209,41 @@
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
 // Pr00 — флаг сброса настроек (значение не хранится, см. PARAM_SET_RESET_*),
-// Pr01 — динамик, Pr02/Pr03 — коды эффектов анимаций SegAnim (см. seg_anim.h):
-// 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL, 5 TWIST_CLEAR,
-// 6 SLIDE_UP, 7 SLIDE_DOWN, Pr04–Pr07 — калибровка автояркости light_sensor
-// (дефолты — константы LIGHT_SENSOR_* секции LIGHT SENSOR), Pr08–Pr10 —
-// яркости секундных точек (дефолты — SECOND_DOTS_* секции SECOND DOTS),
-// Pr11/Pr12 — яркости табло день/ночь (дефолты — DISPLAY_BRIGHT_* секции
-// DISPLAY), Pr13 — период ротации доп. показаний в секундах (дефолт —
-// DISPLAY_ROTATE_MS), Pr14 — задержка автояркости в секундах (дефолт —
-// AUTO_BRIGHT_DELAY_MS), Pr15 — часовой пояс (дефолт — DS3231_TIMEZONE_H
-// секции DS3231), Pr16/Pr17 — периоды опроса DHT22 и BMP280 в секундах
-// (дефолты — DHT22_UPDATE_MS и BMP280_UPDATE_MS), Pr18/Pr19 — длительности
-// показа даты по DOWN и времени будильника в секундах (дефолты — DATE_VIEW_SHOW_MS
-// и ALARM_VIEW_SHOW_MS), Pr20 — автопоказ даты вкл/выкл (дефолт вкл), Pr21 —
-// длительность автопоказа даты в секундах (дефолт — DATE_VIEW_AUTO_SHOW_MS),
-// Pr22 — прогноз осадков (0 выкл., 1 вкл.).
+// Pr01 — динамик (дефолт включён).
+// Pr02 — код анимации смены минуты на ЧЧ:ММ (см. SegAnim в seg_anim.h).
+// Pr03 — код анимации ротации TEMP/HUMID/PRESSURE (см. SegAnim в seg_anim.h).
+// Коды SegAnim: 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL,
+// 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN.
+// Pr04 — яркость индикаторов при ярком свете (дефолт LIGHT_SENSOR_BRIGHT_MAX).
+// Pr05 — яркость индикаторов в темноте (дефолт LIGHT_SENSOR_BRIGHT_MIN).
+// Pr06 — нижняя граница ADC при ярком свете (дефолт LIGHT_SENSOR_ADC_BRIGHT).
+// Pr07 — верхняя граница ADC в темноте (дефолт LIGHT_SENSOR_ADC_DARK).
+// Для Pr04/Pr05 диапазон общий; для Pr06/Pr07 диапазон общий.
+// Шаг настройки Pr04–Pr07 задаётся SETTINGS_LIGHT_STEP.
+// Pr08 — пиковая яркость мигания секундных точек (дефолт SECOND_DOTS_BLINK_LEVEL).
+// Pr09 — яркость принудительного включения точек (дефолт SECOND_DOTS_FORCE_LEVEL).
+// Pr10 — ночная яркость точек (дефолт SECOND_DOTS_NIGHT_LEVEL).
+// Диапазон настройки Pr08–Pr10 общий; шаг задаётся SETTINGS_DOTS_STEP.
+// Pr11 — дневная яркость табло (дефолт DISPLAY_BRIGHT_DAY).
+// Pr12 — ночная яркость табло (дефолт DISPLAY_BRIGHT_NIGHT).
+// Диапазон настройки Pr11/Pr12 общий по шкале MAX7219; шаг настройки — 1.
+// Pr13 — период ротации дополнительных показаний, секунд (дефолт DISPLAY_ROTATE_MS).
+// Pr14 — задержка подтверждения день/ночь автояркостью, секунд
+// (дефолт AUTO_BRIGHT_DELAY_MS).
+// Pr13 и Pr14 хранят секунды; дефолты берутся из миллисекундных констант.
+// Шаг настройки Pr13 и Pr14 — 1 секунда.
+// Pr15 — часовой пояс (дефолт DS3231_TIMEZONE_H из секции DS3231).
+// Pr16 — период опроса DHT22, секунд (дефолт DHT22_UPDATE_MS).
+// Pr17 — период опроса BMP280, секунд (дефолт BMP280_UPDATE_MS).
+// Pr18 — длительность показа даты по DOWN, секунд (дефолт DATE_VIEW_SHOW_MS).
+// Pr19 — длительность показа времени будильника, секунд (дефолт ALARM_VIEW_SHOW_MS).
+// Pr20 — автоматический показ даты: 0 = выключен, 1 = включён (дефолт 1).
+// Pr21 — длительность автоматического показа даты, секунд
+// (дефолт DATE_VIEW_AUTO_SHOW_MS).
+// Pr22 — прогноз осадков: 0 = выключен, 1 = включён.
+// Pr16–Pr21 хранят секунды; дефолты берутся из миллисекундных констант,
+// шаг настройки — 1 секунда. Для Pr16 минимум — 2 секунды (физический минимум
+// DHT22 между чтениями, см. DHT22_UPDATE_MS).
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
