@@ -1,70 +1,454 @@
 #include <unity.h>
 
+#include <string.h>
+
+#include "config.h"
 #include "drivers/at24/at24.h"
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
+#include "drivers/buzzer/buzzer_melody.h"
 #include "drivers/ds3231/ds3231.h"
+#include "drivers/light_sensor/light_sensor.h"
 #include "drivers/max72xx/max72xx.h"
+#include "drivers/max72xx/seg_anim.h"
+#include "drivers/second_dots/second_dots.h"
 #include "logic/alarm/alarm.h"
+#include "logic/auto_bright/auto_bright.h"
+#include "logic/shift/shift.h"
+#include "ui/alarm_view/alarm_view.h"
+#include "ui/date_view/date_view.h"
+#include "ui/time_set/time_set.h"
+#include "utils/crc16/crc16.h"
 #include "utils/cycle_value/cycle_value.h"
+#include "utils/edit_view/edit_view.h"
+#include "utils/num_view/num_view.h"
+#include "utils/settings/settings.h"
 
-bool fakeAlarmIndicator = false;
+static uint8_t s_eeprom[4096];
+static bool s_at24Ready = true;
+static uint32_t s_nowMs = 0;
+static int s_adcValue = 0;
+static bool s_buttonClick[3] = {};
+static bool s_buttonHeld[3] = {};
+static bool s_buttonStep[3] = {};
+static bool s_buttonPressed[3] = {};
+static bool s_multiClick[3][4] = {};
+static bool s_ds3231Ready = false;
+static uint8_t s_rtcHour = 0;
+static uint8_t s_rtcMinute = 0;
+static uint8_t s_rtcSecond = 0;
+static uint8_t s_rtcWeekday = 1;
+static uint8_t s_rtcDay = 1;
+static uint8_t s_rtcMonth = 1;
+static uint16_t s_rtcYear = 2026;
+static bool s_rtcWriteResult = true;
+static uint8_t s_rtcTimeWriteCount = 0;
+static uint8_t s_rtcDateWriteCount = 0;
+static bool s_fakeAlarmIndicator = false;
+static bool s_fakeAlarmSound = false;
+static bool s_fakeBuzzerEnabled = true;
+static uint8_t s_notificationCount = 0;
+static NotificationId s_lastNotification = NotificationId::SHIFT_START;
+static char s_primaryOverride[5] = {};
+static char s_secondaryText[5] = {};
+static DisplayBlink s_displayBlink = DisplayBlink::NONE;
+static uint8_t s_primaryDp = 0;
+static bool s_dotsForceOn = false;
+static bool s_dotsBlinking = false;
+static bool s_nightDim = false;
+static bool s_dotsNightDim = false;
+static uint8_t s_appliedPrimaryAnim = 0;
+static uint8_t s_appliedSecondaryAnim = 0;
+static uint8_t s_appliedDotsBlink = 0;
+static uint8_t s_appliedDotsForce = 0;
+static uint8_t s_appliedDotsNight = 0;
+static uint8_t s_appliedDayBright = 0;
+static uint8_t s_appliedNightBright = 0;
+static uint8_t s_appliedRotatePeriod = 0;
+static int8_t s_appliedTimezone = 0;
+static uint8_t s_appliedDhtPeriod = 0;
+static uint8_t s_appliedBmpPeriod = 0;
+static uint8_t s_appliedDateDuration = 0;
+static uint8_t s_appliedAlarmDuration = 0;
+static bool s_appliedDateAuto = false;
+static uint8_t s_appliedDateAutoDuration = 0;
+static SecondaryId s_secondaryActive = SecondaryId::TEMP;
+static bool s_dateViewActive = false;
+static bool s_alarmViewActive = false;
+static bool s_alarmSetActive = false;
+static bool s_shiftSetActive = false;
+static bool s_paramSetActive = false;
+
+static constexpr BuzzerNote TEST_NOTES[] = {{440, 100}, {0, 50}, {880, 250}};
+static_assert(buzzerNotesTotalMs(TEST_NOTES) == 400, "melody duration must include rests");
 
 unsigned long millis() {
-  return 0;
+  return s_nowMs;
+}
+
+int analogRead(uint8_t pin) {
+  (void)pin;
+  return s_adcValue;
+}
+
+void pinMode(uint8_t pin, uint8_t mode) {
+  (void)pin;
+  (void)mode;
 }
 
 bool isAt24Ready() {
-  return false;
+  return s_at24Ready;
 }
 
 bool at24Read(uint16_t addr, void* buf, uint16_t len) {
-  return false;
+  if (!s_at24Ready || static_cast<uint32_t>(addr) + len > sizeof(s_eeprom)) {
+    return false;
+  }
+  memcpy(buf, &s_eeprom[addr], len);
+  return true;
 }
 
 bool at24Write(uint16_t addr, const void* buf, uint16_t len) {
-  return false;
+  if (!s_at24Ready || static_cast<uint32_t>(addr) + len > sizeof(s_eeprom)) {
+    return false;
+  }
+  memcpy(&s_eeprom[addr], buf, len);
+  return true;
 }
 
 bool buttonClicked(ButtonId id) {
-  return false;
+  return s_buttonClick[static_cast<uint8_t>(id)];
 }
 
 bool buttonHeld(ButtonId id) {
-  return false;
+  return s_buttonHeld[static_cast<uint8_t>(id)];
 }
 
 bool buttonStep(ButtonId id) {
-  return false;
+  return s_buttonStep[static_cast<uint8_t>(id)];
+}
+
+bool isButtonPressed(ButtonId id) {
+  return s_buttonPressed[static_cast<uint8_t>(id)];
+}
+
+bool buttonMultiClicked(ButtonId id, uint8_t clicks) {
+  return clicks < 4 && s_multiClick[static_cast<uint8_t>(id)][clicks];
 }
 
 void buzzerAlarmOn() {
+  s_fakeAlarmSound = true;
 }
 
 void buzzerAlarmOff() {
+  s_fakeAlarmSound = false;
+}
+
+void buzzerNotify(NotificationId id) {
+  s_lastNotification = id;
+  ++s_notificationCount;
+}
+
+void buzzerSetEnabled(bool on) {
+  s_fakeBuzzerEnabled = on;
 }
 
 bool isDs3231Ok() {
-  return false;
+  return s_ds3231Ready;
 }
 
 uint8_t ds3231GetHour() {
-  return 0;
+  return s_rtcHour;
 }
 
 uint8_t ds3231GetMinute() {
-  return 0;
+  return s_rtcMinute;
+}
+
+uint8_t ds3231GetSecond() {
+  return s_rtcSecond;
+}
+
+uint8_t ds3231GetDay() {
+  return s_rtcDay;
+}
+
+uint8_t ds3231GetMonth() {
+  return s_rtcMonth;
+}
+
+uint16_t ds3231GetYear() {
+  return s_rtcYear;
+}
+
+uint8_t ds3231GetWeekDay() {
+  return s_rtcWeekday;
+}
+
+bool ds3231SetTime(uint8_t hour, uint8_t minute, uint8_t second) {
+  ++s_rtcTimeWriteCount;
+  if (!s_rtcWriteResult) {
+    return false;
+  }
+  s_rtcHour = hour;
+  s_rtcMinute = minute;
+  s_rtcSecond = second;
+  return true;
+}
+
+bool ds3231SetDate(uint8_t day, uint8_t month, uint16_t year) {
+  ++s_rtcDateWriteCount;
+  if (!s_rtcWriteResult) {
+    return false;
+  }
+  s_rtcDay = day;
+  s_rtcMonth = month;
+  s_rtcYear = year;
+  return true;
+}
+
+void ds3231SetTimezone(int8_t hoursOffset) {
+  s_appliedTimezone = hoursOffset;
 }
 
 void displaySetAlarmIndicator(bool on) {
-  fakeAlarmIndicator = on;
+  s_fakeAlarmIndicator = on;
+}
+
+void displaySetPrimaryOverride(const char symbols[4]) {
+  memcpy(s_primaryOverride, symbols, 4);
+  s_primaryOverride[4] = '\0';
+}
+
+void displayClearPrimaryOverride() {
+  memset(s_primaryOverride, 0, sizeof(s_primaryOverride));
+}
+
+void displaySetSecondaryText(const char symbols[4]) {
+  memcpy(s_secondaryText, symbols, 4);
+  s_secondaryText[4] = '\0';
+}
+
+void displaySetBlink(DisplayBlink mode) {
+  s_displayBlink = mode;
+}
+
+void displaySetPrimaryDp(uint8_t mask) {
+  s_primaryDp = mask;
+}
+
+void displaySetSecondaryActive(SecondaryId id) {
+  s_secondaryActive = id;
+}
+
+SecondaryId displayGetSecondaryActive() {
+  return s_secondaryActive;
+}
+
+void displaySetNightDim(bool on) {
+  s_nightDim = on;
+}
+
+void displaySetPrimaryAnim(uint8_t code) {
+  s_appliedPrimaryAnim = code;
+}
+
+void displaySetSecondaryAnim(uint8_t code) {
+  s_appliedSecondaryAnim = code;
+}
+
+void displaySetDayBright(uint8_t level) {
+  s_appliedDayBright = level;
+}
+
+void displaySetNightBright(uint8_t level) {
+  s_appliedNightBright = level;
+}
+
+void displaySetRotatePeriod(uint8_t seconds) {
+  s_appliedRotatePeriod = seconds;
+}
+
+void secondDotsForceOn() {
+  s_dotsForceOn = true;
+}
+
+void secondDotsForceOff() {
+  s_dotsForceOn = false;
+}
+
+void secondDotsBlinkOn() {
+  s_dotsBlinking = true;
+}
+
+void secondDotsBlinkOff() {
+  s_dotsBlinking = false;
+}
+
+void secondDotsSetNightDim(bool on) {
+  s_dotsNightDim = on;
+}
+
+void secondDotsSetBlinkLevel(uint8_t level) {
+  s_appliedDotsBlink = level;
+}
+
+void secondDotsSetForceLevel(uint8_t level) {
+  s_appliedDotsForce = level;
+}
+
+void secondDotsSetNightLevel(uint8_t level) {
+  s_appliedDotsNight = level;
+}
+
+void dht22SetUpdatePeriod(uint8_t seconds) {
+  s_appliedDhtPeriod = seconds;
+}
+
+void bmp280SetUpdatePeriod(uint8_t seconds) {
+  s_appliedBmpPeriod = seconds;
+}
+
+void dateViewSetShowDuration(uint8_t seconds) {
+  s_appliedDateDuration = seconds;
+}
+
+void alarmViewSetShowDuration(uint8_t seconds) {
+  s_appliedAlarmDuration = seconds;
+}
+
+void dateViewSetAutoEnabled(bool enabled) {
+  s_appliedDateAuto = enabled;
+}
+
+void dateViewSetAutoShowDuration(uint8_t seconds) {
+  s_appliedDateAutoDuration = seconds;
+}
+
+bool isDateViewActive() {
+  return s_dateViewActive;
+}
+
+bool isAlarmViewActive() {
+  return s_alarmViewActive;
+}
+
+bool isAlarmSetActive() {
+  return s_alarmSetActive;
+}
+
+bool isShiftSetActive() {
+  return s_shiftSetActive;
+}
+
+bool isParamSetActive() {
+  return s_paramSetActive;
+}
+
+static void resetFakes() {
+  memset(s_eeprom, 0xFF, sizeof(s_eeprom));
+  memset(s_buttonClick, 0, sizeof(s_buttonClick));
+  memset(s_buttonHeld, 0, sizeof(s_buttonHeld));
+  memset(s_buttonStep, 0, sizeof(s_buttonStep));
+  memset(s_buttonPressed, 0, sizeof(s_buttonPressed));
+  memset(s_multiClick, 0, sizeof(s_multiClick));
+  s_at24Ready = true;
+  s_nowMs = 0;
+  s_adcValue = 0;
+  s_ds3231Ready = false;
+  s_rtcHour = 0;
+  s_rtcMinute = 0;
+  s_rtcSecond = 0;
+  s_rtcWeekday = 1;
+  s_rtcDay = 1;
+  s_rtcMonth = 1;
+  s_rtcYear = 2026;
+  s_rtcWriteResult = true;
+  s_rtcTimeWriteCount = 0;
+  s_rtcDateWriteCount = 0;
+  s_fakeAlarmIndicator = false;
+  s_fakeAlarmSound = false;
+  s_fakeBuzzerEnabled = true;
+  s_notificationCount = 0;
+  s_lastNotification = NotificationId::SHIFT_START;
+  memset(s_primaryOverride, 0, sizeof(s_primaryOverride));
+  memset(s_secondaryText, 0, sizeof(s_secondaryText));
+  s_displayBlink = DisplayBlink::NONE;
+  s_primaryDp = 0;
+  s_dotsForceOn = false;
+  s_dotsBlinking = false;
+  s_nightDim = false;
+  s_dotsNightDim = false;
+  s_appliedPrimaryAnim = 0;
+  s_appliedSecondaryAnim = 0;
+  s_appliedDotsBlink = 0;
+  s_appliedDotsForce = 0;
+  s_appliedDotsNight = 0;
+  s_appliedDayBright = 0;
+  s_appliedNightBright = 0;
+  s_appliedRotatePeriod = 0;
+  s_appliedTimezone = 0;
+  s_appliedDhtPeriod = 0;
+  s_appliedBmpPeriod = 0;
+  s_appliedDateDuration = 0;
+  s_appliedAlarmDuration = 0;
+  s_appliedDateAuto = false;
+  s_appliedDateAutoDuration = 0;
+  s_secondaryActive = SecondaryId::TEMP;
+  s_dateViewActive = false;
+  s_alarmViewActive = false;
+  s_alarmSetActive = false;
+  s_shiftSetActive = false;
+  s_paramSetActive = false;
+}
+
+static void sampleLightSensor(int value) {
+  s_adcValue = value;
+  s_nowMs = LIGHT_SENSOR_UPDATE_MS;
+  updateLightSensor();
+  for (uint8_t i = 1; i < LIGHT_SENSOR_SAMPLE_COUNT; ++i) {
+    s_nowMs += LIGHT_SENSOR_SAMPLE_PAUSE_MS;
+    updateLightSensor();
+  }
+}
+
+static void completeLightCycleAt(int value, uint32_t startMs) {
+  s_adcValue = value;
+  s_nowMs = startMs;
+  updateLightSensor();
+  for (uint8_t i = 1; i < LIGHT_SENSOR_SAMPLE_COUNT; ++i) {
+    s_nowMs += LIGHT_SENSOR_SAMPLE_PAUSE_MS;
+    updateLightSensor();
+  }
 }
 
 void setUp() {
+  if (isTimeSetActive()) {
+    s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+    updateTimeSet();
+  }
+  if (alarmIsRinging()) {
+    s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+    updateAlarm();
+  }
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  alarmSetEditorActive(false);
   alarmSetEnabled(false);
   alarmSetTime(0, 0);
-  alarmSetEditorActive(false);
-  fakeAlarmIndicator = false;
+  s_rtcHour = 1;
+  updateAlarm();
+
+  resetFakes();
+  segAnimInit();
+  initAlarm();
+  initShift();
+  initSettings();
+  lightSensorSetBrightMax(LIGHT_SENSOR_BRIGHT_MAX);
+  lightSensorSetBrightMin(LIGHT_SENSOR_BRIGHT_MIN);
+  lightSensorSetAdcBright(LIGHT_SENSOR_ADC_BRIGHT);
+  lightSensorSetAdcDark(LIGHT_SENSOR_ADC_DARK);
+  initLightSensor();
+  autoBrightSetDelay(1);
 }
 
 void tearDown() {
@@ -72,85 +456,755 @@ void tearDown() {
 
 // Unity assertion macros expand to do-while statements by design.
 // NOLINTBEGIN(cppcoreguidelines-avoid-do-while)
-void testAlarmSetTimeAcceptsRegularTime() {
-  alarmSetTime(17, 42);
-
-  TEST_ASSERT_EQUAL_UINT8(17, alarmGetHour());
-  TEST_ASSERT_EQUAL_UINT8(42, alarmGetMinute());
+void testCrc16ModbusMatchesStandardCheckValue() {
+  const uint8_t data[] = {'1', '2', '3', '4', '5', '6', '7', '8', '9'};
+  TEST_ASSERT_EQUAL_HEX16(0x4B37, crc16Modbus(data, sizeof(data)));
 }
 
-void testAlarmSetTimeAcceptsDayBoundaries() {
-  alarmSetTime(0, 0);
+void testCrc16ModbusReturnsInitialValueForEmptyInput() {
+  TEST_ASSERT_EQUAL_HEX16(0xFFFF, crc16Modbus(nullptr, 0));
+}
+
+void testCycleValueIncrementsDecrementsAndPreservesValue() {
+  TEST_ASSERT_EQUAL_INT16(4, cycleValue(3, 0, 10, 1));
+  TEST_ASSERT_EQUAL_INT16(2, cycleValue(3, 0, 10, -1));
+  TEST_ASSERT_EQUAL_INT16(3, cycleValue(3, 0, 10, 0));
+}
+
+void testCycleValueWrapsBothRangeBoundaries() {
+  TEST_ASSERT_EQUAL_INT16(0, cycleValue(10, 0, 10, 1));
+  TEST_ASSERT_EQUAL_INT16(10, cycleValue(0, 0, 10, -1));
+}
+
+void testBuzzerNotesTotalMsCanSumTheWholeOrPrefix() {
+  TEST_ASSERT_EQUAL_UINT32(400, buzzerNotesTotalMs(TEST_NOTES));
+  TEST_ASSERT_EQUAL_UINT32(150, buzzerNotesTotalMs(TEST_NOTES, 2));
+  TEST_ASSERT_EQUAL_UINT32(0, buzzerNotesTotalMs(TEST_NOTES, 0));
+}
+
+void testSegAnimFromConfigMapsAllEffectsAndRejectsInvalidCode() {
+  for (uint8_t code = 0; code <= static_cast<uint8_t>(SegAnim::SLIDE_DOWN); ++code) {
+    TEST_ASSERT_EQUAL_UINT8(code, static_cast<uint8_t>(segAnimFromConfig(code)));
+  }
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegAnim::NONE), static_cast<uint8_t>(segAnimFromConfig(255)));
+}
+
+void testSegAnimInitAndRenderWhenInactive() {
+  uint8_t masks[8] = {};
+  bool dots[8] = {};
+  segAnimInit();
+
+  TEST_ASSERT_FALSE(segAnimActive());
+  TEST_ASSERT_FALSE(segAnimRender(masks, dots, 0));
+}
+
+void testSegAnimStartRejectsUnchangedMasksEvenWhenDotsDiffer() {
+  const uint8_t digits[4] = {0, 1, 2, 3};
+  const uint8_t masks[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  const bool currentDots[8] = {};
+  const bool targetDots[8] = {true};
+
+  TEST_ASSERT_FALSE(segAnimStart(SegAnim::ROLL_UP, digits, masks, masks, targetDots, 20));
+  TEST_ASSERT_FALSE(segAnimActive());
+  TEST_ASSERT_FALSE(segAnimStart(SegAnim::ROLL_UP, digits, masks, masks, currentDots, 20));
+}
+
+void testSegAnimRenderBuildsInitialAndFinalFrames() {
+  const uint8_t digits[4] = {0, 1, 2, 3};
+  const uint8_t current[8] = {};
+  const uint8_t target[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0x45, 0x46, 0x47, 0x48};
+  const bool targetDots[8] = {true, false, true, false, true, false, true, false};
+  uint8_t masks[8] = {};
+  bool dots[8] = {};
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::NONE, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimActive());
+
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(target, masks, 8);
+  TEST_ASSERT_EQUAL_INT8_ARRAY(targetDots, dots, 8);
+  TEST_ASSERT_TRUE(segAnimActive());
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100 + DISPLAY_ANIM_MS));
+  TEST_ASSERT_FALSE(segAnimActive());
+  TEST_ASSERT_FALSE(segAnimRender(masks, dots, 101));
+}
+
+void testSegAnimFrameRateGateLeavesOutputUntouched() {
+  const uint8_t digits[4] = {0, 1, 2, 3};
+  const uint8_t current[8] = {};
+  const uint8_t target[8] = {0xFF, 0xFF, 0xFF, 0xFF, 4, 5, 6, 7};
+  const bool targetDots[8] = {};
+  uint8_t masks[8] = {9, 9, 9, 9, 9, 9, 9, 9};
+  bool dots[8] = {true, true, true, true, true, true, true, true};
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::ROLL_UP, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+
+  TEST_ASSERT_FALSE(segAnimRender(masks, dots, 100 + DISPLAY_ANIM_FRAME_MS - 1));
+  TEST_ASSERT_EQUAL_UINT8(0, masks[0]);
+  TEST_ASSERT_FALSE(dots[0]);
+}
+
+void testSegAnimRenderRollAndSlideEffectsAtPhaseBoundaries() {
+  const uint8_t digits[4] = {0, 1, 2, 3};
+  const uint8_t current[8] = {};
+  const uint8_t target[8] = {0xFF, 0xFF, 0xFF, 0xFF, 4, 5, 6, 7};
+  const bool targetDots[8] = {};
+  uint8_t masks[8] = {};
+  bool dots[8] = {};
+
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::ROLL_UP, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_EQUAL_HEX8(0, masks[0]);
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100 + 99));
+  TEST_ASSERT_EQUAL_HEX8(0x1D, masks[0]);
+
+  segAnimInit();
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::ROLL_DOWN, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 199));
+  TEST_ASSERT_EQUAL_HEX8(0x63, masks[0]);
+
+  segAnimInit();
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::SLIDE_UP, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 199));
+  TEST_ASSERT_EQUAL_HEX8(0, masks[0]);
+
+  segAnimInit();
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::SLIDE_DOWN, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 199));
+  TEST_ASSERT_EQUAL_HEX8(0, masks[0]);
+}
+
+void testSegAnimRenderBlinkTwistAndUnchangedDigits() {
+  const uint8_t digits[4] = {0, 1, 2, 3};
+  const uint8_t current[8] = {0x81, 0, 0, 0, 0, 0, 0, 0};
+  const uint8_t target[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0x45, 0x46, 0x47, 0x48};
+  const bool targetDots[8] = {};
+  uint8_t masks[8] = {};
+  bool dots[8] = {};
+
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::BLINK, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_EQUAL_HEX8(0x81, masks[0]);
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 175));
+  TEST_ASSERT_EQUAL_HEX8(0xFF, masks[0]);
+
+  segAnimInit();
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::TWIST_FILL, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 250));
+  TEST_ASSERT_EQUAL_HEX8(0x61, masks[0]);
+  TEST_ASSERT_EQUAL_HEX8(0x45, masks[4]);
+
+  segAnimInit();
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::TWIST_CLEAR, digits, current, target, targetDots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 100));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, 250));
+  TEST_ASSERT_EQUAL_HEX8(0x81 & static_cast<uint8_t>(~0x79), masks[0]);
+  TEST_ASSERT_EQUAL_HEX8(0x45, masks[4]);
+}
+
+void testSegAnimHandlesTimerWrapAndCompletionBoundary() {
+  const uint8_t digits[4] = {0, 1, 2, 3};
+  const uint8_t current[8] = {};
+  const uint8_t target[8] = {0xFF, 0xFF, 0xFF, 0xFF, 4, 5, 6, 7};
+  const bool targetDots[8] = {};
+  uint8_t masks[8] = {};
+  bool dots[8] = {};
+  const uint32_t start = UINT32_MAX - 10U;
+
+  TEST_ASSERT_TRUE(segAnimStart(SegAnim::ROLL_UP, digits, current, target, targetDots, start));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, start));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, start + DISPLAY_ANIM_MS - 1U));
+  TEST_ASSERT_TRUE(segAnimRender(masks, dots, start + DISPLAY_ANIM_MS));
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(target, masks, 8);
+  TEST_ASSERT_FALSE(segAnimActive());
+}
+
+void testAlarmStartsDisabledWithDefaultTimeAndIndicatorOff() {
   TEST_ASSERT_EQUAL_UINT8(0, alarmGetHour());
   TEST_ASSERT_EQUAL_UINT8(0, alarmGetMinute());
+  TEST_ASSERT_FALSE(alarmIsEnabled());
+  TEST_ASSERT_FALSE(s_fakeAlarmIndicator);
+}
 
+void testAlarmSetTimeAcceptsBoundariesAndRejectsInvalidFieldsAtomically() {
   alarmSetTime(23, 59);
+  TEST_ASSERT_EQUAL_UINT8(23, alarmGetHour());
+  TEST_ASSERT_EQUAL_UINT8(59, alarmGetMinute());
+
+  alarmSetTime(24, 10);
+  TEST_ASSERT_EQUAL_UINT8(23, alarmGetHour());
+  TEST_ASSERT_EQUAL_UINT8(59, alarmGetMinute());
+
+  alarmSetTime(10, 60);
   TEST_ASSERT_EQUAL_UINT8(23, alarmGetHour());
   TEST_ASSERT_EQUAL_UINT8(59, alarmGetMinute());
 }
 
-void testAlarmSetTimeRejectsInvalidHourWithoutChangingTime() {
-  alarmSetTime(8, 30);
-
-  alarmSetTime(24, 15);
-
-  TEST_ASSERT_EQUAL_UINT8(8, alarmGetHour());
-  TEST_ASSERT_EQUAL_UINT8(30, alarmGetMinute());
-}
-
-void testAlarmSetTimeRejectsInvalidMinuteWithoutChangingTime() {
-  alarmSetTime(8, 30);
-
-  alarmSetTime(9, 60);
-
-  TEST_ASSERT_EQUAL_UINT8(8, alarmGetHour());
-  TEST_ASSERT_EQUAL_UINT8(30, alarmGetMinute());
-}
-
-void testAlarmSetEnabledUpdatesIndicator() {
+void testAlarmStoreLoadsSavedTimeAndEnabledFlag() {
+  alarmSetTime(6, 27);
   alarmSetEnabled(true);
+  TEST_ASSERT_TRUE(alarmStore());
 
-  TEST_ASSERT_TRUE(alarmIsEnabled());
-  TEST_ASSERT_TRUE(fakeAlarmIndicator);
-
+  alarmSetTime(0, 0);
   alarmSetEnabled(false);
+  initAlarm();
 
+  TEST_ASSERT_EQUAL_UINT8(6, alarmGetHour());
+  TEST_ASSERT_EQUAL_UINT8(27, alarmGetMinute());
+  TEST_ASSERT_TRUE(alarmIsEnabled());
+  TEST_ASSERT_TRUE(s_fakeAlarmIndicator);
+}
+
+void testAlarmStoreRejectsUnavailableEepromAndBadCrc() {
+  alarmSetTime(6, 27);
+  s_at24Ready = false;
+  TEST_ASSERT_FALSE(alarmStore());
+
+  s_at24Ready = true;
+  TEST_ASSERT_TRUE(alarmStore());
+  s_eeprom[ALARM_EEPROM_ADDR + 7] ^= 0x01;
+  alarmSetTime(2, 3);
+  initAlarm();
+  TEST_ASSERT_EQUAL_UINT8(2, alarmGetHour());
+  TEST_ASSERT_EQUAL_UINT8(3, alarmGetMinute());
+}
+
+void testAlarmResetDefaultsClearsSavedState() {
+  alarmSetTime(20, 45);
+  alarmSetEnabled(true);
+  TEST_ASSERT_TRUE(alarmResetDefaults());
+
+  TEST_ASSERT_EQUAL_UINT8(0, alarmGetHour());
+  TEST_ASSERT_EQUAL_UINT8(0, alarmGetMinute());
   TEST_ASSERT_FALSE(alarmIsEnabled());
-  TEST_ASSERT_FALSE(fakeAlarmIndicator);
+  TEST_ASSERT_FALSE(s_fakeAlarmIndicator);
 }
 
-void testCycleValueIncrementsWithinRange() {
-  TEST_ASSERT_EQUAL_INT16(4, cycleValue(3, 0, 10, 1));
+void testAlarmUpdateFiresOncePerMinuteAndRespectsEditor() {
+  alarmSetTime(7, 0);
+  alarmSetEnabled(true);
+  s_ds3231Ready = true;
+  s_rtcHour = 7;
+  s_rtcMinute = 0;
+  alarmSetEditorActive(true);
+  updateAlarm();
+  TEST_ASSERT_FALSE(alarmIsRinging());
+
+  alarmSetEditorActive(false);
+  s_nowMs = 500;
+  updateAlarm();
+  TEST_ASSERT_TRUE(alarmIsRinging());
+  TEST_ASSERT_TRUE(s_fakeAlarmSound);
+  updateAlarm();
+  TEST_ASSERT_TRUE(alarmIsRinging());
+
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateAlarm();
+  TEST_ASSERT_FALSE(alarmIsRinging());
+  TEST_ASSERT_FALSE(alarmIsEnabled());
+  TEST_ASSERT_TRUE(alarmInputSuppressed());
+  TEST_ASSERT_FALSE(s_fakeAlarmSound);
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  updateAlarm();
+  TEST_ASSERT_FALSE(alarmInputSuppressed());
 }
 
-void testCycleValueDecrementsWithinRange() {
-  TEST_ASSERT_EQUAL_INT16(2, cycleValue(3, 0, 10, -1));
+void testAlarmAutoOffDisablesAfterConfiguredDuration() {
+  alarmSetTime(8, 1);
+  alarmSetEnabled(true);
+  s_ds3231Ready = true;
+  s_rtcHour = 8;
+  s_rtcMinute = 1;
+  s_nowMs = 100;
+  updateAlarm();
+  TEST_ASSERT_TRUE(alarmIsRinging());
+
+  s_nowMs += ALARM_AUTO_OFF_MS - 1U;
+  updateAlarm();
+  TEST_ASSERT_TRUE(alarmIsRinging());
+  s_nowMs++;
+  updateAlarm();
+  TEST_ASSERT_FALSE(alarmIsRinging());
+  TEST_ASSERT_FALSE(alarmIsEnabled());
 }
 
-void testCycleValueWrapsAtUpperBound() {
-  TEST_ASSERT_EQUAL_INT16(0, cycleValue(10, 0, 10, 1));
+void testShiftInitializesDefaultsAndRejectsInvalidSlot() {
+  shiftSetTime(ShiftSlot::START_1, 1, 2);
+  initShift();
+
+  TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::START_1));
+  TEST_ASSERT_EQUAL_UINT8(0, shiftGetMinute(ShiftSlot::START_1));
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::START_1));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_3));
+  TEST_ASSERT_EQUAL_UINT8(0, shiftGetHour(ShiftSlot::COUNT));
+  TEST_ASSERT_EQUAL_UINT8(0, shiftGetMinute(ShiftSlot::COUNT));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::COUNT));
 }
 
-void testCycleValueWrapsAtLowerBound() {
-  TEST_ASSERT_EQUAL_INT16(10, cycleValue(0, 0, 10, -1));
+void testShiftSettersValidateSlotTimeAndEnableState() {
+  shiftSetTime(ShiftSlot::START_1, 23, 59);
+  TEST_ASSERT_EQUAL_UINT8(23, shiftGetHour(ShiftSlot::START_1));
+  TEST_ASSERT_EQUAL_UINT8(59, shiftGetMinute(ShiftSlot::START_1));
+
+  shiftSetTime(ShiftSlot::START_1, 24, 1);
+  shiftSetTime(ShiftSlot::START_1, 1, 60);
+  shiftSetTime(ShiftSlot::COUNT, 1, 1);
+  TEST_ASSERT_EQUAL_UINT8(23, shiftGetHour(ShiftSlot::START_1));
+  TEST_ASSERT_EQUAL_UINT8(59, shiftGetMinute(ShiftSlot::START_1));
+
+  shiftSetEnabled(ShiftSlot::START_1, false);
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_1));
+  shiftSetEnabled(ShiftSlot::START_1, true);
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::START_1));
+  shiftSetEnabled(ShiftSlot::COUNT, false);
 }
 
-void testCycleValuePreservesValueForZeroDelta() {
-  TEST_ASSERT_EQUAL_INT16(3, cycleValue(3, 0, 10, 0));
+void testShiftStoreLoadsScheduleAndResetRestoresDefaults() {
+  shiftSetTime(ShiftSlot::START_1, 5, 25);
+  shiftSetEnabled(ShiftSlot::START_3, true);
+  TEST_ASSERT_TRUE(shiftStore());
+
+  initShift();
+  TEST_ASSERT_EQUAL_UINT8(5, shiftGetHour(ShiftSlot::START_1));
+  TEST_ASSERT_EQUAL_UINT8(25, shiftGetMinute(ShiftSlot::START_1));
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::START_3));
+
+  TEST_ASSERT_TRUE(shiftResetDefaults());
+  TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::START_1));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_3));
+  s_at24Ready = false;
+  TEST_ASSERT_FALSE(shiftStore());
+}
+
+void testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents() {
+  s_ds3231Ready = true;
+  s_rtcHour = 7;
+  s_rtcMinute = 0;
+  s_rtcWeekday = 1;
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(NotificationId::SHIFT_START), static_cast<uint8_t>(s_lastNotification));
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
+
+  s_rtcHour = 15;
+  s_rtcMinute = 42;
+  s_rtcWeekday = 4;
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(2, s_notificationCount);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(NotificationId::SHIFT_END), static_cast<uint8_t>(s_lastNotification));
+
+  s_rtcHour = 14;
+  s_rtcWeekday = 5;
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(3, s_notificationCount);
+}
+
+void testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday() {
+  s_ds3231Ready = true;
+  s_rtcHour = 7;
+  s_rtcWeekday = 1;
+  shiftSetEditorActive(true);
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(0, s_notificationCount);
+  shiftSetEditorActive(false);
+  s_rtcWeekday = 0;
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(0, s_notificationCount);
+  s_rtcWeekday = 1;
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
+}
+
+void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
+  TEST_ASSERT_TRUE(settingsIsReady());
+  TEST_ASSERT_TRUE(settingsIsDefined(21));
+  TEST_ASSERT_FALSE(settingsIsDefined(22));
+  TEST_ASSERT_FALSE(settingsIsStored(1));
+  TEST_ASSERT_FALSE(settingsIsStored(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(1));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_LIGHT_STEP, settingsGetStep(4));
+  TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(255));
+  TEST_ASSERT_EQUAL_INT16(SETTINGS_TIMEZONE_BIAS, settingsGetValueBias(15));
+  TEST_ASSERT_EQUAL_INT16(0, settingsGetValueBias(22));
+  TEST_ASSERT_FALSE(settingsIsTime(1));
+  TEST_ASSERT_FALSE(settingsIsTime(255));
+
+  uint16_t minValue = 0;
+  uint16_t maxValue = 0;
+  settingsGetRange(15, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, maxValue);
+  settingsGetRange(255, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(0, minValue);
+  TEST_ASSERT_EQUAL_UINT16(0, maxValue);
+}
+
+void testSettingsSetValueClampsValuesAndIgnoresUndefinedParam() {
+  settingsSetValue(15, 0);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MIN, settingsGetValue(15));
+  settingsSetValue(15, 100);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, settingsGetValue(15));
+  settingsSetValue(22, 7);
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
+}
+
+void testSettingsSaveReloadAndRejectsCorruptCrc() {
+  settingsSetValue(1, 0);
+  TEST_ASSERT_TRUE(settingsSaveParam(1));
+  TEST_ASSERT_TRUE(settingsIsStored(1));
+  initSettings();
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(1));
+  TEST_ASSERT_TRUE(settingsIsStored(1));
+
+  s_eeprom[SETTINGS_SLOT_SIZE + SETTINGS_SLOT_SIZE - 1] ^= 0x01;
+  initSettings();
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
+  TEST_ASSERT_FALSE(settingsIsStored(1));
+}
+
+void testSettingsSaveRejectsUnavailableAndOutOfRangeParams() {
+  s_at24Ready = false;
+  initSettings();
+  TEST_ASSERT_FALSE(settingsIsReady());
+  TEST_ASSERT_FALSE(settingsSaveParam(1));
+  TEST_ASSERT_FALSE(settingsSaveParam(255));
+}
+
+void testSettingsRetriesEepromAndAppliesLoadedValues() {
+  settingsSetValue(1, 0);
+  TEST_ASSERT_TRUE(settingsSaveParam(1));
+
+  s_at24Ready = false;
+  initSettings();
+  TEST_ASSERT_FALSE(settingsIsReady());
+  s_nowMs = AT24_RETRY_MS - 1;
+  updateSettings();
+  TEST_ASSERT_FALSE(settingsIsReady());
+
+  s_at24Ready = true;
+  s_nowMs++;
+  updateSettings();
+  TEST_ASSERT_TRUE(settingsIsReady());
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(1));
+  TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
+}
+
+void testSettingsResetDefaultsWritesAllStorableParams() {
+  settingsSetValue(1, 0);
+  TEST_ASSERT_TRUE(settingsResetDefaults());
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
+  TEST_ASSERT_FALSE(settingsIsStored(0));
+  for (uint8_t param = 1; param <= 21; ++param) {
+    TEST_ASSERT_TRUE(settingsIsStored(param));
+  }
+  initSettings();
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
+}
+
+void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
+  settingsSetValue(1, 0);
+  settingsSetValue(2, 5);
+  settingsSetValue(3, 6);
+  settingsSetValue(4, 200);
+  settingsSetValue(5, 20);
+  settingsSetValue(6, 100);
+  settingsSetValue(7, 900);
+  settingsSetValue(8, 120);
+  settingsSetValue(9, 80);
+  settingsSetValue(10, 30);
+  settingsSetValue(11, 12);
+  settingsSetValue(12, 4);
+  settingsSetValue(13, 9);
+  settingsSetValue(14, 7);
+  settingsSetValue(15, 0);
+  settingsSetValue(16, 11);
+  settingsSetValue(17, 12);
+  settingsSetValue(18, 8);
+  settingsSetValue(19, 6);
+  settingsSetValue(20, 0);
+  settingsSetValue(21, 5);
+  settingsApplyAll();
+
+  TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
+  TEST_ASSERT_EQUAL_UINT8(5, s_appliedPrimaryAnim);
+  TEST_ASSERT_EQUAL_UINT8(6, s_appliedSecondaryAnim);
+  TEST_ASSERT_EQUAL_UINT8(120, s_appliedDotsBlink);
+  TEST_ASSERT_EQUAL_UINT8(80, s_appliedDotsForce);
+  TEST_ASSERT_EQUAL_UINT8(30, s_appliedDotsNight);
+  TEST_ASSERT_EQUAL_UINT8(12, s_appliedDayBright);
+  TEST_ASSERT_EQUAL_UINT8(4, s_appliedNightBright);
+  TEST_ASSERT_EQUAL_UINT8(9, s_appliedRotatePeriod);
+  TEST_ASSERT_EQUAL_INT8(-12, s_appliedTimezone);
+  TEST_ASSERT_EQUAL_UINT8(11, s_appliedDhtPeriod);
+  TEST_ASSERT_EQUAL_UINT8(12, s_appliedBmpPeriod);
+  TEST_ASSERT_EQUAL_UINT8(8, s_appliedDateDuration);
+  TEST_ASSERT_EQUAL_UINT8(6, s_appliedAlarmDuration);
+  TEST_ASSERT_FALSE(s_appliedDateAuto);
+  TEST_ASSERT_EQUAL_UINT8(5, s_appliedDateAutoDuration);
+
+  initLightSensor();
+  sampleLightSensor(100);
+  TEST_ASSERT_EQUAL_UINT8(200, getLightSensorBrightness());
+  initLightSensor();
+  sampleLightSensor(900);
+  TEST_ASSERT_TRUE(isLightSensorDark());
+  TEST_ASSERT_EQUAL_UINT8(20, getLightSensorBrightness());
+}
+
+void testLightSensorWaitsForCompleteAveragingCycle() {
+  updateLightSensor();
+  TEST_ASSERT_FALSE(isLightSensorValid());
+  s_nowMs = LIGHT_SENSOR_UPDATE_MS - 1;
+  updateLightSensor();
+  TEST_ASSERT_FALSE(isLightSensorValid());
+
+  sampleLightSensor(120);
+  TEST_ASSERT_TRUE(isLightSensorValid());
+  TEST_ASSERT_EQUAL_UINT16(120, getLightSensorLevel());
+}
+
+void testLightSensorMapsBrightIntermediateAndDarkLevels() {
+  sampleLightSensor(LIGHT_SENSOR_ADC_BRIGHT);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_SENSOR_BRIGHT_MAX, getLightSensorBrightness());
+  TEST_ASSERT_FALSE(isLightSensorDark());
+
+  initLightSensor();
+  sampleLightSensor((LIGHT_SENSOR_ADC_BRIGHT + LIGHT_SENSOR_ADC_DARK) / 2);
+  TEST_ASSERT_EQUAL_UINT8(133, getLightSensorBrightness());
+  TEST_ASSERT_FALSE(isLightSensorDark());
+
+  initLightSensor();
+  sampleLightSensor(LIGHT_SENSOR_ADC_DARK);
+  TEST_ASSERT_TRUE(isLightSensorDark());
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_SENSOR_BRIGHT_MIN, getLightSensorBrightness());
+}
+
+void testLightSensorUsesDarkHysteresisAtExitThreshold() {
+  completeLightCycleAt(LIGHT_SENSOR_ADC_DARK, LIGHT_SENSOR_UPDATE_MS);
+  TEST_ASSERT_TRUE(isLightSensorDark());
+
+  completeLightCycleAt(LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_HYST_LEVEL,
+                       static_cast<uint32_t>(2 * LIGHT_SENSOR_UPDATE_MS));
+  TEST_ASSERT_TRUE(isLightSensorDark());
+
+  completeLightCycleAt(LIGHT_SENSOR_ADC_DARK - LIGHT_SENSOR_HYST_LEVEL - 1,
+                       static_cast<uint32_t>(3 * LIGHT_SENSOR_UPDATE_MS));
+  TEST_ASSERT_FALSE(isLightSensorDark());
+}
+
+void testLightSensorCalibrationMaintainsValidRanges() {
+  lightSensorSetBrightMin(200);
+  lightSensorSetBrightMax(100);
+  lightSensorSetAdcBright(UINT16_MAX);
+  lightSensorSetAdcDark(0);
+  initLightSensor();
+  sampleLightSensor(LIGHT_SENSOR_ADC_MAX);
+
+  TEST_ASSERT_EQUAL_UINT8(200, getLightSensorBrightness());
+  TEST_ASSERT_TRUE(isLightSensorDark());
+}
+
+void testAutoBrightRequiresValidStableDarknessAndCancelsReversal() {
+  autoBrightSetDelay(0);
+  completeLightCycleAt(900, LIGHT_SENSOR_UPDATE_MS);
+  updateAutoBright();
+  TEST_ASSERT_FALSE(isAutoBrightNight());
+
+  s_nowMs += 999;
+  updateAutoBright();
+  TEST_ASSERT_FALSE(isAutoBrightNight());
+  s_nowMs++;
+  updateAutoBright();
+  TEST_ASSERT_TRUE(isAutoBrightNight());
+  TEST_ASSERT_TRUE(s_nightDim);
+  TEST_ASSERT_TRUE(s_dotsNightDim);
+
+  completeLightCycleAt(40, s_nowMs + LIGHT_SENSOR_UPDATE_MS);
+  updateAutoBright();
+  TEST_ASSERT_TRUE(isAutoBrightNight());
+
+  s_nowMs += 500;
+  completeLightCycleAt(900, s_nowMs + LIGHT_SENSOR_UPDATE_MS);
+  updateAutoBright();
+
+  completeLightCycleAt(40, s_nowMs + LIGHT_SENSOR_UPDATE_MS);
+  updateAutoBright();
+  s_nowMs += 999;
+  updateAutoBright();
+  TEST_ASSERT_TRUE(isAutoBrightNight());
+  s_nowMs++;
+  updateAutoBright();
+  TEST_ASSERT_FALSE(isAutoBrightNight());
+  TEST_ASSERT_FALSE(s_nightDim);
+  TEST_ASSERT_FALSE(s_dotsNightDim);
+}
+
+void testNumViewFormatsFourDigitsAndPairs() {
+  numViewShow(0);
+  TEST_ASSERT_EQUAL_STRING("0000", s_primaryOverride);
+  numViewShow(705);
+  TEST_ASSERT_EQUAL_STRING("0705", s_primaryOverride);
+  numViewShow(9999);
+  TEST_ASSERT_EQUAL_STRING("9999", s_primaryOverride);
+  numViewShowPair(5, 12);
+  TEST_ASSERT_EQUAL_STRING("0512", s_primaryOverride);
+}
+
+void testEditViewAppliesBlinkDotsAndDecimalPointByField() {
+  editViewApply(EditField::HOURS);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(DisplayBlink::HOURS), static_cast<uint8_t>(s_displayBlink));
+  TEST_ASSERT_TRUE(s_dotsForceOn);
+  TEST_ASSERT_EQUAL_UINT8(EDIT_VIEW_NONE_DP_MASK, s_primaryDp);
+
+  editViewApply(EditField::MINUTES);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(DisplayBlink::MINUTES), static_cast<uint8_t>(s_displayBlink));
+  TEST_ASSERT_TRUE(s_dotsForceOn);
+
+  editViewApply(EditField::DAY);
+  TEST_ASSERT_FALSE(s_dotsForceOn);
+  TEST_ASSERT_EQUAL_UINT8(EDIT_VIEW_DATE_DP_MASK, s_primaryDp);
+
+  editViewApply(EditField::MONTH);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(DisplayBlink::MINUTES), static_cast<uint8_t>(s_displayBlink));
+  TEST_ASSERT_EQUAL_UINT8(EDIT_VIEW_DATE_DP_MASK, s_primaryDp);
+
+  editViewApply(EditField::YEAR);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(DisplayBlink::ALL), static_cast<uint8_t>(s_displayBlink));
+  TEST_ASSERT_FALSE(s_dotsForceOn);
+  TEST_ASSERT_EQUAL_UINT8(EDIT_VIEW_NONE_DP_MASK, s_primaryDp);
+}
+
+void testTimeSetStartLoadsRtcAndPreventsDuplicateEntry() {
+  s_rtcHour = 12;
+  s_rtcMinute = 34;
+  s_rtcDay = 31;
+  s_rtcMonth = 1;
+  s_rtcYear = 2024;
+
+  timeSetStart();
+  TEST_ASSERT_TRUE(isTimeSetActive());
+  TEST_ASSERT_EQUAL_STRING("1234", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("tIME", s_secondaryText);
+  TEST_ASSERT_TRUE(s_dotsForceOn);
+
+  timeSetStart();
+  TEST_ASSERT_EQUAL_STRING("1234", s_primaryOverride);
+}
+
+void testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves() {
+  s_rtcHour = 23;
+  s_rtcMinute = 59;
+  s_rtcDay = 31;
+  s_rtcMonth = 1;
+  s_rtcYear = 2024;
+  timeSetStart();
+
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  TEST_ASSERT_EQUAL_STRING("0059", s_primaryOverride);
+
+  for (uint8_t i = 0; i < 3; ++i) {
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+    updateTimeSet();
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = false;
+  }
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  TEST_ASSERT_EQUAL_STRING("2902", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("dAtE", s_secondaryText);
+
+  s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = false;
+  TEST_ASSERT_EQUAL_STRING("2024", s_primaryOverride);
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  TEST_ASSERT_EQUAL_STRING("2025", s_primaryOverride);
+
+  s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+  updateTimeSet();
+  TEST_ASSERT_FALSE(isTimeSetActive());
+  TEST_ASSERT_EQUAL_UINT8(1, s_rtcTimeWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDateWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(0, s_rtcHour);
+  TEST_ASSERT_EQUAL_UINT8(59, s_rtcMinute);
+  TEST_ASSERT_EQUAL_UINT8(28, s_rtcDay);
+  TEST_ASSERT_EQUAL_UINT8(2, s_rtcMonth);
+  TEST_ASSERT_EQUAL_UINT16(2025, s_rtcYear);
+  TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
+}
+
+void testTimeSetTimeoutDiscardsChangesWithoutWritingRtc() {
+  s_rtcHour = 10;
+  s_rtcMinute = 20;
+  timeSetStart();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+
+  s_nowMs = TIME_SET_IDLE_MS;
+  updateTimeSet();
+
+  TEST_ASSERT_FALSE(isTimeSetActive());
+  TEST_ASSERT_EQUAL_UINT8(0, s_rtcTimeWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(0, s_rtcDateWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(10, s_rtcHour);
+  TEST_ASSERT_EQUAL_UINT8(20, s_rtcMinute);
 }
 // NOLINTEND(cppcoreguidelines-avoid-do-while)
 
 int main() {
   UNITY_BEGIN();
-  RUN_TEST(testAlarmSetTimeAcceptsRegularTime);
-  RUN_TEST(testAlarmSetTimeAcceptsDayBoundaries);
-  RUN_TEST(testAlarmSetTimeRejectsInvalidHourWithoutChangingTime);
-  RUN_TEST(testAlarmSetTimeRejectsInvalidMinuteWithoutChangingTime);
-  RUN_TEST(testAlarmSetEnabledUpdatesIndicator);
-  RUN_TEST(testCycleValueIncrementsWithinRange);
-  RUN_TEST(testCycleValueDecrementsWithinRange);
-  RUN_TEST(testCycleValueWrapsAtUpperBound);
-  RUN_TEST(testCycleValueWrapsAtLowerBound);
-  RUN_TEST(testCycleValuePreservesValueForZeroDelta);
+  RUN_TEST(testCrc16ModbusMatchesStandardCheckValue);
+  RUN_TEST(testCrc16ModbusReturnsInitialValueForEmptyInput);
+  RUN_TEST(testCycleValueIncrementsDecrementsAndPreservesValue);
+  RUN_TEST(testCycleValueWrapsBothRangeBoundaries);
+  RUN_TEST(testBuzzerNotesTotalMsCanSumTheWholeOrPrefix);
+  RUN_TEST(testSegAnimFromConfigMapsAllEffectsAndRejectsInvalidCode);
+  RUN_TEST(testSegAnimInitAndRenderWhenInactive);
+  RUN_TEST(testSegAnimStartRejectsUnchangedMasksEvenWhenDotsDiffer);
+  RUN_TEST(testSegAnimRenderBuildsInitialAndFinalFrames);
+  RUN_TEST(testSegAnimFrameRateGateLeavesOutputUntouched);
+  RUN_TEST(testSegAnimRenderRollAndSlideEffectsAtPhaseBoundaries);
+  RUN_TEST(testSegAnimRenderBlinkTwistAndUnchangedDigits);
+  RUN_TEST(testSegAnimHandlesTimerWrapAndCompletionBoundary);
+  RUN_TEST(testAlarmStartsDisabledWithDefaultTimeAndIndicatorOff);
+  RUN_TEST(testAlarmSetTimeAcceptsBoundariesAndRejectsInvalidFieldsAtomically);
+  RUN_TEST(testAlarmStoreLoadsSavedTimeAndEnabledFlag);
+  RUN_TEST(testAlarmStoreRejectsUnavailableEepromAndBadCrc);
+  RUN_TEST(testAlarmResetDefaultsClearsSavedState);
+  RUN_TEST(testAlarmUpdateFiresOncePerMinuteAndRespectsEditor);
+  RUN_TEST(testAlarmAutoOffDisablesAfterConfiguredDuration);
+  RUN_TEST(testShiftInitializesDefaultsAndRejectsInvalidSlot);
+  RUN_TEST(testShiftSettersValidateSlotTimeAndEnableState);
+  RUN_TEST(testShiftStoreLoadsScheduleAndResetRestoresDefaults);
+  RUN_TEST(testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents);
+  RUN_TEST(testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday);
+  RUN_TEST(testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices);
+  RUN_TEST(testSettingsSetValueClampsValuesAndIgnoresUndefinedParam);
+  RUN_TEST(testSettingsSaveReloadAndRejectsCorruptCrc);
+  RUN_TEST(testSettingsSaveRejectsUnavailableAndOutOfRangeParams);
+  RUN_TEST(testSettingsRetriesEepromAndAppliesLoadedValues);
+  RUN_TEST(testSettingsResetDefaultsWritesAllStorableParams);
+  RUN_TEST(testSettingsApplyAllDispatchesConfiguredValuesToConsumers);
+  RUN_TEST(testLightSensorWaitsForCompleteAveragingCycle);
+  RUN_TEST(testLightSensorMapsBrightIntermediateAndDarkLevels);
+  RUN_TEST(testLightSensorUsesDarkHysteresisAtExitThreshold);
+  RUN_TEST(testLightSensorCalibrationMaintainsValidRanges);
+  RUN_TEST(testAutoBrightRequiresValidStableDarknessAndCancelsReversal);
+  RUN_TEST(testNumViewFormatsFourDigitsAndPairs);
+  RUN_TEST(testEditViewAppliesBlinkDotsAndDecimalPointByField);
+  RUN_TEST(testTimeSetStartLoadsRtcAndPreventsDuplicateEntry);
+  RUN_TEST(testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves);
+  RUN_TEST(testTimeSetTimeoutDiscardsChangesWithoutWritingRtc);
   return UNITY_END();
 }

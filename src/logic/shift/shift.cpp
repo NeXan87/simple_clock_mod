@@ -45,7 +45,7 @@ static constexpr uint16_t SHIFT_DEFAULT_ENABLED =
 // Дни срабатывания: бит 0 = Пн … бит 6 = Вс (ds3231GetWeekDay(): 1..7)
 static constexpr uint8_t SHIFT_DAYS_ALL = 0x7F;      // все дни
 static constexpr uint8_t SHIFT_DAYS_MON_THU = 0x0F;  // будни, кроме пятницы
-static constexpr uint8_t SHIFT_DAYS_FRIDAY = 0x20;   // только пятница
+static constexpr uint8_t SHIFT_DAYS_FRIDAY = 0x10;   // только пятница
 
 // Правила слотов: дни срабатывания и мелодия события; индекс == ShiftSlot.
 struct SlotRule {
