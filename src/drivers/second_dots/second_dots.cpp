@@ -62,7 +62,8 @@ static uint8_t dotsApplyNightDim(uint8_t level, uint8_t dayPeak) {
   if (dayPeak == 0) {
     return 0;
   }
-  return static_cast<uint8_t>((static_cast<uint16_t>(level) * s_nightLevel) / dayPeak);
+  const uint8_t dimmed = static_cast<uint8_t>((static_cast<uint16_t>(level) * s_nightLevel) / dayPeak);
+  return (dimmed > level) ? level : dimmed;
 }
 
 // Вывод: чистый LOW вместо analogWrite(0), чтобы ШИМ-генератор не гонялся

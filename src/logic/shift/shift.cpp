@@ -87,6 +87,7 @@ static uint16_t s_time[SHIFT_SLOT_COUNT];       // времена срабаты
 static uint16_t s_enabledMask = 0;              // бит i — время i включено
 static uint16_t s_lastFired[SHIFT_SLOT_COUNT];  // latch: минута последнего срабатывания
 static bool s_editorActive = false;             // редактор расписания открыт
+static bool s_loadPending = false;
 
 // Чтение слота: false — слота нет или он невалиден, вызывающий оставляет дефолты
 static bool slotRead(uint16_t (&times)[SHIFT_SLOT_COUNT], uint16_t& enabled) {
@@ -114,16 +115,27 @@ static bool slotRead(uint16_t (&times)[SHIFT_SLOT_COUNT], uint16_t& enabled) {
   return true;
 }
 
+static bool tryLoadShift() {
+  if (!isAt24Ready()) {
+    return false;
+  }
+  const bool loaded = slotRead(s_time, s_enabledMask);
+  return loaded || isAt24Ready();
+}
+
 void initShift() {
   for (uint8_t i = 0; i < SHIFT_SLOT_COUNT; i++) {
     s_time[i] = SHIFT_DEFAULT_TIME[i];
     s_lastFired[i] = SHIFT_LATCH_NONE;  // 0 — валидная минута 00:00, не сентинел
   }
   s_enabledMask = SHIFT_DEFAULT_ENABLED;
-  slotRead(s_time, s_enabledMask);  // невалидный слот — работают дефолты
+  s_loadPending = !tryLoadShift();
 }
 
 void updateShift() {
+  if (s_loadPending && tryLoadShift()) {
+    s_loadPending = false;
+  }
   // без доступного RTC сравнивать нечего: геттеры вернули бы ложные 00:00
   if (!isDs3231Ok()) {
     return;
@@ -186,6 +198,7 @@ void shiftSetTime(ShiftSlot slot, uint8_t h, uint8_t m) {
   if (static_cast<uint8_t>(slot) >= SHIFT_SLOT_COUNT || h > DS3231_MAX_HOUR || m > DS3231_MAX_MINUTE) {
     return;
   }
+  s_loadPending = false;
   s_time[static_cast<uint8_t>(slot)] = (static_cast<uint16_t>(h) * 60U) + m;
 }
 
@@ -194,6 +207,7 @@ void shiftSetEnabled(ShiftSlot slot, bool on) {
   if (i >= SHIFT_SLOT_COUNT) {
     return;
   }
+  s_loadPending = false;
   if (on) {
     s_enabledMask |= static_cast<uint16_t>(1U << i);
   } else {
@@ -214,7 +228,11 @@ bool shiftStore() {
   slot.enabled = s_enabledMask;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
-  return at24Write(SHIFT_EEPROM_ADDR, &slot, sizeof(slot));
+  const bool stored = at24Write(SHIFT_EEPROM_ADDR, &slot, sizeof(slot));
+  if (stored) {
+    s_loadPending = false;
+  }
+  return stored;
 }
 
 bool shiftResetDefaults() {

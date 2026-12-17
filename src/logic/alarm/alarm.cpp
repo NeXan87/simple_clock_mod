@@ -45,6 +45,7 @@ static bool s_suppressed = false;   // кнопки ушли на гашение
 // latch «HH:MM последнего срабатывания» в минутах суток: не даёт
 // перезапустить сигнал внутри той же минуты
 static uint16_t s_lastFired = ALARM_LATCH_NONE;
+static bool s_loadPending = false;
 // редактор будильника открыт: запуск сигнала подавлен — время срабатывания
 // правится прямо сейчас, звонок посреди настройки был бы ложной тревогой
 static bool s_editorActive = false;
@@ -70,13 +71,22 @@ static bool slotRead(bool& enabled, uint16_t& value) {
   return true;
 }
 
-void initAlarm() {
+static bool tryLoadAlarm() {
+  if (!isAt24Ready()) {
+    return false;
+  }
   bool enabled = false;
   uint16_t value = 0;
   if (slotRead(enabled, value)) {
     s_enabled = enabled;
     s_value = value;
+    displaySetAlarmIndicator(s_enabled);
   }
+  return isAt24Ready();
+}
+
+void initAlarm() {
+  s_loadPending = !tryLoadAlarm();
   // иначе — дефолт: 00:00, выключен (стартовые значения static).
   // Безопасно и до initDisplay(): функция только ставит флаг, рендер
   // индикатора выполняет updateDisplay()
@@ -84,6 +94,9 @@ void initAlarm() {
 }
 
 void updateAlarm() {
+  if (s_loadPending && tryLoadAlarm()) {
+    s_loadPending = false;
+  }
   // флаг подавления живёт ровно один цикл loop(): редакторы читают его
   // уже после updateAlarm() и пропускают кнопки этого цикла
   s_suppressed = false;
@@ -165,6 +178,7 @@ void alarmSetTime(uint8_t h, uint8_t m) {
   if (h > DS3231_MAX_HOUR || m > DS3231_MAX_MINUTE) {
     return;
   }
+  s_loadPending = false;
   s_value = (static_cast<uint16_t>(h) * 60U) + m;
 }
 
@@ -179,7 +193,11 @@ bool alarmStore() {
   slot.value = s_value;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
   slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
-  return at24Write(ALARM_EEPROM_ADDR, &slot, sizeof(slot));
+  const bool stored = at24Write(ALARM_EEPROM_ADDR, &slot, sizeof(slot));
+  if (stored) {
+    s_loadPending = false;
+  }
+  return stored;
 }
 
 bool alarmResetDefaults() {
@@ -189,6 +207,7 @@ bool alarmResetDefaults() {
 }
 
 void alarmSetEnabled(bool on) {
+  s_loadPending = false;
   s_enabled = on;
   displaySetAlarmIndicator(s_enabled);  // индикатор — при каждом изменении
 }

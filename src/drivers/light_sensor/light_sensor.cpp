@@ -68,12 +68,13 @@ void updateLightSensor() {
   // цикл завершён: среднее, гистерезис, яркость
   uint16_t avg = s_sum / LIGHT_SENSOR_SAMPLE_COUNT;
   s_level = avg;
+  const uint16_t darkExitThreshold = (s_adcDark > LIGHT_SENSOR_HYST_LEVEL) ? s_adcDark - LIGHT_SENSOR_HYST_LEVEL : 1;
 
   // гистерезис: вход в «темноту» при ADC >= Pr07 (s_adcDark),
   // выход только при ADC < Pr07 - LIGHT_SENSOR_HYST_LEVEL
   if (avg >= s_adcDark) {
     s_dark = true;
-  } else if (avg < s_adcDark - LIGHT_SENSOR_HYST_LEVEL) {
+  } else if (avg < darkExitThreshold) {
     s_dark = false;
   }
 

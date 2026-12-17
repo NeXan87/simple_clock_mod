@@ -51,7 +51,8 @@ uint8_t getLightSensorBrightness();
 
 /// Возвращает true, пока активно состояние «полная темнота» (с гистерезисом:
 /// вход при уровне >= Pr07 (дефолт LIGHT_SENSOR_ADC_DARK), выход только при
-/// уровне < Pr07 - LIGHT_SENSOR_HYST_LEVEL).
+/// уровне < Pr07 - LIGHT_SENSOR_HYST_LEVEL. Если Pr07 не выше гистерезиса,
+/// для выхода используется минимальный порог ADC 1.
 bool isLightSensorDark();
 
 /// Возвращает true после первого полного цикла усреднения из

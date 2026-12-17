@@ -32,12 +32,13 @@ struct RtcDateTime {
   uint16_t year = 2000;
 };
 
-static bool s_ready = false;       // init прошёл успешно, чип отвечал
-static bool s_isOk = false;        // последняя синхронизация прошла успешно
-static bool s_resetFlag = false;   // обнаружен сброс питания RTC
-static bool s_haveCache = false;   // кэш заполнен хотя бы раз
-static uint32_t s_lastSyncMs = 0;  // момент последней успешной синхронизации
-static uint32_t s_nextTryMs = 0;   // момент следующей попытки синхронизации
+static bool s_ready = false;         // init прошёл успешно, чип отвечал
+static bool s_isOk = false;          // последняя синхронизация прошла успешно
+static bool s_resetFlag = false;     // обнаружен сброс питания RTC
+static bool s_timeNeedsSet = false;  // OSF: RTC нельзя считать синхронизированным до записи даты/времени
+static bool s_haveCache = false;     // кэш заполнен хотя бы раз
+static uint32_t s_lastSyncMs = 0;    // момент последней успешной синхронизации
+static uint32_t s_nextTryMs = 0;     // момент следующей попытки синхронизации
 
 // Кэш локального времени: геттеры не ходят на шину I2C, между синхронизациями
 // время наращивается по millis()
@@ -47,6 +48,10 @@ static constexpr uint8_t DAYS_IN_MONTH[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30
 
 static uint8_t bcdToBin(uint8_t value) {
   return static_cast<uint8_t>((value & 0x0F) + ((value >> 4) * 10));
+}
+
+static bool isValidBcd(uint8_t value) {
+  return (value & 0x0F) <= 9 && ((value >> 4) & 0x0F) <= 9;
 }
 
 static uint8_t binToBcd(uint8_t value) {
@@ -151,13 +156,22 @@ static bool readDateTime(RtcDateTime& out) {
   if (!readRegs(REG_SECONDS, buffer, 7)) {
     return false;
   }
+  if ((buffer[0] & 0x80) != 0 || !isValidBcd(buffer[0]) || (buffer[1] & 0x80) != 0 || !isValidBcd(buffer[1]) ||
+      (buffer[2] & 0xC0) != 0 || !isValidBcd(buffer[2]) || (buffer[4] & 0xC0) != 0 || !isValidBcd(buffer[4]) ||
+      (buffer[5] & 0xE0) != 0 || !isValidBcd(static_cast<uint8_t>(buffer[5] & 0x1F)) || !isValidBcd(buffer[6])) {
+    return false;
+  }
   out.second = bcdToBin(buffer[0]);
   out.minute = bcdToBin(buffer[1]);
-  out.hour = bcdToBin(buffer[2] & 0x3F);  // биты 6-7: 12/24 и AM/PM
+  out.hour = bcdToBin(buffer[2]);  // поддерживается только 24-часовой формат
   out.day = bcdToBin(buffer[4]);
   out.month = bcdToBin(static_cast<uint8_t>(buffer[5] & 0x1F));  // сбрасываем бит века
   out.year = static_cast<uint16_t>(2000 + bcdToBin(buffer[6]));
-  return true;
+  if (out.second > DS3231_MAX_SECOND || out.minute > DS3231_MAX_MINUTE || out.hour > DS3231_MAX_HOUR ||
+      out.month < DS3231_MIN_MONTH || out.month > DS3231_MAX_MONTH || out.day < DS3231_MIN_DAY) {
+    return false;
+  }
+  return out.day <= daysInMonth(out.month, out.year);
 }
 
 // Запись времени в чип; бит века в регистре месяцев остаётся 0 (2000-е годы)
@@ -193,9 +207,22 @@ static bool writeLocal(const RtcDateTime& local) {
   if (!writeDateTime(utc)) {
     return false;
   }
+  uint8_t status = 0;
+  if (!readRegs(REG_STATUS, &status, 1)) {
+    return false;
+  }
+  if ((status & STATUS_OSF) != 0) {
+    status = static_cast<uint8_t>(status & ~STATUS_OSF);
+    if (!writeRegs(REG_STATUS, &status, 1)) {
+      return false;
+    }
+  }
   s_cache = local;
   s_lastSyncMs = millis();
   s_nextTryMs = s_lastSyncMs + (static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
+  s_haveCache = true;
+  s_timeNeedsSet = false;
+  s_isOk = true;
   return true;
 }
 
@@ -229,19 +256,19 @@ static bool parseBuildTime(RtcDateTime& out) {
 }
 #endif
 
-void initDs3231() {
-  Wire.begin();
-
-  // чтение статус-регистра: проверка шины + флаг сброса питания (OSF, бит 7)
+static bool tryInitDs3231() {
   uint8_t status = 0;
   if (!readRegs(REG_STATUS, &status, 1)) {
-    return;  // шина недоступна, s_ready остаётся false
+    s_ready = false;
+    s_isOk = false;
+    s_nextTryMs = millis() + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
+    return false;
   }
   s_ready = true;
-  s_isOk = true;
   if ((status & STATUS_OSF) != 0) {
     s_resetFlag = true;
-    // сбрасываем только OSF: A1F/A2F/EN32/BSY не трогаем (даташит, п. Status)
+    s_timeNeedsSet = true;
+    s_isOk = false;
     status = static_cast<uint8_t>(status & ~STATUS_OSF);
     writeRegs(REG_STATUS, &status, 1);
   }
@@ -261,30 +288,58 @@ void initDs3231() {
       utcEpochToLocal(dateTimeToEpoch(utc), s_cache);
       s_lastSyncMs = millis();
       s_haveCache = true;
-    } else {
-      s_ready = false;  // чип перестал отвечать между двумя транзакциями
+      s_isOk = !s_timeNeedsSet;
     }
   }
-  s_nextTryMs = millis() + (static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
+  s_nextTryMs = millis() + (s_isOk ? static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL
+                                   : static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
+  return true;
+}
+
+void initDs3231() {
+  Wire.begin();
+  s_ready = false;
+  s_isOk = false;
+  s_resetFlag = false;
+  s_timeNeedsSet = false;
+  s_haveCache = false;
+  s_nextTryMs = millis();
+  tryInitDs3231();
 }
 
 void updateDs3231() {
-  if (!s_ready) {
-    return;
-  }
   const uint32_t nowMs = millis();
   // wrap-безопасная проверка: разность unsigned корректна и при переполнении
   // millis(), пока интервалы много меньше половины периода счётчика
   if (static_cast<int32_t>(nowMs - s_nextTryMs) < 0) {
     return;
   }
+  if (!s_ready) {
+    tryInitDs3231();
+    return;
+  }
+  uint8_t status = 0;
+  if (!readRegs(REG_STATUS, &status, 1)) {
+    s_ready = false;
+    s_isOk = false;
+    s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
+    return;
+  }
+  if ((status & STATUS_OSF) != 0) {
+    s_resetFlag = true;
+    s_timeNeedsSet = true;
+    s_isOk = false;
+    status = static_cast<uint8_t>(status & ~STATUS_OSF);
+    writeRegs(REG_STATUS, &status, 1);
+  }
   RtcDateTime utc;
   if (readDateTime(utc)) {
     utcEpochToLocal(dateTimeToEpoch(utc), s_cache);
     s_lastSyncMs = nowMs;
     s_haveCache = true;
-    s_isOk = true;
-    s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
+    s_isOk = !s_timeNeedsSet;
+    s_nextTryMs = nowMs + (s_timeNeedsSet ? static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL
+                                          : static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
   } else {
     s_isOk = false;
     s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);

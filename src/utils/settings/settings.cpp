@@ -130,6 +130,7 @@ static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 21;  // Pr21: длител
 static uint16_t s_values[PARAMS_COUNT];
 static bool s_stored[PARAMS_COUNT];
 static bool s_ready = false;
+static uint32_t s_nextRetryMs = 0;
 
 static uint16_t slotAddr(uint8_t param) {
   return static_cast<uint16_t>(param) * SETTINGS_SLOT_SIZE;
@@ -166,6 +167,18 @@ static bool slotRead(uint8_t param, uint16_t& out) {
   }
   out = value;
   return true;
+}
+
+static void loadSettings(bool readStoredValues) {
+  for (uint16_t i = 0; i < PARAMS_COUNT; ++i) {
+    s_values[i] = PARAMS[i].def;
+    s_stored[i] = false;
+    uint16_t stored = 0;
+    if (readStoredValues && slotRead(static_cast<uint8_t>(i), stored)) {
+      s_values[i] = stored;
+      s_stored[i] = true;
+    }
+  }
 }
 
 bool settingsIsReady() {
@@ -304,15 +317,24 @@ void settingsApplyAll() {
 }
 
 void initSettings() {
-  const bool ready = isAt24Ready();
-  for (uint16_t i = 0; i < PARAMS_COUNT; ++i) {
-    s_values[i] = PARAMS[i].def;
-    s_stored[i] = false;
-    uint16_t stored = 0;
-    if (slotRead(i, stored)) {
-      s_values[i] = stored;
-      s_stored[i] = true;
-    }
+  s_ready = isAt24Ready();
+  loadSettings(s_ready);
+  s_nextRetryMs = millis() + AT24_RETRY_MS;
+}
+
+void updateSettings() {
+  if (s_ready) {
+    return;
   }
-  s_ready = ready;
+  const uint32_t nowMs = millis();
+  if (static_cast<int32_t>(nowMs - s_nextRetryMs) < 0) {
+    return;
+  }
+  s_nextRetryMs = nowMs + AT24_RETRY_MS;
+  if (!isAt24Ready()) {
+    return;
+  }
+  loadSettings(true);
+  s_ready = true;
+  settingsApplyAll();
 }

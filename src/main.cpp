@@ -40,6 +40,7 @@ void setup() {
 
 void loop() {
   updateDs3231();
+  updateSettings();
   updateSecondDots();
   updateButtons();
   updateLightSensor();
