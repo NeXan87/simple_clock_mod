@@ -13,6 +13,7 @@
 #include "logic/auto_bright/auto_bright.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
+#include "utils/crc16/crc16.h"
 
 #include "config.h"
 
@@ -130,18 +131,6 @@ static uint16_t s_values[PARAMS_COUNT];
 static bool s_stored[PARAMS_COUNT];
 static bool s_ready = false;
 
-// CRC-16/Modbus (poly 0xA001) — без изменений
-static uint16_t crc16(const uint8_t* data, uint16_t len) {
-  uint16_t crc = 0xFFFF;
-  while ((len--) != 0U) {
-    crc ^= static_cast<uint16_t>(*data++);
-    for (uint8_t i = 0; i < 8; ++i) {
-      crc = ((crc & 1) != 0U) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
-    }
-  }
-  return crc;
-}
-
 static uint16_t slotAddr(uint8_t param) {
   return static_cast<uint16_t>(param) * SETTINGS_SLOT_SIZE;
 }
@@ -160,7 +149,7 @@ static bool slotReadRaw(uint8_t param, uint16_t& out) {
     return false;
   }
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
+  if (crc16Modbus(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
     return false;
   }
   out = slot.value;
@@ -218,7 +207,7 @@ static bool slotWrite(uint8_t param, uint16_t value) {
   slot.reserved = 0;
   slot.value = value;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
+  slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
   return at24Write(slotAddr(param), &slot, sizeof(slot));
 }
 

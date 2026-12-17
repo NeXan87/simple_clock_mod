@@ -44,7 +44,6 @@ struct Bmp280Cal {
 static Bmp280Cal s_cal;
 static uint8_t s_sensorAddr = 0;
 static bool s_sensorFound = false;
-static bool s_calLoaded = false;
 static uint16_t s_pressureMmHg = 0;
 static bool s_pressureValid = false;
 static int8_t s_tempC = 0;
@@ -92,12 +91,12 @@ static int16_t leI16(const uint8_t* b) {
 // библиотечного begin(), который аллоцировал объект на каждую попытку.
 static bool findSensor() {
   const uint8_t addrs[2] = {BMP280_I2C_ADDR_1, BMP280_I2C_ADDR_2};
-  for (uint8_t i = 0; i < 2; i++) {
+  for (const uint8_t addr : addrs) {
     uint8_t id = 0;
-    if (!readRegs(addrs[i], BMP280_REG_ID, &id, 1) || id != BMP280_CHIP_ID_VAL) {
+    if (!readRegs(addr, BMP280_REG_ID, &id, 1) || id != BMP280_CHIP_ID_VAL) {
       continue;
     }
-    s_sensorAddr = addrs[i];
+    s_sensorAddr = addr;
     // Программный сброс: датчик начинает с чистого состояния,
     // настройки после него нужно записать заново.
     if (!writeReg(s_sensorAddr, BMP280_REG_RESET, BMP280_RESET_CMD)) {
@@ -128,7 +127,6 @@ static bool findSensor() {
     s_cal.p7 = leI16(cal + 18);
     s_cal.p8 = leI16(cal + 20);
     s_cal.p9 = leI16(cal + 22);
-    s_calLoaded = true;
     return true;
   }
   return false;
@@ -138,7 +136,7 @@ static bool findSensor() {
 
 // Температура: результат в 0.01 °C (целочисленная версия из даташита)
 static int32_t compensateTemp(int32_t adcT) {
-  int32_t var1 = ((((adcT >> 3) - ((int32_t)s_cal.t1 << 1))) * (int32_t)s_cal.t2) >> 11;
+  int32_t var1 = (((adcT >> 3) - ((int32_t)s_cal.t1 << 1)) * (int32_t)s_cal.t2) >> 11;
   int32_t var2 =
       (((((adcT >> 4) - (int32_t)s_cal.t1) * ((adcT >> 4) - (int32_t)s_cal.t1)) >> 12) * (int32_t)s_cal.t3) >> 14;
   s_tFine = var1 + var2;
@@ -170,7 +168,6 @@ void initBmp280() {
   s_sensorFound = findSensor();
   s_pressureValid = false;
   s_tempValid = false;
-  s_calLoaded = s_sensorFound;
 }
 
 void updateBmp280() {

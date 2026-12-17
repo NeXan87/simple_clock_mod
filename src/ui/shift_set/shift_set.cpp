@@ -16,6 +16,7 @@
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
+#include "utils/cycle_value/cycle_value.h"
 #include "utils/edit_view/edit_view.h"
 #include "utils/num_view/num_view.h"
 
@@ -50,7 +51,7 @@ static void applyDpIndicator() {
 
 // Кадр просмотра: ЧЧММ, метка времени, постоянное двоеточие, без мигания.
 static void renderView() {
-  numViewShow(((uint16_t)shiftGetHour(s_slot) * 100) + shiftGetMinute(s_slot));
+  numViewShowPair(shiftGetHour(s_slot), shiftGetMinute(s_slot));
   displaySetSecondaryText(SHIFT_SET_LABELS[static_cast<uint8_t>(s_slot)]);
   displaySetBlink(DisplayBlink::NONE);
   secondDotsForceOn();
@@ -60,7 +61,7 @@ static void renderView() {
 // Кадр правки: мигает редактируемое поле, метка та же. editViewApply гасит
 // DP главных разрядов — после него возвращаем индикатор DP4.
 static void renderEdit() {
-  numViewShow(((uint16_t)s_hour * 100) + s_minute);
+  numViewShowPair(s_hour, s_minute);
   editViewApply((s_state == ShiftSetState::EDIT_HOURS) ? EditField::HOURS : EditField::MINUTES);
   applyDpIndicator();
 }
@@ -123,13 +124,13 @@ static void toggleEnabled() {
 // повтор нарушил бы toggle на длинном UP/DOWN.
 static void stepValue(int8_t delta) {
   if (s_state == ShiftSetState::EDIT_HOURS) {
-    s_hour = static_cast<uint8_t>((s_hour + 24 + delta) % 24);
+    s_hour = static_cast<uint8_t>(cycleValue(s_hour, 0, 23, delta));
   } else {
-    s_minute = static_cast<uint8_t>((s_minute + 60 + delta) % 60);
+    s_minute = static_cast<uint8_t>(cycleValue(s_minute, 0, 59, delta));
   }
   s_dirty = true;
   shiftSetTime(s_slot, s_hour, s_minute);
-  numViewShow(((uint16_t)s_hour * 100) + s_minute);
+  numViewShowPair(s_hour, s_minute);
 }
 
 void updateShiftSet() {

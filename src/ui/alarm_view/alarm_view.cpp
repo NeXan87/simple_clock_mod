@@ -33,7 +33,7 @@ static uint32_t s_showMs = ALARM_VIEW_SHOW_MS;  // Pr19: длительност�
 static void showAlarmPrimary() {
   uint8_t hour = alarmGetHour();
   uint8_t minute = alarmGetMinute();
-  numViewShow(((uint16_t)hour * 100) + minute);  // ЧЧММ, ведущий ноль часов — норма
+  numViewShowPair(hour, minute);  // ЧЧММ, ведущий ноль часов — норма
   displaySetPrimaryDp(ALARM_VIEW_PRIMARY_DP_MASK);
 }
 

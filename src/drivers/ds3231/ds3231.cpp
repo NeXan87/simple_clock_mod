@@ -199,6 +199,36 @@ static bool writeLocal(const RtcDateTime& local) {
   return true;
 }
 
+#if DS3231_SET_BUILD_TIME
+// Название месяца из __DATE__ ("Mmm DD YYYY"); сравнение по трём буквам
+static uint8_t monthFromName(const char* name) {
+  static const char NAMES[] = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
+  for (uint8_t i = 0; i < 12; i++) {
+    if (name[0] == NAMES[i * 3] && name[1] == NAMES[(i * 3) + 1] && name[2] == NAMES[(i * 3) + 2]) {
+      return static_cast<uint8_t>(i + 1);
+    }
+  }
+  return 0;
+}
+
+// Разбор __DATE__/__TIME__ компилятора в локальную дату/время
+static bool parseBuildTime(RtcDateTime& out) {
+  const uint8_t month = monthFromName(__DATE__);
+  if (month == 0) {
+    return false;
+  }
+  const int dayTens = __DATE__[4] == ' ' ? 0 : __DATE__[4] - '0';
+  out.month = month;
+  out.day = static_cast<uint8_t>(dayTens * 10 + (__DATE__[5] - '0'));
+  out.year = static_cast<uint16_t>((__DATE__[7] - '0') * 1000 + (__DATE__[8] - '0') * 100 + (__DATE__[9] - '0') * 10 +
+                                   (__DATE__[10] - '0'));
+  out.hour = static_cast<uint8_t>((__TIME__[0] - '0') * 10 + (__TIME__[1] - '0'));
+  out.minute = static_cast<uint8_t>((__TIME__[3] - '0') * 10 + (__TIME__[4] - '0'));
+  out.second = static_cast<uint8_t>((__TIME__[6] - '0') * 10 + (__TIME__[7] - '0'));
+  return true;
+}
+#endif
+
 void initDs3231() {
   Wire.begin();
 
@@ -217,35 +247,6 @@ void initDs3231() {
   }
 
 #if DS3231_SET_BUILD_TIME
-  // Название месяца из __DATE__ ("Mmm DD YYYY"); сравнение по трём буквам
-  static uint8_t monthFromName(const char* name) {
-    static const char NAMES[] = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
-    for (uint8_t i = 0; i < 12; i++) {
-      if (name[0] == NAMES[i * 3] && name[1] == NAMES[(i * 3) + 1] && name[2] == NAMES[(i * 3) + 2]) {
-        return static_cast<uint8_t>(i + 1);
-      }
-    }
-    return 0;
-  }
-
-  // Разбор __DATE__/__TIME__ компилятора в локальную дату/время
-  static bool parseBuildTime(RtcDateTime & out) {
-    const uint8_t month = monthFromName(__DATE__);
-    if (month == 0) {
-      return false;
-    }
-    // первый символ дня — пробел, если число < 10
-    const int dayTens = __DATE__[4] == ' ' ? 0 : __DATE__[4] - '0';
-    out.month = month;
-    out.day = static_cast<uint8_t>(dayTens * 10 + (__DATE__[5] - '0'));
-    out.year = static_cast<uint16_t>((__DATE__[7] - '0') * 1000 + (__DATE__[8] - '0') * 100 + (__DATE__[9] - '0') * 10 +
-                                     (__DATE__[10] - '0'));
-    out.hour = static_cast<uint8_t>((__TIME__[0] - '0') * 10 + (__TIME__[1] - '0'));
-    out.minute = static_cast<uint8_t>((__TIME__[3] - '0') * 10 + (__TIME__[4] - '0'));
-    out.second = static_cast<uint8_t>((__TIME__[6] - '0') * 10 + (__TIME__[7] - '0'));
-    return true;
-  }
-
   // после прошивки время перезаписывается временем компиляции всегда,
   // а не только после сброса питания; время компиляции трактуется как локальное
   RtcDateTime local;

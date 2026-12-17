@@ -330,6 +330,18 @@
         "output": ".pio\\build\\nanoatmega328\\src\\ui\\time_set\\time_set.cpp.o"
     },
     {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\crc16\\crc16.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\crc16\\crc16.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\utils\\crc16\\crc16.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\utils\\crc16\\crc16.cpp.o"
+    },
+    {
+        "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\cycle_value\\cycle_value.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\cycle_value\\cycle_value.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\utils\\cycle_value\\cycle_value.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\utils\\cycle_value\\cycle_value.cpp.o"
+    },
+    {
         "command": "C:\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\debug\\debug.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -Isrc -Ilib\\shMAX72xxMini -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -IC:\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\debug\\debug.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\utils\\debug\\debug.cpp",

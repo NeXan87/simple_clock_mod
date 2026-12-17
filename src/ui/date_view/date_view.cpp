@@ -40,7 +40,7 @@ static bool hasOtherButtonEvent() {
 static void showDatePrimary() {
   uint8_t day = ds3231GetDay();
   uint8_t mon = ds3231GetMonth();
-  numViewShow(((uint16_t)day * 100) + mon);  // ДДММ, ведущий ноль даты — норма
+  numViewShowPair(day, mon);  // ДДММ, ведущий ноль даты — норма
   displaySetPrimaryDp(DATE_VIEW_PRIMARY_DP_MASK);
 }
 

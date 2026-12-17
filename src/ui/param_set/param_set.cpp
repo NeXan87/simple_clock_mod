@@ -88,7 +88,7 @@ static void renderValue() {
     // минуты суток → ЧЧММ с ведущим нулём
     uint8_t h = static_cast<uint8_t>(s_value / 60);
     uint8_t m = static_cast<uint8_t>(s_value % 60);
-    numViewShow(((uint16_t)h * 100) + m);
+    numViewShowPair(h, m);
     dp = 0x02;  // точка после второй цифры — разделитель часов и минут
   } else {
     // число со смещением отображения (Pr15: хранится 0..26, показывается

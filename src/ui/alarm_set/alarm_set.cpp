@@ -15,6 +15,7 @@
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
+#include "utils/cycle_value/cycle_value.h"
 #include "utils/edit_view/edit_view.h"
 #include "utils/num_view/num_view.h"
 
@@ -32,9 +33,9 @@ static void enterEditor() {
   s_dirty = false;
   s_lastEventMs = millis();
   s_state = AlarmSetState::HOURS;
-  numViewShow(((uint16_t)s_hour * 100) + s_minute);  // ЧЧММ с ведущими нулями
-  editViewApply(EditField::HOURS);                   // мигание часов, постоянные средние точки
-  displaySetSecondaryText("ALAr");                   // метка режима: ALARM без M — 4 разряда
+  numViewShowPair(s_hour, s_minute);  // ЧЧММ с ведущими нулями
+  editViewApply(EditField::HOURS);    // мигание часов, постоянные средние точки
+  displaySetSecondaryText("ALAr");    // метка режима: ALARM без M — 4 разряда
 }
 
 // Выход: снять override, мигание и метку на 8888, вернуть секундным точкам
@@ -56,13 +57,13 @@ static void exitEditor() {
 // toggle на длинном UP/DOWN — короткий клик и удержание не пересекаются.
 static void stepValue(int8_t delta) {
   if (s_state == AlarmSetState::HOURS) {
-    s_hour = static_cast<uint8_t>((s_hour + 24 + delta) % 24);
+    s_hour = static_cast<uint8_t>(cycleValue(s_hour, 0, 23, delta));
   } else {
-    s_minute = static_cast<uint8_t>((s_minute + 60 + delta) % 60);
+    s_minute = static_cast<uint8_t>(cycleValue(s_minute, 0, 59, delta));
   }
   s_dirty = true;
   alarmSetTime(s_hour, s_minute);
-  numViewShow(((uint16_t)s_hour * 100) + s_minute);  // показать новое ЧЧММ
+  numViewShowPair(s_hour, s_minute);  // показать новое ЧЧММ
 }
 
 void updateAlarmSet() {

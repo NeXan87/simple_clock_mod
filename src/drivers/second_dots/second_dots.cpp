@@ -53,19 +53,16 @@ static uint8_t dotsBlinkLevel(uint32_t elapsed) {
   return 0;  // тёмная фаза
 }
 
-// Ночное приглушение: кривая яркости (дневной пик — s_blinkLevel (Pr08) или
-// s_forceLevel (Pr09)) пропорционально приводится к ночному пику s_nightLevel
-// (Pr10) — точки и ночью мигают, только тусклее. Умножение в uint16_t:
-// 255 * 255 < 65536, переполнения нет. Нулевой дневной пик даёт нулевой
-// ночной масштаб (защита деления на ноль: параметр Pr08 правится).
-static uint8_t dotsApplyNightDim(uint8_t level) {
+// Ночное приглушение сохраняет форму кривой и приводит дневной пик к
+// s_nightLevel. Умножение в uint16_t: 255 * 255 < 65536.
+static uint8_t dotsApplyNightDim(uint8_t level, uint8_t dayPeak) {
   if (!s_nightDim) {
     return level;
   }
-  if (s_blinkLevel == 0) {
-    return 0;  // дневной пик нулевой — ночной масштаб тоже нулевой
+  if (dayPeak == 0) {
+    return 0;
   }
-  return (uint8_t)((uint16_t)level * s_nightLevel / s_blinkLevel);
+  return static_cast<uint8_t>((static_cast<uint16_t>(level) * s_nightLevel) / dayPeak);
 }
 
 // Вывод: чистый LOW вместо analogWrite(0), чтобы ШИМ-генератор не гонялся
@@ -102,7 +99,7 @@ void updateSecondDots() {
       s_lastSecond = 255;  // цикл начнётся со следующей секундой RTC
       s_cycleStartMs = millis();
     } else {
-      dotsWrite(dotsApplyNightDim(s_forceLevel));
+      dotsWrite(dotsApplyNightDim(s_forceLevel, s_forceLevel));
     }
     break;
 
@@ -123,7 +120,7 @@ void updateSecondDots() {
       }
     }
     uint32_t elapsed = millis() - s_cycleStartMs;
-    dotsWrite(dotsApplyNightDim(dotsBlinkLevel(elapsed)));
+    dotsWrite(dotsApplyNightDim(dotsBlinkLevel(elapsed), s_blinkLevel));
     break;
   }
   }

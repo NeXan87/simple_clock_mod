@@ -16,6 +16,7 @@
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
+#include "utils/cycle_value/cycle_value.h"
 #include "utils/edit_view/edit_view.h"
 #include "utils/num_view/num_view.h"
 
@@ -37,17 +38,6 @@ static const uint8_t kDaysInMonth[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31,
 static_assert(sizeof(kDaysInMonth) / sizeof(kDaysInMonth[0]) == 12, "kDaysInMonth must have 12 entries");
 
 // Циклический шаг: hi -> lo, lo -> hi.
-static int16_t wrapValue(int16_t v, int16_t lo, int16_t hi, int8_t delta) {
-  v += delta;
-  if (v > hi) {
-    return lo;
-  }
-  if (v < lo) {
-    return hi;
-  }
-  return v;
-}
-
 static bool isLeapYear(uint16_t y) {
   return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
 }
@@ -73,11 +63,11 @@ static void refreshShownValue() {
   switch (s_field) {
   case EditField::HOURS:
   case EditField::MINUTES:
-    numViewShow(((uint16_t)s_hour * 100) + s_minute);
+    numViewShowPair(s_hour, s_minute);
     break;
   case EditField::DAY:
   case EditField::MONTH:
-    numViewShow(((uint16_t)s_day * 100) + s_month);
+    numViewShowPair(s_day, s_month);
     break;
   case EditField::YEAR:
     numViewShow(s_year);
@@ -103,26 +93,27 @@ static void refreshSecondaryLabel() {
 static void stepField(int8_t delta) {
   switch (s_field) {
   case EditField::HOURS:
-    s_hour = (uint8_t)((s_hour + 24 + delta) % 24);
+    s_hour = static_cast<uint8_t>(cycleValue(s_hour, 0, 23, delta));
     s_timeDirty = true;  // время менялось — записать при выходе
     break;
   case EditField::MINUTES:
-    s_minute = (uint8_t)((s_minute + 60 + delta) % 60);
+    s_minute = static_cast<uint8_t>(cycleValue(s_minute, 0, 59, delta));
     s_timeDirty = true;  // время менялось — записать при выходе
     break;
   case EditField::DAY:
     // шаг только в пределах реального числа дней выбранного месяца/года,
     // иначе ds3231SetDate() молча отклонит запись (см. clampDay)
-    s_day = (uint8_t)wrapValue(s_day, 1, daysInMonth(s_month, s_year), delta);
+    s_day = static_cast<uint8_t>(cycleValue(s_day, 1, daysInMonth(s_month, s_year), delta));
     s_dateDirty = true;  // день менялся — дату нужно записать при выходе
     break;
   case EditField::MONTH:
-    s_month = (uint8_t)wrapValue(s_month, 1, 12, delta);
+    s_month = static_cast<uint8_t>(cycleValue(s_month, 1, 12, delta));
     s_dateDirty = true;
     clampDay();
     break;
   case EditField::YEAR:
-    s_year = (uint16_t)wrapValue((int16_t)s_year, TIME_SET_YEAR_MIN, TIME_SET_YEAR_MAX, delta);
+    s_year =
+        static_cast<uint16_t>(cycleValue(static_cast<int16_t>(s_year), TIME_SET_YEAR_MIN, TIME_SET_YEAR_MAX, delta));
     s_dateDirty = true;
     clampDay();
     break;
@@ -199,9 +190,9 @@ void timeSetStart() {
   s_active = true;
   s_lastEventMs = millis();
 
-  numViewShow(((uint16_t)s_hour * 100) + s_minute);  // замороженное ЧЧ:ММ
-  editViewApply(s_field);                               // мигание часов и постоянные средние точки
-  refreshSecondaryLabel();                              // метка tIME на доп. индикаторах
+  numViewShowPair(s_hour, s_minute);  // замороженное ЧЧ:ММ
+  editViewApply(s_field);             // мигание часов и постоянные средние точки
+  refreshSecondaryLabel();            // метка tIME на доп. индикаторах
 }
 
 void updateTimeSet() {

@@ -12,6 +12,7 @@ static int16_t s_humT = 0;   // десятые доли %
 static bool s_tempValid = false;
 static bool s_humValid = false;
 static uint32_t s_lastPollMs = 0;
+static uint32_t s_warmupStartMs = 0;
 static uint32_t s_updatePeriodMs = DHT22_UPDATE_MS;  // Pr16: период опроса, мс
 
 // Физминимум DHT22 между чтениями — 2 с: при более частом опросе датчик
@@ -92,10 +93,14 @@ static bool readRaw() {
 void initDht22() {
   pinMode(DHT22_PIN, INPUT_PULLUP);
   s_lastPollMs = millis();
+  s_warmupStartMs = s_lastPollMs;
 }
 
 void updateDht22() {
   const uint32_t now = millis();
+  if (now - s_warmupStartMs < DHT22_WARMUP_MS) {
+    return;
+  }
   if ((now - s_lastPollMs) < s_updatePeriodMs) {
     return;
   }

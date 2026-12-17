@@ -9,3 +9,8 @@
 /// трогает — их задаёт вызывающий режим под свой вид показа.
 /// @param value число 0..9999.
 void numViewShow(uint16_t value);
+
+/// Показывает две пары цифр в формате AABB с ведущими нулями.
+/// @param high Старшая пара цифр (0..99).
+/// @param low Младшая пара цифр (0..99).
+void numViewShowPair(uint8_t high, uint8_t low);

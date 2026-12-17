@@ -5,6 +5,7 @@
 #include "drivers/at24/at24.h"
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
+#include "utils/crc16/crc16.h"
 
 // Слот расписания в EEPROM: магия + версия раскладки + 11 времён + маска
 // включённости + CRC (те же три уровня проверки, что в alarm: пустая EEPROM
@@ -87,19 +88,6 @@ static uint16_t s_enabledMask = 0;              // бит i — время i в�
 static uint16_t s_lastFired[SHIFT_SLOT_COUNT];  // latch: минута последнего срабатывания
 static bool s_editorActive = false;             // редактор расписания открыт
 
-// CRC-16/Modbus (poly 0xA001) — локальная копия функции из alarm.cpp;
-// общий util не нужен: раскладки слотов у каждого модуля свои
-static uint16_t crc16(const uint8_t* data, uint16_t len) {
-  uint16_t crc = 0xFFFF;
-  while ((len--) != 0U) {
-    crc ^= static_cast<uint16_t>(*data++);
-    for (uint8_t i = 0; i < 8; ++i) {
-      crc = ((crc & 1) != 0U) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
-    }
-  }
-  return crc;
-}
-
 // Чтение слота: false — слота нет или он невалиден, вызывающий оставляет дефолты
 static bool slotRead(uint16_t (&times)[SHIFT_SLOT_COUNT], uint16_t& enabled) {
   ShiftEepromSlot slot{};
@@ -110,11 +98,11 @@ static bool slotRead(uint16_t (&times)[SHIFT_SLOT_COUNT], uint16_t& enabled) {
     return false;  // пустая EEPROM (0xFF) или чужая раскладка
   }
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
+  if (crc16Modbus(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
     return false;  // запись оборвалась при сбое питания
   }
-  for (uint8_t i = 0; i < SHIFT_SLOT_COUNT; i++) {
-    if (slot.times[i] > SHIFT_MINUTES_MAX) {
+  for (const uint16_t time : slot.times) {
+    if (time > SHIFT_MINUTES_MAX) {
       return false;  // мусор вместо времени
     }
   }
@@ -225,7 +213,7 @@ bool shiftStore() {
   }
   slot.enabled = s_enabledMask;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
+  slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
   return at24Write(SHIFT_EEPROM_ADDR, &slot, sizeof(slot));
 }
 

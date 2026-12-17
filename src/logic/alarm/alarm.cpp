@@ -9,6 +9,7 @@
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
+#include "utils/crc16/crc16.h"
 
 // Слот будильника: магия + версия раскладки + флаг включённости + время + CRC.
 // Пустая EEPROM (0xFF) отсекается магией, недописанная при сбое питания — CRC,
@@ -48,19 +49,6 @@ static uint16_t s_lastFired = ALARM_LATCH_NONE;
 // правится прямо сейчас, звонок посреди настройки был бы ложной тревогой
 static bool s_editorActive = false;
 
-// CRC-16/Modbus (poly 0xA001) — локальная копия функции из settings.cpp;
-// выносить в общий util не требуется
-static uint16_t crc16(const uint8_t* data, uint16_t len) {
-  uint16_t crc = 0xFFFF;
-  while ((len--) != 0U) {
-    crc ^= static_cast<uint16_t>(*data++);
-    for (uint8_t i = 0; i < 8; ++i) {
-      crc = ((crc & 1) != 0U) ? (crc >> 1) ^ 0xA001 : (crc >> 1);
-    }
-  }
-  return crc;
-}
-
 // Чтение слота: false — слота нет или он невалиден, работают дефолты.
 static bool slotRead(bool& enabled, uint16_t& value) {
   AlarmEepromSlot slot{};
@@ -71,7 +59,7 @@ static bool slotRead(bool& enabled, uint16_t& value) {
     return false;  // пустая EEPROM (0xFF) или чужая раскладка
   }
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  if (crc16(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
+  if (crc16Modbus(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
     return false;  // запись оборвалась при сбое питания
   }
   if (slot.value > ALARM_MINUTES_MAX) {
@@ -190,7 +178,7 @@ bool alarmStore() {
   slot.enabled = s_enabled ? 1 : 0;
   slot.value = s_value;
   const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  slot.crc = crc16(p, sizeof(slot) - sizeof(slot.crc));
+  slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
   return at24Write(ALARM_EEPROM_ADDR, &slot, sizeof(slot));
 }
 

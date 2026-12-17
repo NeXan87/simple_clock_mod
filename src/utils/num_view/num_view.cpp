@@ -13,3 +13,7 @@ void numViewShow(uint16_t value) {
   buf[4] = '\0';
   displaySetPrimaryOverride(buf);
 }
+
+void numViewShowPair(uint8_t high, uint8_t low) {
+  numViewShow((static_cast<uint16_t>(high) * 100U) + low);
+}
