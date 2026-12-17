@@ -121,6 +121,7 @@ static SegAnim s_primAnim = segAnimFromConfig(DISPLAY_PRIMARY_ANIM);
 static SegAnim s_secAnim = segAnimFromConfig(DISPLAY_SECONDARY_ANIM);
 static uint8_t s_lastWritten[8] = {0, 0, 0, 0, 0, 0, 0, 0};  // последний записанный кадр
 static uint16_t s_lastTimeKey = 0xFFFF;                      // минута суток 0..1439; 0xFFFF = ещё не считали
+static bool s_lastPrimaryOverride = false;                   // режим главных разрядов предыдущего кадра
 static SecondaryId s_lastSecShown = SecondaryId::COUNT;      // COUNT = ещё не показывали
 
 // ---------- рендер ----------
@@ -409,20 +410,22 @@ static void writeFrame(const uint8_t masks[8], const bool dots[8]) {
   halFlush();
 }
 
-// Триггер главных разрядов: смена минуты. При активном мигании (DisplayBlink)
-// и override маски меняются каждый такт — там анимацию не запускаем, иначе
-// она перезапускалась бы сама с собой.
+// Триггер главных разрядов: смена минуты в режиме часов или вход/выход из
+// override. Изменения содержимого внутри override сами по себе не запускают
+// анимацию; при мигании она также отключена.
 static void maybeStartPrimaryAnim(const uint8_t masks[8], const bool dots[8], uint32_t now) {
-  if (s_primAnim == SegAnim::NONE || segAnimActive() || s_primaryOverride || s_blink != DisplayBlink::NONE ||
-      !isDs3231Ok()) {
+  if (s_primAnim == SegAnim::NONE || segAnimActive() || s_blink != DisplayBlink::NONE || !isDs3231Ok()) {
     return;
   }
   const uint16_t key = (static_cast<uint16_t>(ds3231GetHour()) * 60U) + ds3231GetMinute();
-  if (key == s_lastTimeKey) {
+  const bool overrideChanged = (s_primaryOverride != s_lastPrimaryOverride);
+  const bool timeChanged = !s_primaryOverride && (key != s_lastTimeKey);
+  if (!overrideChanged && !timeChanged) {
     return;
   }
-  const bool firstFrame = (s_lastTimeKey == 0xFFFF);  // после старта/теста — без анимации
+  const bool firstFrame = (s_lastTimeKey == 0xFFFF) && !overrideChanged;  // после старта — без анимации
   s_lastTimeKey = key;
+  s_lastPrimaryOverride = s_primaryOverride;
   if (!firstFrame) {
     segAnimStart(s_primAnim, PRIM_DIGITS, s_lastWritten, masks, dots, now);
   }
