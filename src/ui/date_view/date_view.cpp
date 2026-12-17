@@ -23,7 +23,18 @@
 static SecondaryId s_savedSecondary = SecondaryId::TEMP;
 static bool s_active = false;
 static uint32_t s_startMs = 0;
-static uint32_t s_showMs = DATE_VIEW_SHOW_MS;  // Pr18: длительность показа, мс
+static uint32_t s_manualShowMs = DATE_VIEW_SHOW_MS;
+static uint32_t s_showMs = DATE_VIEW_SHOW_MS;
+static uint32_t s_autoShowMs = DATE_VIEW_AUTO_SHOW_MS;
+static uint16_t s_lastAutoMinuteKey = 0xFFFF;
+static bool s_autoEnabled = false;
+
+static bool hasOtherButtonEvent() {
+  return buttonClicked(ButtonId::UP) || buttonHeld(ButtonId::UP) || buttonStep(ButtonId::UP) ||
+         buttonClicked(ButtonId::SELECT) || buttonHeld(ButtonId::SELECT) || buttonStep(ButtonId::SELECT) ||
+         buttonMultiClicked(ButtonId::SELECT, 1) || buttonMultiClicked(ButtonId::SELECT, 2) ||
+         buttonMultiClicked(ButtonId::SELECT, 3);
+}
 
 // ДД.ММ. на главные разряды: override четырёх символов + точки после ДД и ММ
 static void showDatePrimary() {
@@ -33,12 +44,13 @@ static void showDatePrimary() {
   displaySetPrimaryDp(DATE_VIEW_PRIMARY_DP_MASK);
 }
 
-static void enterDateView() {
+static void enterDateView(uint32_t showMs) {
   s_savedSecondary = displayGetSecondaryActive();
   displaySetSecondaryActive(SecondaryId::YEAR);  // ГГГГ на доп. индикаторах
   showDatePrimary();
   secondDotsBlinkOff();  // секундные точки гаснут на время показа
   s_startMs = millis();
+  s_showMs = showMs;
   s_active = true;
 }
 
@@ -64,13 +76,30 @@ void updateDateView() {
       return;  // идёт настройка времени/параметров/будильника/расписания или
                // показ времени будильника — это не режим часов
     }
-    if (buttonClicked(ButtonId::DOWN) && isDs3231Ok()) {
-      enterDateView();
+    if (!isDs3231Ok()) {
+      return;
+    }
+    if (buttonClicked(ButtonId::DOWN)) {
+      enterDateView(s_manualShowMs);
+      return;
+    }
+
+    const uint16_t minuteKey =
+        (static_cast<uint16_t>(ds3231GetHour()) * DATE_VIEW_MINUTES_PER_HOUR) + ds3231GetMinute();
+    if (s_autoEnabled && !hasOtherButtonEvent() && ds3231GetSecond() == DATE_VIEW_AUTO_SHOW_SECOND &&
+        minuteKey != s_lastAutoMinuteKey) {
+      s_lastAutoMinuteKey = minuteKey;
+      enterDateView(s_autoShowMs);
     }
     return;
   }
 
-  // активны: повторные нажатия DOWN игнорируем — таймер не продлевается
+  if (hasOtherButtonEvent()) {
+    exitDateView();
+    return;
+  }
+
+  // Нажатия DOWN во время показа игнорируются — таймер не продлевается.
   if (millis() - s_startMs >= s_showMs) {
     exitDateView();
   }
@@ -85,5 +114,18 @@ void dateViewSetShowDuration(uint8_t seconds) {
   if (seconds == 0) {
     seconds = 1;
   }
-  s_showMs = static_cast<uint32_t>(seconds) * 1000U;
+  s_manualShowMs = static_cast<uint32_t>(seconds) * 1000U;
+}
+
+void dateViewSetAutoEnabled(bool enabled) {
+  s_autoEnabled = enabled;
+}
+
+void dateViewSetAutoShowDuration(uint8_t seconds) {
+  if (seconds < SETTINGS_DATEAUTODUR_MIN) {
+    seconds = SETTINGS_DATEAUTODUR_MIN;
+  } else if (seconds > SETTINGS_DATEAUTODUR_MAX) {
+    seconds = SETTINGS_DATEAUTODUR_MAX;
+  }
+  s_autoShowMs = static_cast<uint32_t>(seconds) * 1000U;
 }

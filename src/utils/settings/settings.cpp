@@ -80,12 +80,16 @@ static constexpr ParamDesc PARAMS[] = {
      0},  // Pr18: длительность показа даты, секунд
     {SETTINGS_ALARMVIEW_DEF, SETTINGS_ALARMVIEW_MIN, SETTINGS_ALARMVIEW_MAX, false, 1,
      0},  // Pr19: длительность показа будильника, секунд
+    {SETTINGS_DATEAUTO_DEF, SETTINGS_DATEAUTO_MIN, SETTINGS_DATEAUTO_MAX, false, 1,
+     0},  // Pr20: автопоказ даты вкл/выкл
+    {SETTINGS_DATEAUTODUR_DEF, SETTINGS_DATEAUTODUR_MIN, SETTINGS_DATEAUTODUR_MAX, false, 1,
+     0},  // Pr21: длительность автопоказа даты, секунд
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
 static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
 
-// Дефолты секундных параметров (Pr13/Pr14, Pr16–Pr19) алиасят
+// Дефолты секундных параметров (Pr13/Pr14, Pr16–Pr19, Pr21) алиасят
 // миллисекундные константы config.h делением на 1000 — значения обязаны
 // быть целыми секундами
 static_assert(DISPLAY_ROTATE_MS % 1000 == 0, "DISPLAY_ROTATE_MS must be a whole number of seconds");
@@ -93,29 +97,32 @@ static_assert(AUTO_BRIGHT_DELAY_MS % 1000 == 0, "AUTO_BRIGHT_DELAY_MS must be a 
 static_assert(DHT22_UPDATE_MS % 1000 == 0, "DHT22_UPDATE_MS must be a whole number of seconds");
 static_assert(BMP280_UPDATE_MS % 1000 == 0, "BMP280_UPDATE_MS must be a whole number of seconds");
 static_assert(DATE_VIEW_SHOW_MS % 1000 == 0, "DATE_VIEW_SHOW_MS must be a whole number of seconds");
+static_assert(DATE_VIEW_AUTO_SHOW_MS % 1000 == 0, "DATE_VIEW_AUTO_SHOW_MS must be a whole number of seconds");
 static_assert(ALARM_VIEW_SHOW_MS % 1000 == 0, "ALARM_VIEW_SHOW_MS must be a whole number of seconds");
 
 // Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
 // используются точками применения значений (settingsApplyAll)
-static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;        // Pr01: динамик вкл/выкл
-static constexpr uint8_t SETTINGS_PARAM_PRIM_ANIM = 2;    // Pr02: анимация главных разрядов
-static constexpr uint8_t SETTINGS_PARAM_SEC_ANIM = 3;     // Pr03: анимация ротации 8888
-static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMAX = 4;  // Pr04: яркость при ярком свете
-static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMIN = 5;  // Pr05: яркость в полной темноте
-static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCLO = 6;  // Pr06: нижняя граница ADC «ярко»
-static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCHI = 7;  // Pr07: верхняя граница ADC «темно»
-static constexpr uint8_t SETTINGS_PARAM_DOTS_BLINK = 8;   // Pr08: пиковая яркость мигания точек
-static constexpr uint8_t SETTINGS_PARAM_DOTS_FORCE = 9;   // Pr09: яркость форс-режима точек
-static constexpr uint8_t SETTINGS_PARAM_DOTS_NIGHT = 10;  // Pr10: ночная яркость мигания/форса
-static constexpr uint8_t SETTINGS_PARAM_BRDAY = 11;       // Pr11: дневная яркость табло
-static constexpr uint8_t SETTINGS_PARAM_BRNIGHT = 12;     // Pr12: ночная яркость табло
-static constexpr uint8_t SETTINGS_PARAM_ROTATE = 13;      // Pr13: период ротации 8888, секунд
-static constexpr uint8_t SETTINGS_PARAM_AUTOBRIGHT = 14;  // Pr14: задержка автояркости, секунд
-static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 15;    // Pr15: часовой пояс (смещение UTC−12)
-static constexpr uint8_t SETTINGS_PARAM_DHT = 16;         // Pr16: период опроса DHT22, секунд
-static constexpr uint8_t SETTINGS_PARAM_BMP = 17;         // Pr17: период опроса BMP280, секунд
-static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 18;    // Pr18: длительность показа даты, секунд
-static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 19;   // Pr19: длительность показа будильника, секунд
+static constexpr uint8_t SETTINGS_PARAM_SOUND = 1;         // Pr01: динамик вкл/выкл
+static constexpr uint8_t SETTINGS_PARAM_PRIM_ANIM = 2;     // Pr02: анимация главных разрядов
+static constexpr uint8_t SETTINGS_PARAM_SEC_ANIM = 3;      // Pr03: анимация ротации 8888
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMAX = 4;   // Pr04: яркость при ярком свете
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_BRMIN = 5;   // Pr05: яркость в полной темноте
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCLO = 6;   // Pr06: нижняя граница ADC «ярко»
+static constexpr uint8_t SETTINGS_PARAM_LIGHT_ADCHI = 7;   // Pr07: верхняя граница ADC «темно»
+static constexpr uint8_t SETTINGS_PARAM_DOTS_BLINK = 8;    // Pr08: пиковая яркость мигания точек
+static constexpr uint8_t SETTINGS_PARAM_DOTS_FORCE = 9;    // Pr09: яркость форс-режима точек
+static constexpr uint8_t SETTINGS_PARAM_DOTS_NIGHT = 10;   // Pr10: ночная яркость мигания/форса
+static constexpr uint8_t SETTINGS_PARAM_BRDAY = 11;        // Pr11: дневная яркость табло
+static constexpr uint8_t SETTINGS_PARAM_BRNIGHT = 12;      // Pr12: ночная яркость табло
+static constexpr uint8_t SETTINGS_PARAM_ROTATE = 13;       // Pr13: период ротации 8888, секунд
+static constexpr uint8_t SETTINGS_PARAM_AUTOBRIGHT = 14;   // Pr14: задержка автояркости, секунд
+static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 15;     // Pr15: часовой пояс (смещение UTC−12)
+static constexpr uint8_t SETTINGS_PARAM_DHT = 16;          // Pr16: период опроса DHT22, секунд
+static constexpr uint8_t SETTINGS_PARAM_BMP = 17;          // Pr17: период опроса BMP280, секунд
+static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 18;     // Pr18: длительность показа даты, секунд
+static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 19;    // Pr19: длительность показа будильника, секунд
+static constexpr uint8_t SETTINGS_PARAM_DATEAUTO = 20;     // Pr20: автопоказ даты вкл/выкл
+static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 21;  // Pr21: длительность автопоказа даты, секунд
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -314,6 +321,9 @@ void settingsApplyAll() {
   // в секундах
   dateViewSetShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEVIEW)));
   alarmViewSetShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_ALARMVIEW)));
+  // Pr20/Pr21: автоматический показ даты — флаг и длительность в секундах
+  dateViewSetAutoEnabled(settingsGetValue(SETTINGS_PARAM_DATEAUTO) != 0);
+  dateViewSetAutoShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEAUTODUR)));
 }
 
 // Разовая миграция раскладки: часовой пояс переехал с Pr11 (слот 11) на Pr15.

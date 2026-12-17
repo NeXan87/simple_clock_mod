@@ -169,8 +169,11 @@
 // ================= DATE VIEW =================
 // (показ даты ДД.ММ.ГГГГ по клику DOWN в режиме часов)
 
-#define DATE_VIEW_SHOW_MS         5000  // длительность показа даты, мс (Pr18: параметр хранит секунды)
-#define DATE_VIEW_PRIMARY_DP_MASK 0x0A  // DP главных разрядов: точка после ДД (бит 1) и после ММ (бит 3)
+#define DATE_VIEW_SHOW_MS          5000  // длительность показа даты, мс (Pr18: параметр хранит секунды)
+#define DATE_VIEW_AUTO_SHOW_MS     3000  // длительность автоматического показа даты, мс (Pr21)
+#define DATE_VIEW_AUTO_SHOW_SECOND 30    // секунда каждой минуты для автоматического показа
+#define DATE_VIEW_MINUTES_PER_HOUR 60    // минут в часе для отслеживания автопоказа
+#define DATE_VIEW_PRIMARY_DP_MASK  0x0A  // DP главных разрядов: точка после ДД (бит 1) и после ММ (бит 3)
 
 // ================= ALARM VIEW =================
 // (показ времени будильника ЧЧ:ММ по клику UP в режиме часов)
@@ -198,7 +201,7 @@
 // ================= SETTINGS =================
 // (сохранение параметров в EEPROM: слот 8 байт на параметр)
 
-#define SETTINGS_PARAMS_TOTAL 20  // максимум параметров (Pr00..Pr19)
+#define SETTINGS_PARAMS_TOTAL 22  // максимум параметров (Pr00..Pr21)
 #define SETTINGS_SLOT_SIZE    8   // размер слота одного параметра, байт
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
@@ -214,8 +217,9 @@
 // AUTO_BRIGHT_DELAY_MS), Pr15 — часовой пояс (дефолт — DS3231_TIMEZONE_H
 // секции DS3231), Pr16/Pr17 — периоды опроса DHT22 и BMP280 в секундах
 // (дефолты — DHT22_UPDATE_MS и BMP280_UPDATE_MS), Pr18/Pr19 — длительности
-// показа даты и времени будильника в секундах (дефолты — DATE_VIEW_SHOW_MS
-// и ALARM_VIEW_SHOW_MS)
+// показа даты по DOWN и времени будильника в секундах (дефолты — DATE_VIEW_SHOW_MS
+// и ALARM_VIEW_SHOW_MS), Pr20 — автопоказ даты вкл/выкл (дефолт вкл), Pr21 —
+// длительность автопоказа даты в секундах (дефолт — DATE_VIEW_AUTO_SHOW_MS)
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
@@ -261,21 +265,27 @@
 #define SETTINGS_AUTOBRIGHT_MIN 1                              // мин. задержка автояркости, секунд
 #define SETTINGS_AUTOBRIGHT_MAX 99                             // макс. задержка автояркости, секунд
 
-// Pr16–Pr19: периоды опроса датчиков и длительности показов — все хранят
+// Pr16–Pr21: периоды опроса датчиков и длительности показов — все хранят
 // СЕКУНДЫ (дефолты алиасят миллисекундные константы), шаг правки — 1.
 // Минимум Pr16 — 2 с: физминимум DHT22 между чтениями (см. DHT22_UPDATE_MS).
-#define SETTINGS_DHT_DEF       (DHT22_UPDATE_MS / 1000)     // Pr16: опрос DHT22, секунд
-#define SETTINGS_DHT_MIN       2                            // мин. период опроса DHT22, секунд (физминимум)
-#define SETTINGS_DHT_MAX       99                           // макс. период опроса DHT22, секунд
-#define SETTINGS_BMP_DEF       (BMP280_UPDATE_MS / 1000)    // Pr17: опрос BMP280, секунд
-#define SETTINGS_BMP_MIN       1                            // мин. период опроса BMP280, секунд
-#define SETTINGS_BMP_MAX       99                           // макс. период опроса BMP280, секунд
-#define SETTINGS_DATEVIEW_DEF  (DATE_VIEW_SHOW_MS / 1000)   // Pr18: показ даты, секунд
-#define SETTINGS_DATEVIEW_MIN  1                            // мин. длительность показа даты, секунд
-#define SETTINGS_DATEVIEW_MAX  99                           // макс. длительность показа даты, секунд
-#define SETTINGS_ALARMVIEW_DEF (ALARM_VIEW_SHOW_MS / 1000)  // Pr19: показ будильника, секунд
-#define SETTINGS_ALARMVIEW_MIN 1                            // мин. длительность показа будильника, секунд
-#define SETTINGS_ALARMVIEW_MAX 99                           // макс. длительность показа будильника, секунд
+#define SETTINGS_DHT_DEF         (DHT22_UPDATE_MS / 1000)         // Pr16: опрос DHT22, секунд
+#define SETTINGS_DHT_MIN         2                                // мин. период опроса DHT22, секунд (физминимум)
+#define SETTINGS_DHT_MAX         99                               // макс. период опроса DHT22, секунд
+#define SETTINGS_BMP_DEF         (BMP280_UPDATE_MS / 1000)        // Pr17: опрос BMP280, секунд
+#define SETTINGS_BMP_MIN         1                                // мин. период опроса BMP280, секунд
+#define SETTINGS_BMP_MAX         99                               // макс. период опроса BMP280, секунд
+#define SETTINGS_DATEVIEW_DEF    (DATE_VIEW_SHOW_MS / 1000)       // Pr18: показ даты, секунд
+#define SETTINGS_DATEVIEW_MIN    1                                // мин. длительность показа даты, секунд
+#define SETTINGS_DATEVIEW_MAX    99                               // макс. длительность показа даты, секунд
+#define SETTINGS_ALARMVIEW_DEF   (ALARM_VIEW_SHOW_MS / 1000)      // Pr19: показ будильника, секунд
+#define SETTINGS_ALARMVIEW_MIN   1                                // мин. длительность показа будильника, секунд
+#define SETTINGS_ALARMVIEW_MAX   99                               // макс. длительность показа будильника, секунд
+#define SETTINGS_DATEAUTO_DEF    1                                // Pr20: автопоказ даты включён
+#define SETTINGS_DATEAUTO_MIN    0                                // Pr20: отключить автопоказ даты
+#define SETTINGS_DATEAUTO_MAX    1                                // Pr20: включить автопоказ даты
+#define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr21: автопоказ даты, секунд
+#define SETTINGS_DATEAUTODUR_MIN 1                                // Pr21: мин. длительность автопоказа, секунд
+#define SETTINGS_DATEAUTODUR_MAX 10                               // Pr21: макс. длительность автопоказа, секунд
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,
@@ -299,14 +309,14 @@
 
 #define ALARM_EEPROM_ADDR \
   (SETTINGS_PARAMS_TOTAL * SETTINGS_SLOT_SIZE)  // слот после карты параметров
-                                                // (адрес 800)
+                                                // (адрес 176)
 #define ALARM_IDLE_MS     15000                 // таймаут бездействия редактора будильника
 #define ALARM_AUTO_OFF_MS 600000UL              // автоотключение сигнала, 10 минут
 
 // ================= SHIFT =================
 // (расписание смен: уведомления начала и конца смены и обеда)
 
-#define SHIFT_EEPROM_ADDR (ALARM_EEPROM_ADDR + 8)  // слот после слота будильника (адрес 808)
+#define SHIFT_EEPROM_ADDR (ALARM_EEPROM_ADDR + 8)  // слот после слота будильника (адрес 184)
 
 // ================= SHIFT SET =================
 // (редактор времён расписания: вход кликом SELECT, перебор времён, правка)

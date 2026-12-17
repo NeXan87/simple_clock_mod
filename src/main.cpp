@@ -48,12 +48,12 @@ void loop() {
   updateBmp280();
   updateBuzzer();
   updateAlarm();
+  updateDateView();
   updateShift();
   updateTimeSet();
   updateParamSet();
   updateAlarmSet();
   updateShiftSet();
-  updateDateView();
   updateAlarmView();
   updateDisplay();
 }
