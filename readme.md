@@ -4,7 +4,7 @@
 ![Arduino Nano](https://img.shields.io/badge/Arduino-Nano%20%7C%20ATmega328P-00979D?style=flat-square&logo=arduino&logoColor=white)
 ![PlatformIO](https://img.shields.io/badge/PlatformIO-build%20with-orange?style=flat-square&logo=platformio&logoColor=white)
 
-Настольные часы на Arduino Nano (ATmega328P): 8-разрядное 7-сегментное табло на MAX7219, RTC DS3231, датчики температуры/влажности DHT22 и давления BMP280, автоматическая яркость по фоторезистору, будильник и расписание рабочих смен. Все пины, тайминги и дефолты собраны в одном месте — `src/config.h`.
+Часы на Arduino Nano (ATmega328P): 8-разрядное 7-сегментное табло на MAX7219, RTC DS3231, датчики температуры/влажности DHT22 и давления BMP280, автоматическая яркость по фоторезистору, будильник и расписание рабочих смен. Все пины, тайминги и дефолты собраны в одном месте — `src/config.h`.
 
 ![Часы в сборе](photos/assembled.jpg)
 ![Часы в сборе](photos/assembled_2.jpg)
