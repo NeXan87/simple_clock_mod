@@ -3,7 +3,6 @@
 
 #include <Arduino.h>
 #include <SPI.h>
-#include <shMAX72xxMini.h>
 
 #include "config.h"
 
@@ -15,11 +14,6 @@ static_assert(((1U << DISPLAY_DIGIT_H1) | (1U << DISPLAY_DIGIT_H2) | (1U << DISP
                (1U << DISPLAY_DIGIT_S3) | (1U << DISPLAY_DIGIT_S4)) == 0xFF,
               "DISPLAY_DIGIT_* mapping must cover 0..7 without duplicates");
 
-// ---------- тонкая обёртка над shMAX72xxMini ----------
-// Если в вашей версии библиотеки имена методов отличаются — править только
-// этот блок, остальной код к библиотеке не привязан.
-static shMAX72xx7Segment<DISPLAY_LOAD_PIN, 1, 8> disp;
-
 static void halSend(uint8_t reg, uint8_t val) {
   SPI.beginTransaction(SPISettings(DISPLAY_SPI_HZ, MSBFIRST, SPI_MODE0));
   digitalWrite(DISPLAY_LOAD_PIN, LOW);
@@ -29,17 +23,8 @@ static void halSend(uint8_t reg, uint8_t val) {
   SPI.endTransaction();
 }
 
-static void halSetDigit(uint8_t physDigit, uint8_t mask, bool dot) {
-  // точка — старший бит маски сегментов; если у библиотеки есть отдельный
-  // showDot(), можно перейти на него, инвариант тот же
-  disp.setChar(physDigit, mask | (dot ? 0x80 : 0x00));
-}
-
-static void halFlush() {
-  disp.update();
-}
-
 // ---------- регистры MAX7219/7221 (протокол одинаков) ----------
+static constexpr uint8_t REG_DIGIT_0 = 0x01;
 static constexpr uint8_t REG_DECODE_MODE = 0x09;
 static constexpr uint8_t REG_INTENSITY = 0x0A;
 static constexpr uint8_t REG_SCAN_LIMIT = 0x0B;
@@ -124,6 +109,7 @@ static constexpr uint8_t SEC_DIGITS[4] = {DISPLAY_DIGIT_S1, DISPLAY_DIGIT_S2, DI
 static SegAnim s_primAnim = segAnimFromConfig(DISPLAY_PRIMARY_ANIM);
 static SegAnim s_secAnim = segAnimFromConfig(DISPLAY_SECONDARY_ANIM);
 static uint8_t s_lastWritten[8] = {0, 0, 0, 0, 0, 0, 0, 0};  // последний записанный кадр
+static uint8_t s_lastOutput[8] = {};                         // байты регистров цифр, отправленные в MAX72xx
 static uint16_t s_lastTimeKey = 0xFFFF;                      // минута суток 0..1439; 0xFFFF = ещё не считали
 static bool s_lastPrimaryOverride = false;                   // режим главных разрядов предыдущего кадра
 static SecondaryId s_lastSecShown = SecondaryId::COUNT;      // COUNT = ещё не показывали
@@ -419,10 +405,13 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
 // Запись кадра в чип и запоминание его как «последнего показанного»
 static void writeFrame(const uint8_t masks[8], const bool dots[8]) {
   for (uint8_t d = 0; d < 8; d++) {
-    halSetDigit(d, masks[d], dots[d]);
+    const uint8_t value = masks[d] | (dots[d] ? 0x80 : 0x00);
+    if (value != s_lastOutput[d]) {
+      halSend(static_cast<uint8_t>(REG_DIGIT_0 + d), value);
+      s_lastOutput[d] = value;
+    }
     s_lastWritten[d] = masks[d];
   }
-  halFlush();
 }
 
 // Триггер главных разрядов: смена минуты в режиме часов или вход/выход из
@@ -465,7 +454,6 @@ static void maybeStartSecondaryAnim(const uint8_t masks[8], const bool dots[8], 
 
 // ---------- API ----------
 void initDisplay() {
-  disp.init();  // до конфигурирования регистров: init может прописать свои дефолты
   SPI.begin();
   pinMode(DISPLAY_LOAD_PIN, OUTPUT);
   digitalWrite(DISPLAY_LOAD_PIN, HIGH);
@@ -478,9 +466,9 @@ void initDisplay() {
   halSend(REG_INTENSITY, s_dayBright);
 
   for (uint8_t d = 0; d < 8; d++) {
-    halSetDigit(d, 0x00, false);
+    halSend(static_cast<uint8_t>(REG_DIGIT_0 + d), 0x00);
+    s_lastOutput[d] = 0x00;
   }
-  halFlush();
 
   // тест индикаторов: все сегменты и точки, максимум яркости;
   // выключение — в updateDisplay() по истечении DISPLAY_TEST_MS
