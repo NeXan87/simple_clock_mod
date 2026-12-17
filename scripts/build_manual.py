@@ -192,7 +192,7 @@ def table(headers, rows, widths_cm=None, center_cols=None):
 
 
 # --- титульный лист ---
-title = doc.add_heading("Часы настольные на базе Arduino Nano", 1)
+title = doc.add_heading("Часы на базе Arduino Nano", 1)
 title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 title.runs[0].font.size = Pt(22)
 p("Руководство по эксплуатации", bold=True, center=True, size=16)
