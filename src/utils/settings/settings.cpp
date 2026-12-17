@@ -32,14 +32,18 @@ struct Slot {
 };
 static_assert(sizeof(Slot) == SETTINGS_SLOT_SIZE, "Slot layout must match SETTINGS_SLOT_SIZE");
 
+// Упаковка убирает выравнивание uint16_t на хосте и сохраняет размер AVR.
+#pragma pack(push, 1)
 struct ParamDesc {
   uint16_t def;  // дефолт из config.h (копия define)
   uint16_t min;
   uint16_t max;
   bool isTime;
-  uint16_t step;  // шаг правки кнопками UP/DOWN в редакторе
-  int16_t bias;   // смещение отображения: на табло показывается value − bias
+  uint8_t step;  // шаг правки кнопками UP/DOWN в редакторе
+  int8_t bias;   // смещение отображения: на табло показывается value − bias
 };
+#pragma pack(pop)
+static_assert(sizeof(ParamDesc) == 9, "ParamDesc should stay compact");
 
 // Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
 // заполнять ПОДРЯД с нулевого индекса. Формат записи:

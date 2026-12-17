@@ -6,34 +6,46 @@
 
 // ---- мелодия будильника: Super Mario Bros (Overworld), Koji Kondo ----
 // Перенос аранжировки Robson Couto (github.com/robsoncouto/arduino-songs),
-// финал — «game over»-фраза. 321 нота занимает ~1 КБ, поэтому таблица
-// хранится во flash (PROGMEM): в ОЗУ ATmega328 она заняла бы половину
+// финал — «game over»-фраза. Таблица из 321 ноты хранится во flash (PROGMEM):
+// в ОЗУ ATmega328 она заняла бы почти треть
 // памяти. Длительности — делители целой ноты: 1 = целая, 2 = половина,
 // 4 = четверть, 8 = восьмая; отрицательное значение — пунктирная нота
 // (длится в полтора раза дольше). Частота 0 — пауза.
 
-// частоты нот мелодии будильника, Гц (используемые октавы 4–5)
-static constexpr uint16_t BUZZER_ALARM_NOTE_REST = 0;
-static constexpr uint16_t BUZZER_ALARM_NOTE_C4 = 262;
-static constexpr uint16_t BUZZER_ALARM_NOTE_D4 = 294;
-static constexpr uint16_t BUZZER_ALARM_NOTE_E4 = 330;
-static constexpr uint16_t BUZZER_ALARM_NOTE_G4 = 392;
-static constexpr uint16_t BUZZER_ALARM_NOTE_GS4 = 415;
-static constexpr uint16_t BUZZER_ALARM_NOTE_A4 = 440;
-static constexpr uint16_t BUZZER_ALARM_NOTE_AS4 = 466;
-static constexpr uint16_t BUZZER_ALARM_NOTE_B4 = 494;
-static constexpr uint16_t BUZZER_ALARM_NOTE_C5 = 523;
-static constexpr uint16_t BUZZER_ALARM_NOTE_D5 = 587;
-static constexpr uint16_t BUZZER_ALARM_NOTE_DS5 = 622;
-static constexpr uint16_t BUZZER_ALARM_NOTE_E5 = 659;
-static constexpr uint16_t BUZZER_ALARM_NOTE_F5 = 698;
-static constexpr uint16_t BUZZER_ALARM_NOTE_FS5 = 740;
-static constexpr uint16_t BUZZER_ALARM_NOTE_G5 = 784;
-static constexpr uint16_t BUZZER_ALARM_NOTE_A5 = 880;
+// Идентификаторы высоты: 0 — пауза; остальные индексы ссылаются на таблицу частот.
+static constexpr uint8_t BUZZER_ALARM_NOTE_REST = 0;
+static constexpr uint8_t BUZZER_ALARM_NOTE_C4 = 1;
+static constexpr uint8_t BUZZER_ALARM_NOTE_D4 = 2;
+static constexpr uint8_t BUZZER_ALARM_NOTE_E4 = 3;
+static constexpr uint8_t BUZZER_ALARM_NOTE_G4 = 4;
+static constexpr uint8_t BUZZER_ALARM_NOTE_GS4 = 5;
+static constexpr uint8_t BUZZER_ALARM_NOTE_A4 = 6;
+static constexpr uint8_t BUZZER_ALARM_NOTE_AS4 = 7;
+static constexpr uint8_t BUZZER_ALARM_NOTE_B4 = 8;
+static constexpr uint8_t BUZZER_ALARM_NOTE_C5 = 9;
+static constexpr uint8_t BUZZER_ALARM_NOTE_D5 = 10;
+static constexpr uint8_t BUZZER_ALARM_NOTE_DS5 = 11;
+static constexpr uint8_t BUZZER_ALARM_NOTE_E5 = 12;
+static constexpr uint8_t BUZZER_ALARM_NOTE_F5 = 13;
+static constexpr uint8_t BUZZER_ALARM_NOTE_FS5 = 14;
+static constexpr uint8_t BUZZER_ALARM_NOTE_G5 = 15;
+static constexpr uint8_t BUZZER_ALARM_NOTE_A5 = 16;
 
-// Таблица нот: {частота, длительность}. Лежит во flash — чтение только через
-// buzzerAlarmNoteRead(), прямой доступ к элементам невозможен
-static const BuzzerAlarmNote BUZZER_ALARM_MELODY[] PROGMEM = {
+static const uint16_t BUZZER_ALARM_FREQUENCIES[] PROGMEM = {
+    0, 262, 294, 330, 392, 415, 440, 466, 494, 523, 587, 622, 659, 698, 740, 784, 880,
+};
+static_assert(sizeof(BUZZER_ALARM_FREQUENCIES) / sizeof(BUZZER_ALARM_FREQUENCIES[0]) == BUZZER_ALARM_NOTE_A5 + 1,
+              "Frequency table must match note IDs");
+
+struct EncodedBuzzerAlarmNote {
+  uint8_t pitch;
+  int8_t divider;
+};
+static_assert(sizeof(EncodedBuzzerAlarmNote) == 2, "Encoded alarm notes must use two bytes");
+
+// Таблица нот: {индекс частоты, длительность}. Лежит во flash — чтение только
+// через buzzerAlarmNoteRead(), прямой доступ к элементам невозможен.
+static const EncodedBuzzerAlarmNote BUZZER_ALARM_MELODY[] PROGMEM = {
     // такт 1: главная фраза
     {BUZZER_ALARM_NOTE_E5, 8},
     {BUZZER_ALARM_NOTE_E5, 8},
@@ -384,7 +396,8 @@ uint16_t buzzerAlarmMelodyLength() {
 
 BuzzerAlarmNote buzzerAlarmNoteRead(uint16_t index) {
   BuzzerAlarmNote note{};
-  note.freqHz = pgm_read_word(&BUZZER_ALARM_MELODY[index].freqHz);
+  const uint8_t pitch = pgm_read_byte(&BUZZER_ALARM_MELODY[index].pitch);
+  note.freqHz = pgm_read_word(&BUZZER_ALARM_FREQUENCIES[pitch]);
   note.divider = static_cast<int8_t>(pgm_read_byte(&BUZZER_ALARM_MELODY[index].divider));
   return note;
 }
