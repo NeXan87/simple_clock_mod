@@ -1041,26 +1041,23 @@ void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
   s_fakeBmpPressurePa = 100100;
   ++s_fakeBmpPressureSampleId;
   updateWeatherForecast();
-  TEST_ASSERT_FALSE(s_displayRainError);
+  TEST_ASSERT_TRUE(s_displayRainError);
   TEST_ASSERT_EQUAL_INT16(0, s_displayRainValue);
 
-  s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
-  for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT; ++index) {
-    s_fakeBmpPressurePa = 100000;
+  for (uint8_t point = 1; point < WEATHER_FORECAST_HISTORY_COUNT; ++point) {
+    s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
     ++s_fakeBmpPressureSampleId;
-    updateWeatherForecast();
+    for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT; ++index) {
+      s_fakeBmpPressurePa = 100000;
+      if (index != 0) {
+        ++s_fakeBmpPressureSampleId;
+      }
+      updateWeatherForecast();
+    }
+    TEST_ASSERT_EQUAL(point < WEATHER_FORECAST_HISTORY_COUNT - 1, s_displayRainError);
   }
-  TEST_ASSERT_EQUAL_INT16(0, s_displayRainValue);
-
-  s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
-  s_fakeBmpPressurePa = 100000;
-  ++s_fakeBmpPressureSampleId;
-  updateWeatherForecast();
-  TEST_ASSERT_EQUAL_INT16(3, s_displayRainValue);
-
-  s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
-  updateWeatherForecast();
-  TEST_ASSERT_EQUAL_INT16(3, s_displayRainValue);
+  TEST_ASSERT_FALSE(s_displayRainError);
+  TEST_ASSERT_EQUAL_INT16(5, s_displayRainValue);
 }
 
 void testWeatherForecastPr22DisablesAndRestartsHistory() {

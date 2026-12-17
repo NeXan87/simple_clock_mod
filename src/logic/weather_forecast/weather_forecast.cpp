@@ -17,7 +17,7 @@ static uint8_t s_sampleWriteIdx = 0;
 static uint8_t s_lastSampleId = 0;
 static uint8_t s_lastForecastSampleId = 0;
 static uint32_t s_pressureHistory[WEATHER_FORECAST_HISTORY_COUNT] = {};
-static bool s_historyReady = false;
+static uint8_t s_historyCount = 0;
 static uint32_t s_lastTrendMs = 0;
 
 static_assert(WEATHER_FORECAST_HISTORY_COUNT == 6, "Least-squares coefficients require six history points");
@@ -48,11 +48,9 @@ static int16_t calculateRain() {
 }
 
 static void storeTrendPoint(uint32_t averagePressure, uint8_t sampleId, uint32_t now) {
-  if (!s_historyReady) {
-    for (uint32_t& pressure : s_pressureHistory) {
-      pressure = averagePressure;
-    }
-    s_historyReady = true;
+  if (s_historyCount < WEATHER_FORECAST_HISTORY_COUNT) {
+    s_pressureHistory[s_historyCount] = averagePressure;
+    ++s_historyCount;
   } else {
     memmove(s_pressureHistory, s_pressureHistory + 1,
             (WEATHER_FORECAST_HISTORY_COUNT - 1) * sizeof(s_pressureHistory[0]));
@@ -61,15 +59,17 @@ static void storeTrendPoint(uint32_t averagePressure, uint8_t sampleId, uint32_t
 
   s_lastTrendMs = now;
   s_lastForecastSampleId = sampleId;
-  displaySetSecondary(SecondaryId::RAIN, calculateRain());
-  displaySetSecondaryError(SecondaryId::RAIN, false);
+  if (s_historyCount == WEATHER_FORECAST_HISTORY_COUNT) {
+    displaySetSecondary(SecondaryId::RAIN, calculateRain());
+    displaySetSecondaryError(SecondaryId::RAIN, false);
+  }
 }
 
 void initWeatherForecast() {
   resetSamples();
   s_lastSampleId = bmp280GetPressureSampleId();
   s_lastForecastSampleId = s_lastSampleId;
-  s_historyReady = false;
+  s_historyCount = 0;
   s_lastTrendMs = millis();
   s_restartPending = false;
   displaySetSecondaryError(SecondaryId::RAIN, true);
@@ -85,7 +85,7 @@ void updateWeatherForecast() {
     resetSamples();
     s_lastSampleId = bmp280GetPressureSampleId();
     s_lastForecastSampleId = s_lastSampleId;
-    s_historyReady = false;
+    s_historyCount = 0;
     s_lastTrendMs = millis();
     s_restartPending = false;
     displaySetSecondaryError(SecondaryId::RAIN, true);
@@ -120,7 +120,7 @@ void updateWeatherForecast() {
 
   const uint32_t now = millis();
   const uint32_t averagePressure = s_sampleSum / WEATHER_FORECAST_AVERAGE_COUNT;
-  if (!s_historyReady) {
+  if (s_historyCount == 0) {
     storeTrendPoint(averagePressure, sampleId, now);
     return;
   }
