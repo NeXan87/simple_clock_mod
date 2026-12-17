@@ -352,14 +352,16 @@
 // ================= WEATHER FORECAST =================
 // (прогноз изменения давления на дополнительном индикаторе)
 
-#define WEATHER_FORECAST_SAMPLE_INTERVAL_MS 600000UL  // интервал точек тренда: 10 минут
-#define WEATHER_FORECAST_AVERAGE_COUNT      10        // измерений в скользящем среднем
-#define WEATHER_FORECAST_HISTORY_COUNT      6         // точек для аппроксимации
-#define WEATHER_FORECAST_DELTA_LIMIT_PA     250       // порог значимого изменения за час, Па
-#define WEATHER_FORECAST_LS_EDGE_WEIGHT     5         // коэффициент крайних пар для 6 точек
-#define WEATHER_FORECAST_LS_INNER_WEIGHT    3         // коэффициент внутренних пар для 6 точек
-#define WEATHER_FORECAST_LS_DENOMINATOR     35        // знаменатель наклона для 6 равноотстоящих точек
-#define WEATHER_FORECAST_LS_DELTA_LIMIT                                                                           \
-  (((WEATHER_FORECAST_DELTA_LIMIT_PA * WEATHER_FORECAST_LS_DENOMINATOR) + (WEATHER_FORECAST_HISTORY_COUNT - 1)) / \
-   WEATHER_FORECAST_HISTORY_COUNT)       // порог в единицах взвешенного наклона
+#define WEATHER_FORECAST_SAMPLE_INTERVAL_MS 1800000UL  // интервал точек тренда: 30 минут
+#define WEATHER_FORECAST_AVERAGE_COUNT      10         // измерений в скользящем среднем
+#define WEATHER_FORECAST_HISTORY_COUNT      6          // точек для аппроксимации (окно 150 минут)
+#define WEATHER_FORECAST_DELTA_LIMIT_PA     250        // порог значимого изменения за час, Па
+#define WEATHER_FORECAST_LS_EDGE_WEIGHT     5          // коэффициент крайних пар для 6 точек
+#define WEATHER_FORECAST_LS_INNER_WEIGHT    3          // коэффициент внутренних пар для 6 точек
+#define WEATHER_FORECAST_LS_DENOMINATOR     35         // знаменатель наклона для 6 равноотстоящих точек
+#define WEATHER_FORECAST_INTERVALS_PER_H    (3600000UL / WEATHER_FORECAST_SAMPLE_INTERVAL_MS)  // интервалов в часе
+#define WEATHER_FORECAST_LS_DELTA_LIMIT                                         \
+  (((1UL * WEATHER_FORECAST_DELTA_LIMIT_PA * WEATHER_FORECAST_LS_DENOMINATOR) + \
+    (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                   \
+   WEATHER_FORECAST_INTERVALS_PER_H)     // порог в единицах взвешенного наклона
 #define WEATHER_FORECAST_RAIN_SCALE 100  // предел шкалы прогноза −100..100

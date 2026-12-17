@@ -1057,7 +1057,7 @@ void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
     TEST_ASSERT_EQUAL(point < WEATHER_FORECAST_HISTORY_COUNT - 1, s_displayRainError);
   }
   TEST_ASSERT_FALSE(s_displayRainError);
-  TEST_ASSERT_EQUAL_INT16(5, s_displayRainValue);
+  TEST_ASSERT_EQUAL_INT16(1, s_displayRainValue);
 }
 
 void testWeatherForecastPr22DisablesAndRestartsHistory() {

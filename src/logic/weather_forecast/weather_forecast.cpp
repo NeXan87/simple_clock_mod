@@ -28,22 +28,35 @@ static void resetSamples() {
   s_sampleWriteIdx = 0;
 }
 
+static void restartTrend() {
+  resetSamples();
+  s_lastSampleId = bmp280GetPressureSampleId();
+  s_lastForecastSampleId = s_lastSampleId;
+  s_historyCount = 0;
+  s_lastTrendMs = millis();
+  displaySetSecondaryError(SecondaryId::RAIN, true);
+}
+
 static int16_t calculateRain() {
   const int32_t edgeChange = static_cast<int32_t>(s_pressureHistory[5]) - static_cast<int32_t>(s_pressureHistory[0]);
   const int32_t innerChange = static_cast<int32_t>(s_pressureHistory[4]) - static_cast<int32_t>(s_pressureHistory[1]);
   const int32_t centerChange = static_cast<int32_t>(s_pressureHistory[3]) - static_cast<int32_t>(s_pressureHistory[2]);
   const int32_t weightedChange =
       (WEATHER_FORECAST_LS_EDGE_WEIGHT * edgeChange) + (WEATHER_FORECAST_LS_INNER_WEIGHT * innerChange) + centerChange;
-  if (weightedChange >= WEATHER_FORECAST_LS_DELTA_LIMIT) {
+  const int32_t deltaLimit = static_cast<int32_t>(WEATHER_FORECAST_LS_DELTA_LIMIT);
+  if (weightedChange >= deltaLimit) {
     return -WEATHER_FORECAST_RAIN_SCALE;
   }
-  if (weightedChange <= -WEATHER_FORECAST_LS_DELTA_LIMIT) {
+  if (weightedChange <= -deltaLimit) {
     return WEATHER_FORECAST_RAIN_SCALE;
   }
 
+  // наклон (взвешенный) → изменение за час: делим на 35 (знаменатель),
+  // умножаем на число интервалов в часе
   const int16_t weightedChangeNarrow = static_cast<int16_t>(weightedChange);
-  const int16_t deltaPa =
-      static_cast<int16_t>((weightedChangeNarrow * WEATHER_FORECAST_HISTORY_COUNT) / WEATHER_FORECAST_LS_DENOMINATOR);
+  const int16_t deltaPa = static_cast<int16_t>(
+      (static_cast<int32_t>(weightedChangeNarrow) * static_cast<int32_t>(WEATHER_FORECAST_INTERVALS_PER_H)) /
+      WEATHER_FORECAST_LS_DENOMINATOR);
   return static_cast<int16_t>((-deltaPa * WEATHER_FORECAST_RAIN_SCALE) / WEATHER_FORECAST_DELTA_LIMIT_PA);
 }
 
@@ -82,18 +95,12 @@ void updateWeatherForecast() {
   }
 
   if (s_restartPending) {
-    resetSamples();
-    s_lastSampleId = bmp280GetPressureSampleId();
-    s_lastForecastSampleId = s_lastSampleId;
-    s_historyCount = 0;
-    s_lastTrendMs = millis();
+    restartTrend();
     s_restartPending = false;
-    displaySetSecondaryError(SecondaryId::RAIN, true);
   }
 
   if (!isBmp280PressureValid()) {
-    resetSamples();
-    s_lastSampleId = bmp280GetPressureSampleId();
+    restartTrend();
     return;
   }
 
