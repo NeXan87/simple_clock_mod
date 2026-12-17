@@ -97,20 +97,21 @@
 // ================= DISPLAY =================
 // (8-разрядное табло на MAX7219/7221: ЧЧ:ММ + доп. 8888)
 
-#define DISPLAY_LOAD_PIN          10         // LOAD/CS драйвера
-#define DISPLAY_SPI_HZ            1000000UL  // скорость SPI (лимит чипа 10 МГц)
-#define DISPLAY_TEST_MS           2000       // тест индикаторов при старте, мс
-#define DISPLAY_UPDATE_MS         100        // период пересчёта буфера, мс
-#define DISPLAY_ROTATE_MS         4000       // ротация TEMP/HUMID/PRESSURE, мс (Pr13: параметр хранит секунды)
-#define DISPLAY_BLINK_ON_MS       500        // мигание: свечение, мс
-#define DISPLAY_BLINK_OFF_MS      500        // мигание: гашение, мс
-#define DISPLAY_FADE_MS           500        // плавный переход яркости, мс
-#define DISPLAY_BRIGHT_DAY        15         // дневная яркость (Pr11: дефолт параметра, шкала чипа 0..15)
-#define DISPLAY_BRIGHT_NIGHT      3          // ночная яркость (Pr12: дефолт параметра, 0 — не полный отказ)
-#define DISPLAY_TEMP_DECIMALS     0          // знаков после точки: 0 = целое, 1 = X.Y
-#define DISPLAY_HUMID_DECIMALS    0
-#define DISPLAY_PRESSURE_DECIMALS 0
-#define DISPLAY_PARAM_DECIMALS    0
+#define DISPLAY_LOAD_PIN               10         // LOAD/CS драйвера
+#define DISPLAY_SPI_HZ                 1000000UL  // скорость SPI (лимит чипа 10 МГц)
+#define DISPLAY_TEST_MS                2000       // тест индикаторов при старте, мс
+#define DISPLAY_UPDATE_MS              100        // период пересчёта буфера, мс
+#define DISPLAY_ROTATE_MS              4000       // ротация вторичных показаний, мс (Pr13: параметр хранит секунды)
+#define DISPLAY_SECONDARY_ROTATE_COUNT 4          // TEMP, HUMID, PRESSURE и RAIN
+#define DISPLAY_BLINK_ON_MS            500        // мигание: свечение, мс
+#define DISPLAY_BLINK_OFF_MS           500        // мигание: гашение, мс
+#define DISPLAY_FADE_MS                500        // плавный переход яркости, мс
+#define DISPLAY_BRIGHT_DAY             15         // дневная яркость (Pr11: дефолт параметра, шкала чипа 0..15)
+#define DISPLAY_BRIGHT_NIGHT           3          // ночная яркость (Pr12: дефолт параметра, 0 — не полный отказ)
+#define DISPLAY_TEMP_DECIMALS          0          // знаков после точки: 0 = целое, 1 = X.Y
+#define DISPLAY_HUMID_DECIMALS         0
+#define DISPLAY_PRESSURE_DECIMALS      0
+#define DISPLAY_PARAM_DECIMALS         0
 // маппинг ролей на физические разряды DIG0..DIG7
 #define DISPLAY_DIGIT_H1 0  // часы, старший
 #define DISPLAY_DIGIT_H2 1
@@ -130,7 +131,7 @@
 #define DISPLAY_ANIM_MS        300U  // длительность анимации перехода, мс
 #define DISPLAY_ANIM_FRAME_MS  40U   // шаг кадров анимации, мс (~25 кадров/с)
 #define DISPLAY_PRIMARY_ANIM   2U    // смена минуты на ЧЧ:ММ: ROLL_UP (параметр Pr02)
-#define DISPLAY_SECONDARY_ANIM 3U    // ротация TEMP→HUMID→PRESSURE: TWIST_FILL (параметр Pr03)
+#define DISPLAY_SECONDARY_ANIM 3U    // ротация вторичных показаний: TWIST_FILL (параметр Pr03)
 
 // ================= DHT22 =================
 // (датчик температуры и влажности DHT22, однопроводной протокол)
@@ -203,7 +204,7 @@
 // ================= SETTINGS =================
 // (сохранение параметров в EEPROM: слот 8 байт на параметр)
 
-#define SETTINGS_PARAMS_TOTAL 22  // максимум параметров (Pr00..Pr21)
+#define SETTINGS_PARAMS_TOTAL 23  // максимум параметров (Pr00..Pr22)
 #define SETTINGS_SLOT_SIZE    8   // размер слота одного параметра, байт
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
@@ -221,7 +222,8 @@
 // (дефолты — DHT22_UPDATE_MS и BMP280_UPDATE_MS), Pr18/Pr19 — длительности
 // показа даты по DOWN и времени будильника в секундах (дефолты — DATE_VIEW_SHOW_MS
 // и ALARM_VIEW_SHOW_MS), Pr20 — автопоказ даты вкл/выкл (дефолт вкл), Pr21 —
-// длительность автопоказа даты в секундах (дефолт — DATE_VIEW_AUTO_SHOW_MS)
+// длительность автопоказа даты в секундах (дефолт — DATE_VIEW_AUTO_SHOW_MS),
+// Pr22 — прогноз осадков (0 выкл., 1 вкл.).
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
@@ -253,7 +255,7 @@
 #define SETTINGS_DOTS_STEP      5                        // шаг правки Pr08–Pr10 кнопками UP/DOWN
 
 // Pr11/Pr12: яркости табло день/ночь по шкале чипа MAX7219 (диапазон общий,
-// шаг правки — 1); Pr13: период ротации TEMP→HUMID→PRESSURE и Pr14: задержка
+// шаг правки — 1); Pr13: период ротации вторичных показаний и Pr14: задержка
 // подтверждения день/ночь в автояркости — оба хранят СЕКУНДЫ (дефолты
 // алиасят миллисекундные константы), шаг правки — 1.
 #define SETTINGS_BRDAY_DEF      DISPLAY_BRIGHT_DAY             // Pr11: дневная яркость табло
@@ -288,6 +290,9 @@
 #define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr21: автопоказ даты, секунд
 #define SETTINGS_DATEAUTODUR_MIN 1                                // Pr21: мин. длительность автопоказа, секунд
 #define SETTINGS_DATEAUTODUR_MAX 10                               // Pr21: макс. длительность автопоказа, секунд
+#define SETTINGS_WEATHER_DEF     1                                // Pr22: прогноз осадков включён
+#define SETTINGS_WEATHER_MIN     0                                // Pr22: прогноз осадков выключен
+#define SETTINGS_WEATHER_MAX     1                                // Pr22: прогноз осадков включён
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,
@@ -309,11 +314,9 @@
 // ================= ALARM =================
 // (будильник: слот в EEPROM, срабатывание, автоотключение)
 
-#define ALARM_EEPROM_ADDR \
-  (SETTINGS_PARAMS_TOTAL * SETTINGS_SLOT_SIZE)  // слот после карты параметров
-                                                // (адрес 176)
-#define ALARM_IDLE_MS     15000                 // таймаут бездействия редактора будильника
-#define ALARM_AUTO_OFF_MS 600000UL              // автоотключение сигнала, 10 минут
+#define ALARM_EEPROM_ADDR (SETTINGS_PARAMS_TOTAL * SETTINGS_SLOT_SIZE)  // слот после карты параметров
+#define ALARM_IDLE_MS     15000                                         // таймаут бездействия редактора будильника
+#define ALARM_AUTO_OFF_MS 600000UL                                      // автоотключение сигнала, 10 минут
 
 // ================= SHIFT =================
 // (расписание смен: уведомления начала и конца смены и обеда)
@@ -325,3 +328,18 @@
 
 #define SHIFT_SET_IDLE_MS         15000  // таймаут бездействия: выход в режим часов, мс
 #define SHIFT_SET_DP_ENABLED_MASK 0x08   // DP 4-го разряда — «время включено»
+
+// ================= WEATHER FORECAST =================
+// (прогноз изменения давления на дополнительном индикаторе)
+
+#define WEATHER_FORECAST_SAMPLE_INTERVAL_MS 600000UL  // интервал точек тренда: 10 минут
+#define WEATHER_FORECAST_AVERAGE_COUNT      10        // измерений в скользящем среднем
+#define WEATHER_FORECAST_HISTORY_COUNT      6         // точек для аппроксимации
+#define WEATHER_FORECAST_DELTA_LIMIT_PA     250       // порог значимого изменения за час, Па
+#define WEATHER_FORECAST_LS_EDGE_WEIGHT     5         // коэффициент крайних пар для 6 точек
+#define WEATHER_FORECAST_LS_INNER_WEIGHT    3         // коэффициент внутренних пар для 6 точек
+#define WEATHER_FORECAST_LS_DENOMINATOR     35        // знаменатель наклона для 6 равноотстоящих точек
+#define WEATHER_FORECAST_LS_DELTA_LIMIT                                                                           \
+  (((WEATHER_FORECAST_DELTA_LIMIT_PA * WEATHER_FORECAST_LS_DENOMINATOR) + (WEATHER_FORECAST_HISTORY_COUNT - 1)) / \
+   WEATHER_FORECAST_HISTORY_COUNT)       // порог в единицах взвешенного наклона
+#define WEATHER_FORECAST_RAIN_SCALE 100  // предел шкалы прогноза −100..100

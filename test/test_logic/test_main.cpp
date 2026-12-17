@@ -4,6 +4,7 @@
 
 #include "config.h"
 #include "drivers/at24/at24.h"
+#include "drivers/bmp280/bmp280.h"
 #include "drivers/buttons/buttons.h"
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/buzzer/buzzer_melody.h"
@@ -15,6 +16,7 @@
 #include "logic/alarm/alarm.h"
 #include "logic/auto_bright/auto_bright.h"
 #include "logic/shift/shift.h"
+#include "logic/weather_forecast/weather_forecast.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
 #include "ui/time_set/time_set.h"
@@ -72,7 +74,13 @@ static uint8_t s_appliedDateDuration = 0;
 static uint8_t s_appliedAlarmDuration = 0;
 static bool s_appliedDateAuto = false;
 static uint8_t s_appliedDateAutoDuration = 0;
+static bool s_appliedRainForecastEnabled = true;
 static SecondaryId s_secondaryActive = SecondaryId::TEMP;
+static int16_t s_displayRainValue = 0;
+static bool s_displayRainError = false;
+static bool s_fakeBmpPressureValid = false;
+static uint32_t s_fakeBmpPressurePa = 0;
+static uint8_t s_fakeBmpPressureSampleId = 0;
 static bool s_dateViewActive = false;
 static bool s_alarmViewActive = false;
 static bool s_alarmSetActive = false;
@@ -241,6 +249,22 @@ void displaySetSecondaryActive(SecondaryId id) {
   s_secondaryActive = id;
 }
 
+void displaySetSecondary(SecondaryId id, int16_t value) {
+  if (id == SecondaryId::RAIN) {
+    s_displayRainValue = value;
+  }
+}
+
+void displaySetSecondaryError(SecondaryId id, bool on) {
+  if (id == SecondaryId::RAIN) {
+    s_displayRainError = on;
+  }
+}
+
+void displaySetRainForecastEnabled(bool on) {
+  s_appliedRainForecastEnabled = on;
+}
+
 SecondaryId displayGetSecondaryActive() {
   return s_secondaryActive;
 }
@@ -307,6 +331,18 @@ void dht22SetUpdatePeriod(uint8_t seconds) {
 
 void bmp280SetUpdatePeriod(uint8_t seconds) {
   s_appliedBmpPeriod = seconds;
+}
+
+uint32_t bmp280GetPressurePa() {
+  return s_fakeBmpPressurePa;
+}
+
+uint8_t bmp280GetPressureSampleId() {
+  return s_fakeBmpPressureSampleId;
+}
+
+bool isBmp280PressureValid() {
+  return s_fakeBmpPressureValid;
 }
 
 void dateViewSetShowDuration(uint8_t seconds) {
@@ -394,7 +430,13 @@ static void resetFakes() {
   s_appliedAlarmDuration = 0;
   s_appliedDateAuto = false;
   s_appliedDateAutoDuration = 0;
+  s_appliedRainForecastEnabled = true;
   s_secondaryActive = SecondaryId::TEMP;
+  s_displayRainValue = 0;
+  s_displayRainError = false;
+  s_fakeBmpPressureValid = false;
+  s_fakeBmpPressurePa = 0;
+  s_fakeBmpPressureSampleId = 0;
   s_dateViewActive = false;
   s_alarmViewActive = false;
   s_alarmSetActive = false;
@@ -443,6 +485,8 @@ void setUp() {
   initAlarm();
   initShift();
   initSettings();
+  weatherForecastSetEnabled(true);
+  initWeatherForecast();
   lightSensorSetBrightMax(LIGHT_SENSOR_BRIGHT_MAX);
   lightSensorSetBrightMin(LIGHT_SENSOR_BRIGHT_MIN);
   lightSensorSetAdcBright(LIGHT_SENSOR_ADC_BRIGHT);
@@ -821,12 +865,12 @@ void testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday() {
 
 void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_TRUE(settingsIsReady());
-  TEST_ASSERT_TRUE(settingsIsDefined(21));
-  TEST_ASSERT_FALSE(settingsIsDefined(22));
+  TEST_ASSERT_TRUE(settingsIsDefined(22));
+  TEST_ASSERT_FALSE(settingsIsDefined(23));
   TEST_ASSERT_FALSE(settingsIsStored(1));
-  TEST_ASSERT_FALSE(settingsIsStored(22));
+  TEST_ASSERT_FALSE(settingsIsStored(23));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_DEF, settingsGetValue(22));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(1));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_LIGHT_STEP, settingsGetStep(4));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(255));
@@ -840,6 +884,9 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   settingsGetRange(15, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, maxValue);
+  settingsGetRange(22, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_MAX, maxValue);
   settingsGetRange(255, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(0, minValue);
   TEST_ASSERT_EQUAL_UINT16(0, maxValue);
@@ -851,7 +898,9 @@ void testSettingsSetValueClampsValuesAndIgnoresUndefinedParam() {
   settingsSetValue(15, 100);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, settingsGetValue(15));
   settingsSetValue(22, 7);
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_MAX, settingsGetValue(22));
+  settingsSetValue(23, 7);
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(23));
 }
 
 void testSettingsSaveReloadAndRejectsCorruptCrc() {
@@ -921,7 +970,7 @@ void testSettingsResetDefaultsWritesAllStorableParams() {
   TEST_ASSERT_TRUE(settingsResetDefaults());
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
   TEST_ASSERT_FALSE(settingsIsStored(0));
-  for (uint8_t param = 1; param <= 21; ++param) {
+  for (uint8_t param = 1; param <= 22; ++param) {
     TEST_ASSERT_TRUE(settingsIsStored(param));
   }
   initSettings();
@@ -950,6 +999,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   settingsSetValue(19, 6);
   settingsSetValue(20, 0);
   settingsSetValue(21, 5);
+  settingsSetValue(22, 0);
   settingsApplyAll();
 
   TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
@@ -968,6 +1018,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   TEST_ASSERT_EQUAL_UINT8(6, s_appliedAlarmDuration);
   TEST_ASSERT_FALSE(s_appliedDateAuto);
   TEST_ASSERT_EQUAL_UINT8(5, s_appliedDateAutoDuration);
+  TEST_ASSERT_FALSE(s_appliedRainForecastEnabled);
 
   initLightSensor();
   sampleLightSensor(100);
@@ -976,6 +1027,56 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   sampleLightSensor(900);
   TEST_ASSERT_TRUE(isLightSensorDark());
   TEST_ASSERT_EQUAL_UINT8(20, getLightSensorBrightness());
+}
+
+void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
+  for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT - 1; ++index) {
+    s_fakeBmpPressurePa = 100000;
+    s_fakeBmpPressureValid = true;
+    ++s_fakeBmpPressureSampleId;
+    updateWeatherForecast();
+  }
+  TEST_ASSERT_TRUE(s_displayRainError);
+
+  s_fakeBmpPressurePa = 100100;
+  ++s_fakeBmpPressureSampleId;
+  updateWeatherForecast();
+  TEST_ASSERT_FALSE(s_displayRainError);
+  TEST_ASSERT_EQUAL_INT16(0, s_displayRainValue);
+
+  s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
+  for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT; ++index) {
+    s_fakeBmpPressurePa = 100000;
+    ++s_fakeBmpPressureSampleId;
+    updateWeatherForecast();
+  }
+  TEST_ASSERT_EQUAL_INT16(0, s_displayRainValue);
+
+  s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
+  s_fakeBmpPressurePa = 100000;
+  ++s_fakeBmpPressureSampleId;
+  updateWeatherForecast();
+  TEST_ASSERT_EQUAL_INT16(3, s_displayRainValue);
+
+  s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
+  updateWeatherForecast();
+  TEST_ASSERT_EQUAL_INT16(3, s_displayRainValue);
+}
+
+void testWeatherForecastPr22DisablesAndRestartsHistory() {
+  weatherForecastSetEnabled(false);
+  TEST_ASSERT_FALSE(s_appliedRainForecastEnabled);
+  s_fakeBmpPressureValid = true;
+  for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT; ++index) {
+    ++s_fakeBmpPressureSampleId;
+    updateWeatherForecast();
+  }
+  TEST_ASSERT_TRUE(s_displayRainError);
+
+  weatherForecastSetEnabled(true);
+  TEST_ASSERT_TRUE(s_appliedRainForecastEnabled);
+  updateWeatherForecast();
+  TEST_ASSERT_TRUE(s_displayRainError);
 }
 
 void testLightSensorWaitsForCompleteAveragingCycle() {
@@ -1316,6 +1417,8 @@ int main() {
   RUN_TEST(testSettingsRetriesEepromAcrossMillisWrap);
   RUN_TEST(testSettingsResetDefaultsWritesAllStorableParams);
   RUN_TEST(testSettingsApplyAllDispatchesConfiguredValuesToConsumers);
+  RUN_TEST(testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier);
+  RUN_TEST(testWeatherForecastPr22DisablesAndRestartsHistory);
   RUN_TEST(testLightSensorWaitsForCompleteAveragingCycle);
   RUN_TEST(testLightSensorMapsBrightIntermediateAndDarkLevels);
   RUN_TEST(testLightSensorUsesDarkHysteresisAtExitThreshold);

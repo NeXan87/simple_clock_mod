@@ -11,6 +11,7 @@
 #include "logic/alarm/alarm.h"
 #include "logic/auto_bright/auto_bright.h"
 #include "logic/shift/shift.h"
+#include "logic/weather_forecast/weather_forecast.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
@@ -35,6 +36,7 @@ void setup() {
   initDisplay();
   initDht22();
   initBmp280();
+  initWeatherForecast();
   initBuzzer();
 }
 
@@ -47,6 +49,7 @@ void loop() {
   updateAutoBright();
   updateDht22();
   updateBmp280();
+  updateWeatherForecast();
   updateBuzzer();
   updateAlarm();
   updateDateView();

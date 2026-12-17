@@ -45,6 +45,8 @@ static Bmp280Cal s_cal;
 static uint8_t s_sensorAddr = 0;
 static bool s_sensorFound = false;
 static uint16_t s_pressureMmHg = 0;
+static uint32_t s_pressurePa = 0;
+static uint8_t s_pressureSampleId = 0;
 static bool s_pressureValid = false;
 static int8_t s_tempC = 0;
 static bool s_tempValid = false;
@@ -166,6 +168,7 @@ static uint32_t compensatePressure(int32_t adcP) {
 
 void initBmp280() {
   s_sensorFound = findSensor();
+  s_pressureSampleId = 0;
   s_pressureValid = false;
   s_tempValid = false;
 }
@@ -219,6 +222,8 @@ void updateBmp280() {
   if (pressureOk) {
     // hPa → мм рт. ст.: ×0.750062, округление через +0.5 в целых числах
     s_pressureMmHg = (uint16_t)(((pressPa * 75UL) + 5000UL) / 10000UL);
+    s_pressurePa = pressPa;
+    ++s_pressureSampleId;
   }
   s_tempValid = tempOk;
   s_pressureValid = pressureOk;
@@ -233,6 +238,14 @@ uint16_t bmp280GetPressureMmHg() {
 
 bool isBmp280PressureValid() {
   return s_pressureValid;
+}
+
+uint32_t bmp280GetPressurePa() {
+  return s_pressurePa;
+}
+
+uint8_t bmp280GetPressureSampleId() {
+  return s_pressureSampleId;
 }
 
 int8_t bmp280GetTempC() {

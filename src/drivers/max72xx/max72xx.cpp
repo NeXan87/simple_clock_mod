@@ -90,8 +90,12 @@ static int16_t s_secValue[SEC_ID_COUNT] = {};
 static SecondaryId s_secActive = SecondaryId::TEMP;
 static uint8_t s_secTextMasks[4] = {0, 0, 0, 0};  // глифы SecondaryId::TEXT
 static bool s_secRotate = true;
-static uint8_t s_rotateIdx = 0;  // 0=TEMP, 1=HUMID, 2=PRESSURE
-static constexpr SecondaryId ROTATE_ORDER[3] = {SecondaryId::TEMP, SecondaryId::HUMID, SecondaryId::PRESSURE};
+static uint8_t s_rotateIdx = 0;  // TEMP, HUMID, PRESSURE, RAIN
+static bool s_rainForecastEnabled = true;
+static constexpr SecondaryId ROTATE_ORDER[DISPLAY_SECONDARY_ROTATE_COUNT] = {SecondaryId::TEMP, SecondaryId::HUMID,
+                                                                             SecondaryId::PRESSURE, SecondaryId::RAIN};
+static_assert(sizeof(ROTATE_ORDER) / sizeof(ROTATE_ORDER[0]) == DISPLAY_SECONDARY_ROTATE_COUNT,
+              "ROTATE_ORDER size must match DISPLAY_SECONDARY_ROTATE_COUNT");
 static uint8_t s_primaryDpMask = 0;  // DP главных разрядов при override
 static bool s_primaryOverride = false;
 static uint8_t s_overrideMasks[4] = {0, 0, 0, 0};
@@ -289,6 +293,8 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     return;
   }
   SecondaryId shown = s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
+  dots[DISPLAY_DIGIT_S3] = false;
+  dots[DISPLAY_DIGIT_S4] = false;
   switch (shown) {
   case SecondaryId::TEMP: {
     if (s_secError[(uint8_t)SecondaryId::TEMP]) {
@@ -352,6 +358,17 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     }
     break;
   }
+  case SecondaryId::RAIN: {
+    bool ok = s_rainForecastEnabled && !s_secError[(uint8_t)SecondaryId::RAIN] &&
+              s_secValid[(uint8_t)SecondaryId::RAIN] && numToN(m, 4, s_secValue[(uint8_t)SecondaryId::RAIN]);
+    if (ok) {
+      setSecondaryMasks(masks, m);
+      dots[DISPLAY_DIGIT_S4] = true;
+    } else {
+      setSecondaryDash(masks);
+    }
+    break;
+  }
   case SecondaryId::DATE: {
     if (!isDs3231Ok()) {
       setDashes(m);
@@ -397,8 +414,6 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     setSecondaryDash(masks);
     break;
   }
-  dots[DISPLAY_DIGIT_S3] = false;
-  dots[DISPLAY_DIGIT_S4] = false;
 }
 
 // Запись кадра в чип и запоминание его как «последнего показанного»
@@ -533,10 +548,15 @@ void updateDisplay() {
     s_lastBlinkMs = now;
   }
 
-  // ротация TEMP → HUMID → PRESSURE
+  // Ротация TEMP → HUMID → PRESSURE → RAIN; Pr22 управляет последним кадром.
   if (s_secRotate && now - s_lastRotateMs >= s_rotatePeriodMs) {
     s_lastRotateMs = now;
-    s_rotateIdx = (s_rotateIdx + 1) % 3;
+    ++s_rotateIdx;
+    const uint8_t rotateCount =
+        s_rainForecastEnabled ? DISPLAY_SECONDARY_ROTATE_COUNT : DISPLAY_SECONDARY_ROTATE_COUNT - 1;
+    if (s_rotateIdx >= rotateCount) {
+      s_rotateIdx = 0;
+    }
   }
 
   uint8_t masks[8] = {0, 0, 0, 0, 0, 0, 0, 0};
@@ -579,7 +599,7 @@ void displaySetSecondaryActive(SecondaryId id) {
   if (id == SecondaryId::COUNT) {
     return;
   }
-  if (id == SecondaryId::TEMP || id == SecondaryId::HUMID || id == SecondaryId::PRESSURE) {
+  if (id == SecondaryId::TEMP || id == SecondaryId::HUMID || id == SecondaryId::PRESSURE || id == SecondaryId::RAIN) {
     s_secRotate = true;
   } else {
     s_secRotate = false;
@@ -599,6 +619,13 @@ void displaySetSecondaryText(const char symbols[4]) {
 
 void displaySetSecondaryEnabled(bool on) {
   s_secEnabled = on;
+}
+
+void displaySetRainForecastEnabled(bool on) {
+  s_rainForecastEnabled = on;
+  if (!on && s_rotateIdx == DISPLAY_SECONDARY_ROTATE_COUNT - 1) {
+    s_rotateIdx = 0;
+  }
 }
 
 void displaySetPrimaryOverride(const char symbols[4]) {

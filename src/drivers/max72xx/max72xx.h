@@ -7,6 +7,7 @@ enum class SecondaryId : uint8_t {
   TEMP,      ///< температура, значение в десятых долях (23.5 → 235)
   HUMID,     ///< влажность, значение в десятых долях (45.2 → 452)
   PRESSURE,  ///< давление, целое 0..9999 (единицы — забота датчика),
+  RAIN,      ///< прогноз осадков, значение −100..100; точка отличает от влажности
   YEAR,      ///< год из RTC, всегда 4 цифры
   PARAM,     ///< произвольный параметр режима параметрирования, -999..9999
   DATE,      ///< дата дд.мм; value = день*100 + месяц (5 декабря → 512)
@@ -43,7 +44,7 @@ void displaySetSecondaryError(SecondaryId id, bool on);
 /// @param id Что это за значение.
 /// @param value Для TEMP/HUMID — в десятых долях (23.5 → 235);
 ///              для DATE — день*100 + месяц (5 декабря → 512);
-///              для PRESSURE, YEAR, PARAM — целое.
+/// для PRESSURE, RAIN, YEAR, PARAM — целое.
 void displaySetSecondary(SecondaryId id, int16_t value);
 
 /// Задать, что показывать на 8888: TEMP/HUMID/PRESSURE включают ротацию этих
@@ -61,6 +62,10 @@ void displaySetSecondaryText(const char symbols[4]);
 /// Показать/скрыть блок 8888 целиком.
 /// @param on true — дополнительные индикаторы светятся.
 void displaySetSecondaryEnabled(bool on);
+
+/// Включает прогноз осадков в ротацию вторичных показаний.
+/// @param on true — показывать прогноз; false — исключить его из ротации.
+void displaySetRainForecastEnabled(bool on);
 
 /// Перекрыть разряды ЧЧ:ММ четырьмя символами шрифта (цифры, буквы, '-', ' ')
 /// — для режима параметрирования.
@@ -113,7 +118,7 @@ void displaySetDayBright(uint8_t level);
 /// @param level Яркость 1..15.
 void displaySetNightBright(uint8_t level);
 
-/// Задаёт период ротации TEMP→HUMID→PRESSURE (Pr13). Дефолт —
+/// Задаёт период ротации вторичных показаний (Pr13). Дефолт —
 /// DISPLAY_ROTATE_MS из config.h, применяет settingsApplyAll(); идущая
 /// ротация не прерывается — новый период действует со следующей смены кадра.
 /// @param seconds Период в секундах (1..99); 0 сводится к 1.
