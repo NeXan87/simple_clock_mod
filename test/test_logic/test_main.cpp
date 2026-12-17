@@ -718,7 +718,7 @@ void testAlarmAutoOffDisablesAfterConfiguredDuration() {
   s_ds3231Ready = true;
   s_rtcHour = 8;
   s_rtcMinute = 1;
-  s_nowMs = 100;
+  s_nowMs = UINT32_MAX - 100U;
   updateAlarm();
   TEST_ASSERT_TRUE(alarmIsRinging());
 
@@ -895,6 +895,27 @@ void testSettingsRetriesEepromAndAppliesLoadedValues() {
   TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
 }
 
+void testSettingsRetriesEepromAcrossMillisWrap() {
+  settingsSetValue(1, 0);
+  TEST_ASSERT_TRUE(settingsSaveParam(1));
+
+  s_at24Ready = false;
+  s_nowMs = UINT32_MAX - (AT24_RETRY_MS / 2U);
+  initSettings();
+  TEST_ASSERT_FALSE(settingsIsReady());
+  const uint32_t retryAt = s_nowMs + AT24_RETRY_MS;
+
+  s_at24Ready = true;
+  s_nowMs = retryAt - 1U;
+  updateSettings();
+  TEST_ASSERT_FALSE(settingsIsReady());
+
+  s_nowMs++;
+  updateSettings();
+  TEST_ASSERT_TRUE(settingsIsReady());
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(1));
+}
+
 void testSettingsResetDefaultsWritesAllStorableParams() {
   settingsSetValue(1, 0);
   TEST_ASSERT_TRUE(settingsResetDefaults());
@@ -1045,6 +1066,27 @@ void testAutoBrightRequiresValidStableDarknessAndCancelsReversal() {
   TEST_ASSERT_FALSE(s_dotsNightDim);
 }
 
+void testAutoBrightConfirmsDarknessAcrossMillisWrap() {
+  autoBrightSetDelay(1);
+  const uint32_t sampleTailMs = static_cast<uint32_t>(LIGHT_SENSOR_SAMPLE_COUNT - 1U) * LIGHT_SENSOR_SAMPLE_PAUSE_MS;
+  completeLightCycleAt(900, static_cast<uint32_t>(UINT32_MAX - 500U - sampleTailMs));
+  TEST_ASSERT_TRUE(isLightSensorValid());
+
+  updateAutoBright();
+  TEST_ASSERT_FALSE(isAutoBrightNight());
+  s_nowMs = 499U;
+  updateAutoBright();
+  TEST_ASSERT_TRUE(isAutoBrightNight());
+  TEST_ASSERT_TRUE(s_nightDim);
+  TEST_ASSERT_TRUE(s_dotsNightDim);
+
+  completeLightCycleAt(40, s_nowMs + LIGHT_SENSOR_UPDATE_MS);
+  updateAutoBright();
+  s_nowMs += 1000U;
+  updateAutoBright();
+  TEST_ASSERT_FALSE(isAutoBrightNight());
+}
+
 void testNumViewFormatsFourDigitsAndPairs() {
   numViewShow(0);
   TEST_ASSERT_EQUAL_STRING("0000", s_primaryOverride);
@@ -1143,6 +1185,79 @@ void testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves() {
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 }
 
+void testTimeSetWrapsYearRangeAndRecognizesYear2000AsLeap() {
+  s_rtcDay = 29;
+  s_rtcMonth = 2;
+  s_rtcYear = 2000;
+  timeSetStart();
+
+  for (uint8_t i = 0; i < 4; ++i) {
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+    updateTimeSet();
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = false;
+  }
+  TEST_ASSERT_EQUAL_STRING("2000", s_primaryOverride);
+
+  s_buttonClick[static_cast<uint8_t>(ButtonId::DOWN)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::DOWN)] = false;
+  TEST_ASSERT_EQUAL_STRING("2099", s_primaryOverride);
+
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  TEST_ASSERT_EQUAL_STRING("2000", s_primaryOverride);
+
+  for (uint8_t i = 0; i < 3; ++i) {
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+    updateTimeSet();
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = false;
+  }
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  TEST_ASSERT_EQUAL_STRING("2902", s_primaryOverride);
+
+  s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+  updateTimeSet();
+  TEST_ASSERT_EQUAL_UINT8(0, s_rtcTimeWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDateWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(29, s_rtcDay);
+  TEST_ASSERT_EQUAL_UINT8(2, s_rtcMonth);
+  TEST_ASSERT_EQUAL_UINT16(2000, s_rtcYear);
+}
+
+void testTimeSetSavesDateWithoutRewritingTime() {
+  s_rtcHour = 10;
+  s_rtcMinute = 20;
+  s_rtcSecond = 37;
+  s_rtcDay = 31;
+  s_rtcMonth = 1;
+  s_rtcYear = 2026;
+  timeSetStart();
+
+  for (uint8_t i = 0; i < 2; ++i) {
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+    updateTimeSet();
+    s_buttonClick[static_cast<uint8_t>(ButtonId::SELECT)] = false;
+  }
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
+  updateTimeSet();
+  s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
+  TEST_ASSERT_EQUAL_STRING("0101", s_primaryOverride);
+
+  s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
+  updateTimeSet();
+  TEST_ASSERT_EQUAL_UINT8(0, s_rtcTimeWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDateWriteCount);
+  TEST_ASSERT_EQUAL_UINT8(10, s_rtcHour);
+  TEST_ASSERT_EQUAL_UINT8(20, s_rtcMinute);
+  TEST_ASSERT_EQUAL_UINT8(37, s_rtcSecond);
+  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDay);
+  TEST_ASSERT_EQUAL_UINT8(1, s_rtcMonth);
+  TEST_ASSERT_EQUAL_UINT16(2026, s_rtcYear);
+}
+
 void testTimeSetTimeoutDiscardsChangesWithoutWritingRtc() {
   s_rtcHour = 10;
   s_rtcMinute = 20;
@@ -1151,7 +1266,11 @@ void testTimeSetTimeoutDiscardsChangesWithoutWritingRtc() {
   updateTimeSet();
   s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
 
-  s_nowMs = TIME_SET_IDLE_MS;
+  s_nowMs = TIME_SET_IDLE_MS - 1U;
+  updateTimeSet();
+  TEST_ASSERT_TRUE(isTimeSetActive());
+
+  s_nowMs++;
   updateTimeSet();
 
   TEST_ASSERT_FALSE(isTimeSetActive());
@@ -1194,6 +1313,7 @@ int main() {
   RUN_TEST(testSettingsSaveReloadAndRejectsCorruptCrc);
   RUN_TEST(testSettingsSaveRejectsUnavailableAndOutOfRangeParams);
   RUN_TEST(testSettingsRetriesEepromAndAppliesLoadedValues);
+  RUN_TEST(testSettingsRetriesEepromAcrossMillisWrap);
   RUN_TEST(testSettingsResetDefaultsWritesAllStorableParams);
   RUN_TEST(testSettingsApplyAllDispatchesConfiguredValuesToConsumers);
   RUN_TEST(testLightSensorWaitsForCompleteAveragingCycle);
@@ -1201,10 +1321,13 @@ int main() {
   RUN_TEST(testLightSensorUsesDarkHysteresisAtExitThreshold);
   RUN_TEST(testLightSensorCalibrationMaintainsValidRanges);
   RUN_TEST(testAutoBrightRequiresValidStableDarknessAndCancelsReversal);
+  RUN_TEST(testAutoBrightConfirmsDarknessAcrossMillisWrap);
   RUN_TEST(testNumViewFormatsFourDigitsAndPairs);
   RUN_TEST(testEditViewAppliesBlinkDotsAndDecimalPointByField);
   RUN_TEST(testTimeSetStartLoadsRtcAndPreventsDuplicateEntry);
   RUN_TEST(testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves);
+  RUN_TEST(testTimeSetWrapsYearRangeAndRecognizesYear2000AsLeap);
+  RUN_TEST(testTimeSetSavesDateWithoutRewritingTime);
   RUN_TEST(testTimeSetTimeoutDiscardsChangesWithoutWritingRtc);
   return UNITY_END();
 }
