@@ -1,5 +1,6 @@
 _build/*
 .vscode/*
+.pio/build/project.checksum
 
 # Резервные копии файлов KiCad
 *.bak
@@ -44,4 +45,3 @@ Thumbs.db
 
 # Временные файлы MS Office (~$…)
 ~$*
-.pio/build/project.checksum
