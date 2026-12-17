@@ -222,18 +222,6 @@ static bool slotWrite(uint8_t param, uint16_t value) {
   return at24Write(slotAddr(param), &slot, sizeof(slot));
 }
 
-// Стирание слота: все байты 0xFF, как в чистой EEPROM, — магия не совпадает,
-// слот считается пустым
-static bool slotErase(uint8_t param) {
-  Slot empty{};
-  empty.magic = 0xFFFF;
-  empty.version = 0xFF;
-  empty.reserved = 0xFF;
-  empty.value = 0xFFFF;
-  empty.crc = 0xFFFF;
-  return at24Write(slotAddr(param), &empty, sizeof(empty));
-}
-
 bool settingsSaveParam(uint8_t param) {
   if (!s_ready || param >= PARAMS_COUNT) {
     return false;
@@ -326,27 +314,8 @@ void settingsApplyAll() {
   dateViewSetAutoShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEAUTODUR)));
 }
 
-// Разовая миграция раскладки: часовой пояс переехал с Pr11 (слот 11) на Pr15.
-// Валидный слот 11 старой раскладки — это сохранённый ранее пояс: значение
-// переносится в пустой слот 15, сам слот 11 стирается — иначе старое число
-// прочиталось бы как яркость табло Pr11 (диапазон 1..15).
-static void migrateTimezoneSlot() {
-  uint16_t old = 0;
-  if (!slotReadRaw(11, old)) {
-    return;  // слот 11 пуст или повреждён — мигрировать нечего
-  }
-  uint16_t cur = 0;
-  if (!slotReadRaw(15, cur) && old >= SETTINGS_TIMEZONE_MIN && old <= SETTINGS_TIMEZONE_MAX) {
-    slotWrite(15, old);  // перенос пояса; при сбое записи останется дефолт
-  }
-  slotErase(11);  // слот 11 стирается всегда: теперь он принадлежит яркости Pr11
-}
-
 void initSettings() {
   const bool ready = isAt24Ready();
-  if (ready) {
-    migrateTimezoneSlot();
-  }
   for (uint16_t i = 0; i < PARAMS_COUNT; ++i) {
     s_values[i] = PARAMS[i].def;
     s_stored[i] = false;

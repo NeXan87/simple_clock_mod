@@ -23,14 +23,17 @@ static constexpr uint16_t ALARM_MINUTES_MAX = (24U * 60U) - 1U;
 // сентинел latch: не совпадает ни с одной минутой суток
 static constexpr uint16_t ALARM_LATCH_NONE = 0xFFFF;
 
-struct Slot {
+namespace {
+struct AlarmEepromSlot {
   uint16_t magic;   // байты 0–1
   uint8_t version;  // байт 2
   uint8_t enabled;  // байт 3: 0/1
   uint16_t value;   // байты 4–5: минуты суток 0..1439
   uint16_t crc;     // байты 6–7: CRC-16/Modbus по байтам 0–5
 };
-static_assert(sizeof(Slot) == 8, "Slot layout must be 8 bytes");
+}  // namespace
+
+static_assert(sizeof(AlarmEepromSlot) == 8, "Slot layout must be 8 bytes");
 
 // ---- состояние (ОЗУ; дефолт при невалидном слоте — 00:00, выключен) ----
 static bool s_enabled = false;
@@ -60,7 +63,7 @@ static uint16_t crc16(const uint8_t* data, uint16_t len) {
 
 // Чтение слота: false — слота нет или он невалиден, работают дефолты.
 static bool slotRead(bool& enabled, uint16_t& value) {
-  Slot slot{};
+  AlarmEepromSlot slot{};
   if (!at24Read(ALARM_EEPROM_ADDR, &slot, sizeof(slot))) {
     return false;  // EEPROM молчит
   }
@@ -181,7 +184,7 @@ bool alarmStore() {
   if (!isAt24Ready()) {
     return false;  // EEPROM недоступна — сохранять некуда
   }
-  Slot slot{};
+  AlarmEepromSlot slot{};
   slot.magic = ALARM_MAGIC;
   slot.version = ALARM_LAYOUT_VERSION;
   slot.enabled = s_enabled ? 1 : 0;
