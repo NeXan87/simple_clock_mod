@@ -4,7 +4,7 @@
 
 #include "config.h"
 
-// Таблица Замбретти лежит во flash (PROGMEM): на AVR чтение только через
+// Буквы Замбретти лежат во flash (PROGMEM): на AVR чтение только через
 // pgm_read_byte(); в нативных тестах таблица обычная — читается разыменованием.
 #ifdef ARDUINO_ARCH_AVR
 #include <avr/pgmspace.h>
@@ -35,14 +35,13 @@ static int8_t s_zambrettiPercent = -1;
 
 static_assert(WEATHER_FORECAST_HISTORY_COUNT == 6, "Least-squares coefficients require six history points");
 
-static const uint8_t ZAMBRETTI_CODES[5][8] ZAMBRETTI_TABLE_PROGMEM = {
-    {2, 8, 15, 21, 22, 24, 26, 26},  // падение, зима
-    {2, 8, 18, 21, 24, 26, 26, 26},  // падение, лето
-    {1, 2, 6, 7, 10, 13, 17, 17},    // рост, зима
-    {1, 2, 3, 7, 9, 12, 17, 17},     // рост, лето
-    {1, 2, 11, 14, 19, 23, 24, 26},
-};  // стационарно
-static_assert(sizeof(ZAMBRETTI_CODES) <= 64, "Zambretti lookup table must not exceed 64 bytes");
+// Буквы способа №2 (гайд monatkodenis): индекс = целая часть Z.
+// Рост:      A B B C F G I J L M M Q T Y          (14 букв)
+// Падение:   B D H O R U V X X Z                  (10 букв)
+// Стационар: A B B B E K N N P P S W W W X X X Z  (18 букв)
+static const char ZAM_LETTERS_RISE[] ZAMBRETTI_TABLE_PROGMEM = "ABBCFGIJLMMQTY";
+static const char ZAM_LETTERS_FALL[] ZAMBRETTI_TABLE_PROGMEM = "BDHORUVXXZ";
+static const char ZAM_LETTERS_STEADY[] ZAMBRETTI_TABLE_PROGMEM = "ABBBEKNNPPSWWXXXZ";
 
 static void setForecastErrors(bool error) {
   displaySetSecondaryError(SecondaryId::RAIN, error);
@@ -110,34 +109,49 @@ static int16_t calculateRain() {
   return static_cast<int16_t>((-deltaPa * WEATHER_FORECAST_RAIN_SCALE) / WEATHER_FORECAST_DELTA_LIMIT_PA);
 }
 
-// полосы давления равномерные (10 гПа): band = (1039 - p0) / 10, где
-// 1039 = WEATHER_FORECAST_ZAM_BAND_TOP_HPA + WEATHER_FORECAST_ZAM_BAND_WIDTH_HPA - 1
-static uint8_t calcZambrettiBand(uint16_t pressureHpa) {
-  if (pressureHpa >= WEATHER_FORECAST_ZAM_BAND_TOP_HPA) {
-    return 0;
-  }
-  uint8_t band = static_cast<uint8_t>(
-      (WEATHER_FORECAST_ZAM_BAND_TOP_HPA + WEATHER_FORECAST_ZAM_BAND_WIDTH_HPA - 1U - pressureHpa) /
-      WEATHER_FORECAST_ZAM_BAND_WIDTH_HPA);
-  if (band > WEATHER_FORECAST_ZAM_LAST_BAND) {
-    band = WEATHER_FORECAST_ZAM_LAST_BAND;
-  }
-  return band;
-}
-
+// Способ №2 из гайда monatkodenis: Z = k*(P0 − P) + 0,5, целая часть Z —
+// индекс буквы. Сезонная поправка (лето: растущее +3,2 гПа, падающее −3,2;
+// стационар без поправки). Арифметика целочисленная: давление в сотых долях
+// гПа (p100), коэффициенты умножены на 10^6 — без float, тот же результат,
+// что у формул с float. Поправка по ветру (±0,9…±11,5 гПа) не применяется —
+// анемометра в схеме нет. При выходе за диапазон индекс зажимается на
+// крайних буквах (вместо пересчёта шкалы под местность, как в гайде).
 static uint8_t calcZambretti(uint16_t pressureHpa, int8_t trend, uint8_t month) {
-  const uint8_t pressureBand = calcZambrettiBand(pressureHpa);
   const bool summer =
       month >= WEATHER_FORECAST_ZAM_SUMMER_START_MONTH && month <= WEATHER_FORECAST_ZAM_SUMMER_END_MONTH;
-  uint8_t tableRow = 4;
-  if (trend < 0) {
-    tableRow = summer ? 1 : 0;
-  } else if (trend > 0) {
-    tableRow = summer ? 3 : 2;
-  } else {
-    tableRow = 4;
+
+  int32_t p100 = static_cast<int32_t>(pressureHpa) * 100;
+  if (summer) {
+    if (trend > 0) {
+      p100 += 320;  // летний рост: +3,2 гПа
+    } else if (trend < 0) {
+      p100 -= 320;  // летнее падение: −3,2 гПа
+    }
   }
-  return ZAMBRETTI_TABLE_READ(&ZAMBRETTI_CODES[tableRow][pressureBand]);
+
+  const char* letters = nullptr;
+  uint8_t count = 0;
+  int32_t idx = 0;
+  if (trend > 0) {
+    idx = ((1740L * (103140L - p100)) + 500000L) / 1000000L;
+    letters = ZAM_LETTERS_RISE;
+    count = static_cast<uint8_t>(sizeof(ZAM_LETTERS_RISE) - 1);
+  } else if (trend < 0) {
+    idx = ((1553L * (102995L - p100)) + 500000L) / 1000000L;
+    letters = ZAM_LETTERS_FALL;
+    count = static_cast<uint8_t>(sizeof(ZAM_LETTERS_FALL) - 1);
+  } else {
+    idx = ((2314L * (103081L - p100)) + 500000L) / 1000000L;
+    letters = ZAM_LETTERS_STEADY;
+    count = static_cast<uint8_t>(sizeof(ZAM_LETTERS_STEADY) - 1);
+  }
+  if (idx < 0) {
+    idx = 0;
+  } else if (idx >= count) {
+    idx = count - 1;
+  }
+  // буква 'A'..'Z' → процент шкалы: (номер буквы − 1)
+  return static_cast<uint8_t>(ZAMBRETTI_TABLE_READ(&letters[idx]) - 'A' + 1U);
 }
 
 static int8_t calculateZambrettiTrend() {
