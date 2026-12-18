@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_byte — таблицы лежат во flash
 
 #include "config.h"
 
@@ -44,7 +45,8 @@ static uint32_t s_nextTryMs = 0;     // момент следующей попы
 // время наращивается по millis()
 static RtcDateTime s_cache;
 
-static constexpr uint8_t DAYS_IN_MONTH[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+// Таблица во flash (PROGMEM): в ОЗУ занимала бы 12 байт, чтение — через pgm_read_byte()
+static const uint8_t DAYS_IN_MONTH[12] PROGMEM = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 static uint8_t bcdToBin(uint8_t value) {
   return static_cast<uint8_t>((value & 0x0F) + ((value >> 4) * 10));
@@ -63,13 +65,16 @@ static uint8_t daysInMonth(uint8_t month, uint16_t year) {
     const bool leap = (year % 4 == 0) && ((year % 100 != 0) || (year % 400 == 0));
     return leap ? 29 : 28;
   }
-  return DAYS_IN_MONTH[month - 1];
+  return pgm_read_byte(&DAYS_IN_MONTH[month - 1]);
 }
 
 // Конвертация даты в дни от 1970-01-01 по алгоритму Ховарда Хиннанта
 // (days_from_civil): без таблиц, корректны високосные годы и смена века (2100)
 static int32_t daysFromCivil(uint16_t year, uint8_t month, uint8_t day) {
   int32_t y = year;
+  if (month <= 2) {
+    --y;  // алгоритм Хиннанта: январь и февраль относятся к предыдущему году
+  }
   const int32_t era = (y >= 0 ? y : y - 399) / 400;
   const int32_t yoe = y - (era * 400);  // год в эре, 0…399
   const int32_t doy = (((153 * (month + (month > 2 ? -3 : 9))) + 2) / 5) + day - 1;
@@ -132,10 +137,8 @@ static bool readRegs(uint8_t startReg, uint8_t* buffer, uint8_t count) {
   if (Wire.requestFrom(static_cast<uint8_t>(DS3231_I2C_ADDR), count) != count) {
     return false;
   }
+  // requestFrom() вернул count: байты гарантированно есть в буфере Wire
   for (uint8_t i = 0; i < count; i++) {
-    if (Wire.available() == 0) {
-      return false;
-    }
     buffer[i] = static_cast<uint8_t>(Wire.read());
   }
   return true;
@@ -229,9 +232,12 @@ static bool writeLocal(const RtcDateTime& local) {
 #if DS3231_SET_BUILD_TIME
 // Название месяца из __DATE__ ("Mmm DD YYYY"); сравнение по трём буквам
 static uint8_t monthFromName(const char* name) {
-  static const char NAMES[] = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
+  static const char NAMES[] PROGMEM = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
   for (uint8_t i = 0; i < 12; i++) {
-    if (name[0] == NAMES[i * 3] && name[1] == NAMES[(i * 3) + 1] && name[2] == NAMES[(i * 3) + 2]) {
+    const char* entry = &NAMES[i * 3];  // во flash: чтение только через pgm_read_byte
+    if (name[0] == static_cast<char>(pgm_read_byte(entry)) &&
+        name[1] == static_cast<char>(pgm_read_byte(entry + 1)) &&
+        name[2] == static_cast<char>(pgm_read_byte(entry + 2))) {
       return static_cast<uint8_t>(i + 1);
     }
   }
@@ -256,68 +262,10 @@ static bool parseBuildTime(RtcDateTime& out) {
 }
 #endif
 
-static bool tryInitDs3231() {
-  uint8_t status = 0;
-  if (!readRegs(REG_STATUS, &status, 1)) {
-    s_ready = false;
-    s_isOk = false;
-    s_nextTryMs = millis() + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
-    return false;
-  }
-  s_ready = true;
-  if ((status & STATUS_OSF) != 0) {
-    s_resetFlag = true;
-    s_timeNeedsSet = true;
-    s_isOk = false;
-    status = static_cast<uint8_t>(status & ~STATUS_OSF);
-    writeRegs(REG_STATUS, &status, 1);
-  }
-
-#if DS3231_SET_BUILD_TIME
-  // после прошивки время перезаписывается временем компиляции всегда,
-  // а не только после сброса питания; время компиляции трактуется как локальное
-  RtcDateTime local;
-  if (parseBuildTime(local) && !writeLocal(local)) {
-    s_ready = false;  // запись не прошла — шина неисправна
-  }
-#endif
-
-  if (s_ready && !s_haveCache) {
-    RtcDateTime utc;
-    if (readDateTime(utc)) {
-      utcEpochToLocal(dateTimeToEpoch(utc), s_cache);
-      s_lastSyncMs = millis();
-      s_haveCache = true;
-      s_isOk = !s_timeNeedsSet;
-    }
-  }
-  s_nextTryMs = millis() + (s_isOk ? static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL
-                                   : static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
-  return true;
-}
-
-void initDs3231() {
-  Wire.begin();
-  s_ready = false;
-  s_isOk = false;
-  s_resetFlag = false;
-  s_timeNeedsSet = false;
-  s_haveCache = false;
-  s_nextTryMs = millis();
-  tryInitDs3231();
-}
-
-void updateDs3231() {
-  const uint32_t nowMs = millis();
-  // wrap-безопасная проверка: разность unsigned корректна и при переполнении
-  // millis(), пока интервалы много меньше половины периода счётчика
-  if (static_cast<int32_t>(nowMs - s_nextTryMs) < 0) {
-    return;
-  }
-  if (!s_ready) {
-    tryInitDs3231();
-    return;
-  }
+// Общая синхронизация с чипом для init и update: чтение статуса → обработка
+// отказа шины → обработка OSF → чтение времени → обновление кэша → расчёт
+// s_nextTryMs (s_isOk=true — период DS3231_SYNC_PERIOD_S, иначе DS3231_RETRY_S).
+static void syncFromChip(uint32_t nowMs) {
   uint8_t status = 0;
   if (!readRegs(REG_STATUS, &status, 1)) {
     s_ready = false;
@@ -325,6 +273,7 @@ void updateDs3231() {
     s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
     return;
   }
+  s_ready = true;
   if ((status & STATUS_OSF) != 0) {
     s_resetFlag = true;
     s_timeNeedsSet = true;
@@ -338,12 +287,53 @@ void updateDs3231() {
     s_lastSyncMs = nowMs;
     s_haveCache = true;
     s_isOk = !s_timeNeedsSet;
-    s_nextTryMs = nowMs + (s_timeNeedsSet ? static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL
-                                          : static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL);
   } else {
+    s_isOk = false;
+  }
+  s_nextTryMs = nowMs + (s_isOk ? static_cast<uint32_t>(DS3231_SYNC_PERIOD_S) * 1000UL
+                                : static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
+}
+
+// Инициализация/восстановление после сбоя шины: общая синхронизация плюс
+// (при включённой фиче) установка времени сборки прошивки
+static void tryInitDs3231(uint32_t nowMs) {
+  syncFromChip(nowMs);
+#if DS3231_SET_BUILD_TIME
+  // после прошивки время перезаписывается временем компиляции всегда,
+  // а не только после сброса питания; время компиляции трактуется как локальное
+  RtcDateTime local;
+  if (parseBuildTime(local) && !writeLocal(local)) {
+    s_ready = false;  // запись не прошла — шина неисправна
     s_isOk = false;
     s_nextTryMs = nowMs + (static_cast<uint32_t>(DS3231_RETRY_S) * 1000UL);
   }
+#endif
+}
+
+void initDs3231() {
+  Wire.begin();
+  s_ready = false;
+  s_isOk = false;
+  s_resetFlag = false;
+  s_timeNeedsSet = false;
+  s_haveCache = false;
+  const uint32_t nowMs = millis();
+  s_nextTryMs = nowMs;
+  tryInitDs3231(nowMs);
+}
+
+void updateDs3231() {
+  const uint32_t nowMs = millis();
+  // wrap-безопасная проверка: разность unsigned корректна и при переполнении
+  // millis(), пока интервалы много меньше половины периода счётчика
+  if (static_cast<int32_t>(nowMs - s_nextTryMs) < 0) {
+    return;
+  }
+  if (!s_ready) {
+    tryInitDs3231(nowMs);
+    return;
+  }
+  syncFromChip(nowMs);
 }
 
 bool isDs3231Ok() {
