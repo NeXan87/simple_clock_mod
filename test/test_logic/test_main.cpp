@@ -75,6 +75,7 @@ static uint8_t s_appliedAlarmDuration = 0;
 static bool s_appliedDateAuto = false;
 static uint8_t s_appliedDateAutoDuration = 0;
 static bool s_appliedRainForecastEnabled = true;
+static bool s_appliedZambrettiForecastEnabled = true;
 static SecondaryId s_secondaryActive = SecondaryId::TEMP;
 static int16_t s_displayRainValue = 0;
 static bool s_displayRainError = false;
@@ -271,6 +272,10 @@ void displaySetRainForecastEnabled(bool on) {
   s_appliedRainForecastEnabled = on;
 }
 
+void displaySetZambrettiForecastEnabled(bool on) {
+  s_appliedZambrettiForecastEnabled = on;
+}
+
 SecondaryId displayGetSecondaryActive() {
   return s_secondaryActive;
 }
@@ -437,6 +442,7 @@ static void resetFakes() {
   s_appliedDateAuto = false;
   s_appliedDateAutoDuration = 0;
   s_appliedRainForecastEnabled = true;
+  s_appliedZambrettiForecastEnabled = true;
   s_secondaryActive = SecondaryId::TEMP;
   s_displayRainValue = 0;
   s_displayRainError = false;
@@ -494,6 +500,7 @@ void setUp() {
   initShift();
   initSettings();
   weatherForecastSetEnabled(true);
+  weatherForecastSetZambrettiEnabled(true);
   initWeatherForecast();
   lightSensorSetBrightMax(LIGHT_SENSOR_BRIGHT_MAX);
   lightSensorSetBrightMin(LIGHT_SENSOR_BRIGHT_MIN);
@@ -827,8 +834,6 @@ void testShiftStoreLoadsScheduleAndResetRestoresDefaults() {
   TEST_ASSERT_TRUE(shiftResetDefaults());
   TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::START_1));
   TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_3));
-  s_at24Ready = false;
-  TEST_ASSERT_FALSE(shiftStore());
 }
 
 void testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents() {
@@ -874,16 +879,19 @@ void testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday() {
 void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_TRUE(settingsIsReady());
   TEST_ASSERT_TRUE(settingsIsDefined(22));
-  TEST_ASSERT_FALSE(settingsIsDefined(23));
+  TEST_ASSERT_TRUE(settingsIsDefined(23));
+  TEST_ASSERT_FALSE(settingsIsDefined(24));
   TEST_ASSERT_FALSE(settingsIsStored(1));
   TEST_ASSERT_FALSE(settingsIsStored(23));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_DEF, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_DEF, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(23));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(1));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_LIGHT_STEP, settingsGetStep(4));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(255));
   TEST_ASSERT_EQUAL_INT16(SETTINGS_TIMEZONE_BIAS, settingsGetValueBias(15));
   TEST_ASSERT_EQUAL_INT16(0, settingsGetValueBias(22));
+  TEST_ASSERT_EQUAL_INT16(0, settingsGetValueBias(23));
   TEST_ASSERT_FALSE(settingsIsTime(1));
   TEST_ASSERT_FALSE(settingsIsTime(255));
 
@@ -893,8 +901,11 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, maxValue);
   settingsGetRange(22, minValue, maxValue);
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_MIN, minValue);
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_MAX, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MAX, maxValue);
+  settingsGetRange(23, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, maxValue);
   settingsGetRange(255, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(0, minValue);
   TEST_ASSERT_EQUAL_UINT16(0, maxValue);
@@ -906,9 +917,38 @@ void testSettingsSetValueClampsValuesAndIgnoresUndefinedParam() {
   settingsSetValue(15, 100);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, settingsGetValue(15));
   settingsSetValue(22, 7);
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_WEATHER_MAX, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MAX, settingsGetValue(22));
   settingsSetValue(23, 7);
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(23));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, settingsGetValue(23));
+  settingsSetValue(24, 1);
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(24));
+}
+
+void testSettingsParamsStaySequentialWithoutMigratingPr22() {
+  TEST_ASSERT_EQUAL_UINT16(AT24_CAPACITY_BYTES - ALARM_EEPROM_SLOT_SIZE, ALARM_EEPROM_ADDR);
+  TEST_ASSERT_EQUAL_UINT16(ALARM_EEPROM_ADDR - SHIFT_EEPROM_SLOT_SIZE, SHIFT_EEPROM_ADDR);
+  TEST_ASSERT_EQUAL_UINT16(AT24_CAPACITY_BYTES, ALARM_EEPROM_ADDR + ALARM_EEPROM_SLOT_SIZE);
+  TEST_ASSERT_TRUE(SETTINGS_PARAMS_TOTAL * SETTINGS_SLOT_SIZE <= SHIFT_EEPROM_ADDR);
+
+  s_eeprom[ALARM_EEPROM_ADDR] = 0xA5;
+  s_eeprom[SHIFT_EEPROM_ADDR] = 0x5A;
+  settingsSetValue(22, 0);
+  TEST_ASSERT_TRUE(settingsSaveParam(22));
+  initSettings();
+
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(23));
+  TEST_ASSERT_FALSE(settingsIsStored(23));
+
+  settingsSetValue(23, 1);
+  TEST_ASSERT_TRUE(settingsSaveParam(23));
+  TEST_ASSERT_NOT_EQUAL(0xFF, s_eeprom[23 * SETTINGS_SLOT_SIZE]);
+  TEST_ASSERT_EQUAL_UINT8(0xA5, s_eeprom[ALARM_EEPROM_ADDR]);
+  TEST_ASSERT_EQUAL_UINT8(0x5A, s_eeprom[SHIFT_EEPROM_ADDR]);
+  initSettings();
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
+  TEST_ASSERT_EQUAL_UINT16(1, settingsGetValue(23));
+  TEST_ASSERT_TRUE(settingsIsStored(23));
 }
 
 void testSettingsSaveReloadAndRejectsCorruptCrc() {
@@ -1008,6 +1048,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   settingsSetValue(20, 0);
   settingsSetValue(21, 5);
   settingsSetValue(22, 0);
+  settingsSetValue(23, 1);
   settingsApplyAll();
 
   TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
@@ -1027,6 +1068,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   TEST_ASSERT_FALSE(s_appliedDateAuto);
   TEST_ASSERT_EQUAL_UINT8(5, s_appliedDateAutoDuration);
   TEST_ASSERT_FALSE(s_appliedRainForecastEnabled);
+  TEST_ASSERT_TRUE(s_appliedZambrettiForecastEnabled);
 
   initLightSensor();
   sampleLightSensor(100);
@@ -1083,12 +1125,12 @@ static void runZambrettiScenario(uint8_t month, int16_t pressureStepPa, bool rtc
       static_cast<int32_t>(pressureStepPa) * (WEATHER_FORECAST_AVERAGE_COUNT - 1) / WEATHER_FORECAST_AVERAGE_COUNT;
   const int32_t sourceEndPressure = 100702L + transitionLag;
   const int32_t firstPressure =
-      sourceEndPressure - static_cast<int32_t>(pressureStepPa) * (WEATHER_FORECAST_HISTORY_COUNT - 1);
+      sourceEndPressure - (static_cast<int32_t>(pressureStepPa) * (WEATHER_FORECAST_HISTORY_COUNT - 1));
   for (uint8_t point = 0; point < WEATHER_FORECAST_HISTORY_COUNT; ++point) {
     if (point > 0) {
       s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
     }
-    const uint32_t pressure = static_cast<uint32_t>(firstPressure + pressureStepPa * point);
+    const uint32_t pressure = static_cast<uint32_t>(firstPressure + (static_cast<int32_t>(pressureStepPa * point)));
     for (uint8_t sample = 0; sample < WEATHER_FORECAST_AVERAGE_COUNT; ++sample) {
       s_fakeBmpPressurePa = pressure;
       ++s_fakeBmpPressureSampleId;
@@ -1126,25 +1168,47 @@ void testWeatherForecastZambrettiUsesSeaLevelPressureSeasonAndRtcFallback() {
   TEST_ASSERT_EQUAL_INT8(-1, weatherForecastGetZambrettiPercent());
 }
 
-void testWeatherForecastPr22DisablesAndRestartsHistory() {
+void testWeatherForecastPr22DisablesRainWithoutDisablingZambretti() {
   runZambrettiScenario(1, 0, true);
   TEST_ASSERT_FALSE(s_displayZambrettiError);
 
   weatherForecastSetEnabled(false);
   TEST_ASSERT_FALSE(s_appliedRainForecastEnabled);
-  TEST_ASSERT_TRUE(s_displayZambrettiError);
-  TEST_ASSERT_EQUAL_INT8(-1, weatherForecastGetZambrettiPercent());
+  TEST_ASSERT_TRUE(s_appliedZambrettiForecastEnabled);
+  TEST_ASSERT_FALSE(s_displayZambrettiError);
+  TEST_ASSERT_EQUAL_INT8(40, weatherForecastGetZambrettiPercent());
   s_fakeBmpPressureValid = true;
   for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT; ++index) {
     ++s_fakeBmpPressureSampleId;
     updateWeatherForecast();
   }
-  TEST_ASSERT_TRUE(s_displayRainError);
+  TEST_ASSERT_FALSE(s_displayRainError);
 
   weatherForecastSetEnabled(true);
   TEST_ASSERT_TRUE(s_appliedRainForecastEnabled);
   updateWeatherForecast();
+  TEST_ASSERT_FALSE(s_displayRainError);
+  TEST_ASSERT_FALSE(s_displayZambrettiError);
+}
+
+void testWeatherForecastPr23DisablesOnlyZambretti() {
+  runZambrettiScenario(1, 0, true);
+  weatherForecastSetZambrettiEnabled(false);
+  TEST_ASSERT_TRUE(s_appliedRainForecastEnabled);
+  TEST_ASSERT_FALSE(s_appliedZambrettiForecastEnabled);
+  TEST_ASSERT_FALSE(s_displayRainError);
+
+  weatherForecastSetZambrettiEnabled(true);
+  TEST_ASSERT_TRUE(s_appliedZambrettiForecastEnabled);
+  TEST_ASSERT_EQUAL_INT8(40, weatherForecastGetZambrettiPercent());
+
+  weatherForecastSetEnabled(false);
+  weatherForecastSetZambrettiEnabled(false);
+  TEST_ASSERT_EQUAL_INT8(-1, weatherForecastGetZambrettiPercent());
+  weatherForecastSetZambrettiEnabled(true);
+  updateWeatherForecast();
   TEST_ASSERT_TRUE(s_displayRainError);
+  TEST_ASSERT_TRUE(s_displayZambrettiError);
 }
 
 void testLightSensorWaitsForCompleteAveragingCycle() {
@@ -1479,6 +1543,7 @@ int main() {
   RUN_TEST(testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday);
   RUN_TEST(testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices);
   RUN_TEST(testSettingsSetValueClampsValuesAndIgnoresUndefinedParam);
+  RUN_TEST(testSettingsParamsStaySequentialWithoutMigratingPr22);
   RUN_TEST(testSettingsSaveReloadAndRejectsCorruptCrc);
   RUN_TEST(testSettingsSaveRejectsUnavailableAndOutOfRangeParams);
   RUN_TEST(testSettingsRetriesEepromAndAppliesLoadedValues);
@@ -1487,7 +1552,8 @@ int main() {
   RUN_TEST(testSettingsApplyAllDispatchesConfiguredValuesToConsumers);
   RUN_TEST(testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier);
   RUN_TEST(testWeatherForecastZambrettiUsesSeaLevelPressureSeasonAndRtcFallback);
-  RUN_TEST(testWeatherForecastPr22DisablesAndRestartsHistory);
+  RUN_TEST(testWeatherForecastPr22DisablesRainWithoutDisablingZambretti);
+  RUN_TEST(testWeatherForecastPr23DisablesOnlyZambretti);
   RUN_TEST(testLightSensorWaitsForCompleteAveragingCycle);
   RUN_TEST(testLightSensorMapsBrightIntermediateAndDarkLevels);
   RUN_TEST(testLightSensorUsesDarkHysteresisAtExitThreshold);

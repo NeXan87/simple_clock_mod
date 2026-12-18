@@ -80,7 +80,7 @@ struct ShiftEepromSlot {
   uint16_t crc;                      // байты 27–28: CRC-16/Modbus по байтам 0–26
 };
 #pragma pack(pop)
-static_assert(sizeof(ShiftEepromSlot) == 29, "ShiftEepromSlot layout must be 29 bytes");
+static_assert(sizeof(ShiftEepromSlot) == SHIFT_EEPROM_SLOT_SIZE, "ShiftEepromSlot layout must match config.h");
 
 // ---- состояние (ОЗУ; дефолт при невалидном слоте — таблицы выше) ----
 static uint16_t s_time[SHIFT_SLOT_COUNT];       // времена срабатывания, минуты суток
@@ -119,8 +119,8 @@ static bool tryLoadShift() {
   if (!isAt24Ready()) {
     return false;
   }
-  const bool loaded = slotRead(s_time, s_enabledMask);
-  return loaded || isAt24Ready();
+  slotRead(s_time, s_enabledMask);
+  return isAt24Ready();
 }
 
 void initShift() {

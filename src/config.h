@@ -71,12 +71,12 @@
 #define DS3231_RETRY_S       1      // пауза до повторной попытки чтения после ошибки I2C
 
 // пределы валидации сеттеров
-#define DS3231_MAX_HOUR   23  // верхняя граница часа (0..23)
-#define DS3231_MAX_MINUTE 59  // верхняя граница минут (0..59)
-#define DS3231_MAX_SECOND 59  // верхняя граница секунд (0..59)
-#define DS3231_MIN_MONTH  1   // нижняя граница месяца (1..12)
-#define DS3231_MAX_MONTH  12  // верхняя граница месяца (1..12)
-#define DS3231_MIN_DAY    1   // нижняя граница дня месяца
+#define DS3231_MAX_HOUR   23    // верхняя граница часа (0..23)
+#define DS3231_MAX_MINUTE 59    // верхняя граница минут (0..59)
+#define DS3231_MAX_SECOND 59    // верхняя граница секунд (0..59)
+#define DS3231_MIN_MONTH  1     // нижняя граница месяца (1..12)
+#define DS3231_MAX_MONTH  12    // верхняя граница месяца (1..12)
+#define DS3231_MIN_DAY    1     // нижняя граница дня месяца
 #define DS3231_MIN_YEAR   2000  // нижняя граница года для сеттера (чип хранит 00–99)
 #define DS3231_MAX_YEAR   2099  // верхняя граница: бит века в регистре месяцев, следующий переворот — 2100
 
@@ -202,16 +202,17 @@
 #define AT24_RETRY_MS         1000  // интервал повторной проверки доступности EEPROM
 
 // ================= SETTINGS =================
-// (сохранение параметров в EEPROM: слот 8 байт на параметр)
+// Pr00–Pr23 используют последовательные 8-байтовые слоты.
+// Будильник и расписание занимают фиксированные слоты в конце EEPROM.
 
-#define SETTINGS_PARAMS_TOTAL 23  // максимум параметров (Pr00..Pr22)
+#define SETTINGS_PARAMS_TOTAL 24  // число параметров Pr00..Pr23
 #define SETTINGS_SLOT_SIZE    8   // размер слота одного параметра, байт
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
 // Pr00 — флаг сброса настроек (значение не хранится, см. PARAM_SET_RESET_*),
 // Pr01 — динамик (дефолт включён).
 // Pr02 — код анимации смены минуты на ЧЧ:ММ (см. SegAnim в seg_anim.h).
-// Pr03 — код анимации ротации TEMP/HUMID/PRESSURE (см. SegAnim в seg_anim.h).
+// Pr03 — код анимации ротации TEMP/HUMID/PRESSURE/RAIN/ZAM (см. SegAnim).
 // Коды SegAnim: 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL,
 // 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN.
 // Pr04 — яркость индикаторов при ярком свете (дефолт LIGHT_SENSOR_BRIGHT_MAX).
@@ -240,7 +241,8 @@
 // Pr20 — автоматический показ даты: 0 = выключен, 1 = включён (дефолт 1).
 // Pr21 — длительность автоматического показа даты, секунд
 // (дефолт DATE_VIEW_AUTO_SHOW_MS).
-// Pr22 — погодные прогнозы RAIN и ZAM: 0 = выключены, 1 = включены.
+// Pr22 — индекс RAIN: 0 = выключен, 1 = включен.
+// Pr23 — индекс Замбретти ZAM: 0 = выключен, 1 = включен.
 // Pr16–Pr21 хранят секунды; дефолты берутся из миллисекундных констант,
 // шаг настройки — 1 секунда. Для Pr16 минимум — 2 секунды (физический минимум
 // DHT22 между чтениями, см. DHT22_UPDATE_MS).
@@ -248,7 +250,7 @@
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
 #define SETTINGS_PRIM_ANIM_DEF DISPLAY_PRIMARY_ANIM    // Pr02: анимация смены минуты на ЧЧ:ММ
-#define SETTINGS_SEC_ANIM_DEF  DISPLAY_SECONDARY_ANIM  // Pr03: анимация ротации TEMP/HUMID/PRESSURE
+#define SETTINGS_SEC_ANIM_DEF  DISPLAY_SECONDARY_ANIM  // Pr03: анимация ротации TEMP/HUMID/PRESSURE/RAIN/ZAM
 #define SETTINGS_ANIM_MIN      0                       // мин. код эффекта анимации (NONE)
 #define SETTINGS_ANIM_MAX      7                       // макс. код эффекта анимации (SLIDE_DOWN)
 
@@ -310,9 +312,12 @@
 #define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr21: автопоказ даты, секунд
 #define SETTINGS_DATEAUTODUR_MIN 1                                // Pr21: мин. длительность автопоказа, секунд
 #define SETTINGS_DATEAUTODUR_MAX 10                               // Pr21: макс. длительность автопоказа, секунд
-#define SETTINGS_WEATHER_DEF     1                                // Pr22: прогнозы погоды включены
-#define SETTINGS_WEATHER_MIN     0                                // Pr22: прогнозы погоды выключены
-#define SETTINGS_WEATHER_MAX     1                                // Pr22: прогнозы погоды включены
+#define SETTINGS_RAIN_DEF        1                                // Pr22: индекс RAIN включён
+#define SETTINGS_RAIN_MIN        0                                // Pr22: индекс RAIN выключен
+#define SETTINGS_RAIN_MAX        1                                // Pr22: индекс RAIN включён
+#define SETTINGS_ZAM_DEF         1                                // Pr23: индекс ZAM включён
+#define SETTINGS_ZAM_MIN         0                                // Pr23: индекс ZAM выключен
+#define SETTINGS_ZAM_MAX         1                                // Pr23: индекс ZAM включён
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,
@@ -334,14 +339,16 @@
 // ================= ALARM =================
 // (будильник: слот в EEPROM, срабатывание, автоотключение)
 
-#define ALARM_EEPROM_ADDR (SETTINGS_PARAMS_TOTAL * SETTINGS_SLOT_SIZE)  // слот после карты параметров
-#define ALARM_IDLE_MS     15000                                         // таймаут бездействия редактора будильника
-#define ALARM_AUTO_OFF_MS 600000UL                                      // автоотключение сигнала, 10 минут
+#define ALARM_EEPROM_SLOT_SIZE SETTINGS_SLOT_SIZE
+#define ALARM_EEPROM_ADDR      (AT24_CAPACITY_BYTES - ALARM_EEPROM_SLOT_SIZE)  // фиксированный адрес: 4088
+#define ALARM_IDLE_MS          15000     // таймаут бездействия редактора будильника
+#define ALARM_AUTO_OFF_MS      600000UL  // автоотключение сигнала, 10 минут
 
 // ================= SHIFT =================
 // (расписание смен: уведомления начала и конца смены и обеда)
 
-#define SHIFT_EEPROM_ADDR (ALARM_EEPROM_ADDR + 8)  // слот после слота будильника (адрес 184)
+#define SHIFT_EEPROM_SLOT_SIZE 29                                              // размер записи 11 времён и маски, байт
+#define SHIFT_EEPROM_ADDR      (ALARM_EEPROM_ADDR - (SHIFT_EEPROM_SLOT_SIZE))  // фиксированный адрес: 4059
 
 // ================= SHIFT SET =================
 // (редактор времён расписания: вход кликом SELECT, перебор времён, правка)
@@ -365,14 +372,23 @@
     (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                   \
    WEATHER_FORECAST_INTERVALS_PER_H)     // порог в единицах взвешенного наклона
 #define WEATHER_FORECAST_RAIN_SCALE 100  // предел шкалы прогноза −100..100
-#define WEATHER_FORECAST_ALTITUDE_M 25UL  // высота над уровнем моря; уточнить для места установки
-#define WEATHER_FORECAST_SEA_LEVEL_DIVISOR 8432UL  // линейная барометрическая поправка
-#define WEATHER_FORECAST_ZAM_DEADBAND 30UL  // мёртвая зона тренда Замбретти, Па/час
-#define WEATHER_FORECAST_ZAM_LS_DEADBAND                                            \
-  (((1UL * WEATHER_FORECAST_ZAM_DEADBAND * WEATHER_FORECAST_LS_DENOMINATOR) +       \
-    (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                       \
+// приведение к уровню моря: P0 = P + P / DIVISOR, где DIVISOR = 8432 / ALTITUDE_M
+// (при 25 м — 337); погрешность аппроксимации < 1 Па на диапазоне 970..1040 гПа
+#define WEATHER_FORECAST_ALTITUDE_M        25UL  // высота над уровнем моря; уточнить для места установки
+#define WEATHER_FORECAST_SEA_LEVEL_FACTOR  8432UL
+#define WEATHER_FORECAST_SEA_LEVEL_DIVISOR (WEATHER_FORECAST_SEA_LEVEL_FACTOR / WEATHER_FORECAST_ALTITUDE_M)
+#define WEATHER_FORECAST_ZAM_DEADBAND      30UL  // мёртвая зона тренда Замбретти, Па/час
+#define WEATHER_FORECAST_ZAM_LS_DEADBAND                                      \
+  (((1UL * WEATHER_FORECAST_ZAM_DEADBAND * WEATHER_FORECAST_LS_DENOMINATOR) + \
+    (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                 \
    WEATHER_FORECAST_INTERVALS_PER_H)  // порог в единицах взвешенного наклона
-#define WEATHER_FORECAST_ZAM_SUMMER_START_MONTH 4  // начало летнего сезона
-#define WEATHER_FORECAST_ZAM_SUMMER_END_MONTH   9  // конец летнего сезона
-#define WEATHER_FORECAST_ZAM_PERCENT_STEP      4  // шаг индекса по шкале Замбретти
-#define WEATHER_FORECAST_ZAM_PERCENT_MAX       100  // максимум индекса Замбретти
+// полосы давления Замбретти, гПа: band = (TOP + WIDTH - 1 - p0) / WIDTH с clamp до LAST
+#define WEATHER_FORECAST_ZAM_BAND_TOP_HPA       1030  // верхняя граница первой полосы
+#define WEATHER_FORECAST_ZAM_BAND_WIDTH_HPA     10    // ширина полосы
+#define WEATHER_FORECAST_ZAM_LAST_BAND          7     // индекс последней полосы
+#define WEATHER_FORECAST_ZAM_SUMMER_START_MONTH 4     // начало летнего сезона
+#define WEATHER_FORECAST_ZAM_SUMMER_END_MONTH   9     // конец летнего сезона
+#define WEATHER_FORECAST_ZAM_INDEX_MAX          26    // максимальный индекс Замбретти
+#define WEATHER_FORECAST_ZAM_PERCENT_MAX        100   // максимум шкалы прогноза, %
+#define WEATHER_FORECAST_ZAM_PERCENT_STEP \
+  (WEATHER_FORECAST_ZAM_PERCENT_MAX / (WEATHER_FORECAST_ZAM_INDEX_MAX - 1U))  // 100/25 = 4

@@ -52,8 +52,8 @@ static_assert(sizeof(ParamDesc) == 9, "ParamDesc should stay compact");
 // STEP; на табло показывается value − BIAS (0 — как есть; Pr15 хранит
 // 0..26, показывает −12…+14). {.., true, 1, 0} — время суток. Pr00 —
 // служебный флаг сброса настроек param_set: дескриптор держит место, чтобы
-// индексы совпадали с номерами табло, значение в EEPROM не пишется. Новые
-// параметры добавлять ТОЛЬКО в конец таблицы (номер == адрес слота EEPROM).
+// индексы совпадали с номерами табло, значение в EEPROM не пишется. Остальные
+// параметры добавлять только в конец таблицы: адрес слота — param * SETTINGS_SLOT_SIZE.
 static constexpr ParamDesc PARAMS[] = {
     {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false, 1, 0},  // Pr00: флаг сброса (не хранится)
     {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false, 1, 0},    // Pr01: динамик вкл/выкл
@@ -90,11 +90,17 @@ static constexpr ParamDesc PARAMS[] = {
      0},  // Pr20: автопоказ даты вкл/выкл
     {SETTINGS_DATEAUTODUR_DEF, SETTINGS_DATEAUTODUR_MIN, SETTINGS_DATEAUTODUR_MAX, false, 1,
      0},  // Pr21: длительность автопоказа даты, секунд
-    {SETTINGS_WEATHER_DEF, SETTINGS_WEATHER_MIN, SETTINGS_WEATHER_MAX, false, 1, 0},  // Pr22: прогнозы погоды
+    {SETTINGS_RAIN_DEF, SETTINGS_RAIN_MIN, SETTINGS_RAIN_MAX, false, 1, 0},  // Pr22: RAIN вкл/выкл
+    {SETTINGS_ZAM_DEF, SETTINGS_ZAM_MIN, SETTINGS_ZAM_MAX, false, 1, 0},     // Pr23: ZAM вкл/выкл
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
-static_assert(PARAMS_COUNT <= SETTINGS_PARAMS_TOTAL, "Params exceed slot map of SETTINGS_PARAMS_TOTAL");
+static_assert(PARAMS_COUNT == SETTINGS_PARAMS_TOTAL, "Param table must match SETTINGS_PARAMS_TOTAL");
+static_assert(PARAMS_COUNT * SETTINGS_SLOT_SIZE <= SHIFT_EEPROM_ADDR, "Params must not overlap reserved EEPROM slots");
+static_assert(SHIFT_EEPROM_ADDR + SHIFT_EEPROM_SLOT_SIZE == ALARM_EEPROM_ADDR,
+              "Shift and alarm EEPROM slots must be adjacent");
+static_assert(ALARM_EEPROM_ADDR + ALARM_EEPROM_SLOT_SIZE == AT24_CAPACITY_BYTES,
+              "Alarm EEPROM slot must end at EEPROM capacity");
 
 // Дефолты секундных параметров (Pr13/Pr14, Pr16–Pr19, Pr21) алиасят
 // миллисекундные константы config.h делением на 1000 — значения обязаны
@@ -130,7 +136,8 @@ static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 18;     // Pr18: длител
 static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 19;    // Pr19: длительность показа будильника, секунд
 static constexpr uint8_t SETTINGS_PARAM_DATEAUTO = 20;     // Pr20: автопоказ даты вкл/выкл
 static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 21;  // Pr21: длительность автопоказа даты, секунд
-static constexpr uint8_t SETTINGS_PARAM_WEATHER = 22;      // Pr22: прогнозы погоды
+static constexpr uint8_t SETTINGS_PARAM_RAIN = 22;         // Pr22: индекс RAIN
+static constexpr uint8_t SETTINGS_PARAM_ZAM = 23;          // Pr23: индекс ZAM
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -144,13 +151,10 @@ static uint16_t slotAddr(uint8_t param) {
 }
 
 // Сырое чтение слота: магия + версия раскладки + CRC, без проверки диапазона
-// (диапазон зависит от текущего дескриптора; нужен миграции раскладки)
-static bool slotReadRaw(uint8_t param, uint16_t& out) {
-  if (param >= PARAMS_COUNT) {
-    return false;
-  }
+// (диапазон зависит от текущего дескриптора).
+static bool slotReadRaw(uint16_t address, uint16_t& out) {
   Slot slot{};
-  if (!at24Read(slotAddr(param), &slot, sizeof(slot))) {
+  if (!at24Read(address, &slot, sizeof(slot))) {
     return false;
   }
   if (slot.magic != SETTINGS_MAGIC || slot.version != SETTINGS_LAYOUT_VERSION) {
@@ -166,7 +170,7 @@ static bool slotReadRaw(uint8_t param, uint16_t& out) {
 
 static bool slotRead(uint8_t param, uint16_t& out) {
   uint16_t value = 0;
-  if (!slotReadRaw(param, value)) {
+  if (param >= PARAMS_COUNT || !slotReadRaw(slotAddr(param), value)) {
     return false;
   }
   if (value < PARAMS[param].min || value > PARAMS[param].max) {
@@ -218,8 +222,7 @@ void settingsSetValue(uint8_t param, uint16_t value) {
   s_values[param] = value;
 }
 
-// Запись слота: магия + версия раскладки + значение + CRC (используется и
-// миграцией раскладки, до готовности модуля)
+// Запись слота: магия + версия раскладки + значение + CRC.
 static bool slotWrite(uint8_t param, uint16_t value) {
   Slot slot{};
   slot.magic = SETTINGS_MAGIC;
@@ -320,8 +323,9 @@ void settingsApplyAll() {
   // Pr20/Pr21: автоматический показ даты — флаг и длительность в секундах
   dateViewSetAutoEnabled(settingsGetValue(SETTINGS_PARAM_DATEAUTO) != 0);
   dateViewSetAutoShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEAUTODUR)));
-  // Pr22: включение обоих прогнозов погоды и их кадров в ротацию 8888
-  weatherForecastSetEnabled(settingsGetValue(SETTINGS_PARAM_WEATHER) != 0);
+  // Pr22/Pr23: независимое включение индексов RAIN и ZAM
+  weatherForecastSetEnabled(settingsGetValue(SETTINGS_PARAM_RAIN) != 0);
+  weatherForecastSetZambrettiEnabled(settingsGetValue(SETTINGS_PARAM_ZAM) != 0);
 }
 
 void initSettings() {

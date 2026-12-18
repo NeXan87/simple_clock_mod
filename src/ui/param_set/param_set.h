@@ -14,7 +14,8 @@
 /// (мелодии, сигналы и бипы подтверждения молчат). Pr02/Pr03 — коды эффектов
 /// анимаций SegAnim 0..7 (0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4
 /// TWIST_FILL, 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN): Pr02 — смена минуты
-/// на главных разрядах ЧЧ:ММ, Pr03 — ротация TEMP→HUMID→PRESSURE на 8888,
+/// на главных разрядах ЧЧ:ММ, Pr03 — ротация TEMP→HUMID→PRESSURE→RAIN→ZAM
+/// на 8888,
 /// дефолты — DISPLAY_PRIMARY_ANIM и DISPLAY_SECONDARY_ANIM из config.h.
 /// Pr04–Pr07 — калибровка автояркости light_sensor (дефолты — LIGHT_SENSOR_*
 /// из config.h), правка с шагом 5, применяется по длинному SELECT: Pr04 —
@@ -44,7 +45,7 @@
 /// DATE_VIEW_SHOW_MS и ALARM_VIEW_SHOW_MS), шаг 1. Pr20 — автопоказ даты
 /// выключен/включён (0/1, дефолт 1). Pr21 — длительность автопоказа даты
 /// в секундах 1..10 (дефолт 3 = DATE_VIEW_AUTO_SHOW_MS), шаг 1. Pr22 —
-/// прогнозы погоды RAIN и ZAM: 0 выключены, 1 включены (дефолт 1).
+/// RAIN вкл/выкл; Pr23 — ZAM вкл/выкл (оба по умолчанию включены).
 
 /// Состояния редактора параметров
 enum class ParamSetState : uint8_t {

@@ -76,12 +76,28 @@ static SecondaryId s_secActive = SecondaryId::TEMP;
 static uint8_t s_secTextMasks[4] = {0, 0, 0, 0};  // глифы SecondaryId::TEXT
 static bool s_secRotate = true;
 static uint8_t s_rotateIdx = 0;  // TEMP, HUMID, PRESSURE, RAIN, ZAM
-static bool s_rainForecastEnabled = true;
-static constexpr SecondaryId ROTATE_ORDER[DISPLAY_SECONDARY_ROTATE_COUNT] = {SecondaryId::TEMP, SecondaryId::HUMID,
-                                                                             SecondaryId::PRESSURE, SecondaryId::RAIN,
-                                                                             SecondaryId::ZAM};
+static uint8_t s_rotateCount = DISPLAY_SECONDARY_ROTATE_COUNT;
+static bool s_rainForecastEnabled = SETTINGS_RAIN_DEF != 0;
+static bool s_zambrettiForecastEnabled = SETTINGS_ZAM_DEF != 0;
+static SecondaryId ROTATE_ORDER[DISPLAY_SECONDARY_ROTATE_COUNT] = {SecondaryId::TEMP, SecondaryId::HUMID,
+                                                                  SecondaryId::PRESSURE, SecondaryId::RAIN,
+                                                                  SecondaryId::ZAM};
 static_assert(sizeof(ROTATE_ORDER) / sizeof(ROTATE_ORDER[0]) == DISPLAY_SECONDARY_ROTATE_COUNT,
               "ROTATE_ORDER size must match DISPLAY_SECONDARY_ROTATE_COUNT");
+
+static void updateForecastRotation() {
+  uint8_t index = DISPLAY_SECONDARY_ROTATE_COUNT - 2;
+  if (s_rainForecastEnabled) {
+    ROTATE_ORDER[index++] = SecondaryId::RAIN;
+  }
+  if (s_zambrettiForecastEnabled) {
+    ROTATE_ORDER[index++] = SecondaryId::ZAM;
+  }
+  s_rotateCount = index;
+  if (s_rotateIdx >= s_rotateCount) {
+    s_rotateIdx = 0;
+  }
+}
 static uint8_t s_primaryDpMask = 0;  // DP главных разрядов при override
 static bool s_primaryOverride = false;
 static uint8_t s_overrideMasks[4] = {0, 0, 0, 0};
@@ -358,7 +374,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   }
   case SecondaryId::ZAM: {
     const int16_t value = s_secValue[(uint8_t)SecondaryId::ZAM];
-    bool ok = s_rainForecastEnabled && !s_secError[(uint8_t)SecondaryId::ZAM] &&
+    bool ok = s_zambrettiForecastEnabled && !s_secError[(uint8_t)SecondaryId::ZAM] &&
               s_secValid[(uint8_t)SecondaryId::ZAM] && value >= 0 &&
               value <= WEATHER_FORECAST_ZAM_PERCENT_MAX;
     if (ok) {
@@ -553,13 +569,11 @@ void updateDisplay() {
     s_lastBlinkMs = now;
   }
 
-  // Pr22 включает или исключает оба кадра погодного прогноза.
+  // Pr22 и Pr23 независимо включают соответствующие кадры прогноза.
   if (s_secRotate && now - s_lastRotateMs >= s_rotatePeriodMs) {
     s_lastRotateMs = now;
     ++s_rotateIdx;
-    const uint8_t rotateCount =
-        s_rainForecastEnabled ? DISPLAY_SECONDARY_ROTATE_COUNT : DISPLAY_SECONDARY_ROTATE_COUNT - 2;
-    if (s_rotateIdx >= rotateCount) {
+    if (s_rotateIdx >= s_rotateCount) {
       s_rotateIdx = 0;
     }
   }
@@ -629,9 +643,12 @@ void displaySetSecondaryEnabled(bool on) {
 
 void displaySetRainForecastEnabled(bool on) {
   s_rainForecastEnabled = on;
-  if (!on && s_rotateIdx >= DISPLAY_SECONDARY_ROTATE_COUNT - 2) {
-    s_rotateIdx = 0;
-  }
+  updateForecastRotation();
+}
+
+void displaySetZambrettiForecastEnabled(bool on) {
+  s_zambrettiForecastEnabled = on;
+  updateForecastRotation();
 }
 
 void displaySetPrimaryOverride(const char symbols[4]) {

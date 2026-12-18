@@ -34,7 +34,7 @@ struct AlarmEepromSlot {
 };
 }  // namespace
 
-static_assert(sizeof(AlarmEepromSlot) == 8, "Slot layout must be 8 bytes");
+static_assert(sizeof(AlarmEepromSlot) == ALARM_EEPROM_SLOT_SIZE, "Slot layout must match ALARM_EEPROM_SLOT_SIZE");
 
 // ---- состояние (ОЗУ; дефолт при невалидном слоте — 00:00, выключен) ----
 static bool s_enabled = false;

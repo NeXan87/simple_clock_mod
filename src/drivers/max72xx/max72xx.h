@@ -48,9 +48,9 @@ void displaySetSecondaryError(SecondaryId id, bool on);
 /// для PRESSURE, RAIN, ZAM, YEAR, PARAM — целое.
 void displaySetSecondary(SecondaryId id, int16_t value);
 
-/// Задать, что показывать на 8888: TEMP/HUMID/PRESSURE включают ротацию этих
-/// трёх по кругу, YEAR/PARAM показываются фиксированно, TEXT — текст,
-/// заданный displaySetSecondaryText().
+/// Задать, что показывать на 8888: TEMP/HUMID/PRESSURE включают ротацию
+/// температуры/влажности/давления и активных индексов RAIN/ZAM, YEAR/PARAM
+/// показываются фиксированно, TEXT — заданный displaySetSecondaryText().
 /// @param id Идентификатор показания.
 void displaySetSecondaryActive(SecondaryId id);
 
@@ -64,9 +64,13 @@ void displaySetSecondaryText(const char symbols[4]);
 /// @param on true — дополнительные индикаторы светятся.
 void displaySetSecondaryEnabled(bool on);
 
-/// Включает прогнозы RAIN и ZAM в ротацию вторичных показаний (Pr22).
-/// @param on true — показывать прогнозы; false — исключить их из ротации.
+/// Включает индекс RAIN в ротацию вторичных показаний (Pr22).
+/// @param on true — показывать RAIN; false — исключить его из ротации.
 void displaySetRainForecastEnabled(bool on);
+
+/// Включает индекс Замбретти ZAM в ротацию вторичных показаний (Pr23).
+/// @param on true — показывать ZAM; false — исключить его из ротации.
+void displaySetZambrettiForecastEnabled(bool on);
 
 /// Перекрыть разряды ЧЧ:ММ четырьмя символами шрифта (цифры, буквы, '-', ' ')
 /// — для режима параметрирования.
