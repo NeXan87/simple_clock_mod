@@ -49,7 +49,7 @@ uint8_t TwoWire::requestFrom(uint8_t address, uint8_t count) {
   return count;
 }
 
-int TwoWire::available() {
+int TwoWire::available() const {
   return readRemaining;
 }
 
@@ -64,8 +64,8 @@ int TwoWire::read() {
 }
 
 void TwoWire::testReset() {
-  for (uint8_t i = 0; i < REG_COUNT; ++i) {
-    registerMap[i] = 0;
+  for (uint8_t& reg : registerMap) {
+    reg = 0;
   }
   txLength = 0;
   readRemaining = 0;
@@ -88,7 +88,7 @@ void TwoWire::testSetBusFault(bool on) {
   busFault = on;
 }
 
-uint8_t TwoWire::testGetWriteCount() {
+uint8_t TwoWire::testGetWriteCount() const {
   return writeCount;
 }
 

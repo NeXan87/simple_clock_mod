@@ -1,0 +1,36 @@
+[
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_main.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_main.cpp"
+    ],
+    "file": "test\\test_logic\\test_main.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\wire_mock.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\wire_mock.cpp"
+    ],
+    "file": "test\\test_logic\\wire_mock.cpp"
+  }
+]

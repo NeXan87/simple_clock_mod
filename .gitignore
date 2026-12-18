@@ -1,5 +1,7 @@
 _build/*
-.vscode/*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+
 .pio/build/project.checksum
 
 # Резервные копии файлов KiCad

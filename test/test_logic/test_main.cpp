@@ -878,7 +878,9 @@ void testSettingsParamsStaySequentialWithoutMigratingPr22() {
 
   settingsSetValue(23, 1);
   TEST_ASSERT_TRUE(settingsSaveParam(23));
-  TEST_ASSERT_NOT_EQUAL(0xFF, s_eeprom[23 * SETTINGS_SLOT_SIZE]);
+  // clang-tidy: умножение в int неявно расширяется до ptrdiff_t в индексе
+  // 64-битного массива на хосте — считаем адрес в ptrdiff_t явно.
+  TEST_ASSERT_NOT_EQUAL(0xFF, s_eeprom[static_cast<ptrdiff_t>(23) * SETTINGS_SLOT_SIZE]);
   TEST_ASSERT_EQUAL_UINT8(0xA5, s_eeprom[ALARM_EEPROM_ADDR]);
   TEST_ASSERT_EQUAL_UINT8(0x5A, s_eeprom[SHIFT_EEPROM_ADDR]);
   initSettings();

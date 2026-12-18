@@ -8,6 +8,9 @@
 #define PROGMEM
 #endif
 
-inline uint8_t pgm_read_byte(const void* address) {
+// Имя совпадает с API avr-libc (lower snake case): драйверы используют один
+// и тот же код чтения PROGMEM на AVR и на хосте. camelBack здесь намеренно
+// не применяется — это исключение для совместимости с avr-libc.
+inline uint8_t pgm_read_byte(const void* address) {  // NOLINT(readability-identifier-naming)
   return *static_cast<const uint8_t*>(address);
 }

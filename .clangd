@@ -1,9 +1,24 @@
 CompileFlags:
- CompilationDatabase: .
+ # База компиляции НЕ фиксируется: clangd сам ищет compile_commands.json
+ # вверх от файла — для src/ возьмёт корневую (генерирует PIO, AVR-прошивка),
+ # а для test/ найдёт test/compile_commands.json с нативными командами (g++).
+ # Явный 'CompilationDatabase: .' запрещал поиск вверх: тестовым файлам без
+ # записи в корневой базе clangd наследовал AVR-команду прошивки, где Arduino
+ # Wire.h затмевал заглушку test/native_support — отсюда ложные no_member.
  # __STDC_LIMIT/CONSTANT_MACROS — avr-libc 2.0 прячет *_MAX в C++ (EncButton).
- Add: [--target=avr, -D__STDC_LIMIT_MACROS, -D__STDC_CONSTANT_MACROS]
+ Add: [-D__STDC_LIMIT_MACROS, -D__STDC_CONSTANT_MACROS]
 ---
+# AVR-таргет — всем, кроме тестов: у тестов свой нативный таргет (ниже), а AVR
+# таргет с mingw sysroot не находит заголовки и наоборот.
+If:
+  PathExclude: ['.*test.*']
+CompileFlags:
+  Add: [--target=avr]
+---
+# Native-тесты: таргет mingw (совпадает с хост-сборкой g++) и sysroot — clang
+# не знает нестандартного расположения MinGW (D:/dev_tools) без явного
+# указания. Флаги добавляются последними, поэтому перекрывают AVR-таргет.
 If:
   PathMatch: '.*test.*'
 CompileFlags:
-  Add: [-Isrc, -Itest/support, -Itest/native_support, -I.pio/libdeps/native/Unity/src]
+  Add: [-Isrc, -Itest/support, -Itest/native_support, -I.pio/libdeps/native/Unity/src, --target=x86_64-w64-mingw32, --sysroot=D:/dev_tools/mingw64]
