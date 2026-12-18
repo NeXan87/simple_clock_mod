@@ -382,13 +382,10 @@
   (((1UL * WEATHER_FORECAST_ZAM_DEADBAND * WEATHER_FORECAST_LS_DENOMINATOR) + \
     (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                 \
    WEATHER_FORECAST_INTERVALS_PER_H)  // порог в единицах взвешенного наклона
-// полосы давления Замбретти, гПа: band = (TOP + WIDTH - 1 - p0) / WIDTH с clamp до LAST
-#define WEATHER_FORECAST_ZAM_BAND_TOP_HPA       1030  // верхняя граница первой полосы
-#define WEATHER_FORECAST_ZAM_BAND_WIDTH_HPA     10    // ширина полосы
-#define WEATHER_FORECAST_ZAM_LAST_BAND          7     // индекс последней полосы
-#define WEATHER_FORECAST_ZAM_SUMMER_START_MONTH 4     // начало летнего сезона
-#define WEATHER_FORECAST_ZAM_SUMMER_END_MONTH   9     // конец летнего сезона
-#define WEATHER_FORECAST_ZAM_INDEX_MAX          26    // максимальный индекс Замбретти
-#define WEATHER_FORECAST_ZAM_PERCENT_MAX        100   // максимум шкалы прогноза, %
+// буква Замбретти переводится в процент шкалы: (номер буквы − 1) * PERCENT_STEP
+#define WEATHER_FORECAST_ZAM_SUMMER_START_MONTH 4    // начало летнего сезона
+#define WEATHER_FORECAST_ZAM_SUMMER_END_MONTH   9    // конец летнего сезона
+#define WEATHER_FORECAST_ZAM_INDEX_MAX          26   // максимальный индекс Замбретти
+#define WEATHER_FORECAST_ZAM_PERCENT_MAX        100  // максимум шкалы прогноза, %
 #define WEATHER_FORECAST_ZAM_PERCENT_STEP \
   (WEATHER_FORECAST_ZAM_PERCENT_MAX / (WEATHER_FORECAST_ZAM_INDEX_MAX - 1U))  // 100/25 = 4

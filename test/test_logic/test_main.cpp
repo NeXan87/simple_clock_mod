@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include <string.h>
+#include <Wire.h>
 
 #include "config.h"
 #include "drivers/at24/at24.h"
@@ -35,17 +36,9 @@ static bool s_buttonHeld[3] = {};
 static bool s_buttonStep[3] = {};
 static bool s_buttonPressed[3] = {};
 static bool s_multiClick[3][4] = {};
-static bool s_ds3231Ready = false;
-static uint8_t s_rtcHour = 0;
-static uint8_t s_rtcMinute = 0;
-static uint8_t s_rtcSecond = 0;
-static uint8_t s_rtcWeekday = 1;
-static uint8_t s_rtcDay = 1;
-static uint8_t s_rtcMonth = 1;
-static uint16_t s_rtcYear = 2026;
-static bool s_rtcWriteResult = true;
-static uint8_t s_rtcTimeWriteCount = 0;
-static uint8_t s_rtcDateWriteCount = 0;
+// Драйвер DS3231 в native-сборке реальный (см. build_src_filter): состояние
+// RTC живут в mock Wire (native_support/Wire.h), тесты программируют регистры
+// чипа напрямую.
 static bool s_fakeAlarmIndicator = false;
 static bool s_fakeAlarmSound = false;
 static bool s_fakeBuzzerEnabled = true;
@@ -67,7 +60,6 @@ static uint8_t s_appliedDotsNight = 0;
 static uint8_t s_appliedDayBright = 0;
 static uint8_t s_appliedNightBright = 0;
 static uint8_t s_appliedRotatePeriod = 0;
-static int8_t s_appliedTimezone = 0;
 static uint8_t s_appliedDhtPeriod = 0;
 static uint8_t s_appliedBmpPeriod = 0;
 static uint8_t s_appliedDateDuration = 0;
@@ -164,62 +156,32 @@ void buzzerSetEnabled(bool on) {
   s_fakeBuzzerEnabled = on;
 }
 
-bool isDs3231Ok() {
-  return s_ds3231Ready;
+// ==== хелперы тестирования реального драйвера ds3231 поверх mock Wire ====
+// Драйвер трактует регистры чипа как UTC; в setUp пояс сбрасывается в UTC±0,
+// поэтому загруженные в регистры значения совпадают с локальным временем.
+
+// BCD-кодирование для записи регистров mock-чипа
+static uint8_t bcdEncode(uint8_t value) {
+  return static_cast<uint8_t>(((value / 10) << 4) | (value % 10));
 }
 
-uint8_t ds3231GetHour() {
-  return s_rtcHour;
+// Чтение BCD-регистра mock-чипа с декодированием в двоичное значение
+static uint8_t rtcRegValue(uint8_t reg) {
+  const uint8_t raw = Wire.testGetRegister(reg);
+  return static_cast<uint8_t>((raw & 0x0F) + ((raw >> 4) * 10));
 }
 
-uint8_t ds3231GetMinute() {
-  return s_rtcMinute;
-}
-
-uint8_t ds3231GetSecond() {
-  return s_rtcSecond;
-}
-
-uint8_t ds3231GetDay() {
-  return s_rtcDay;
-}
-
-uint8_t ds3231GetMonth() {
-  return s_rtcMonth;
-}
-
-uint16_t ds3231GetYear() {
-  return s_rtcYear;
-}
-
-uint8_t ds3231GetWeekDay() {
-  return s_rtcWeekday;
-}
-
-bool ds3231SetTime(uint8_t hour, uint8_t minute, uint8_t second) {
-  ++s_rtcTimeWriteCount;
-  if (!s_rtcWriteResult) {
-    return false;
-  }
-  s_rtcHour = hour;
-  s_rtcMinute = minute;
-  s_rtcSecond = second;
-  return true;
-}
-
-bool ds3231SetDate(uint8_t day, uint8_t month, uint16_t year) {
-  ++s_rtcDateWriteCount;
-  if (!s_rtcWriteResult) {
-    return false;
-  }
-  s_rtcDay = day;
-  s_rtcMonth = month;
-  s_rtcYear = year;
-  return true;
-}
-
-void ds3231SetTimezone(int8_t hoursOffset) {
-  s_appliedTimezone = hoursOffset;
+// Загружает в mock-чип дату/время и синхронизирует драйвер через updateDs3231()
+static void rtcSync(uint16_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute, uint8_t second) {
+  Wire.testSetRegister(0, bcdEncode(second));
+  Wire.testSetRegister(1, bcdEncode(minute));
+  Wire.testSetRegister(2, bcdEncode(hour));
+  Wire.testSetRegister(3, 1);  // день недели драйвер вычисляет из даты сам
+  Wire.testSetRegister(4, bcdEncode(day));
+  Wire.testSetRegister(5, bcdEncode(month));
+  Wire.testSetRegister(6, bcdEncode(static_cast<uint8_t>(year - 2000)));
+  s_nowMs += DS3231_SYNC_PERIOD_S * 1000UL;  // гарантированно позже s_nextTryMs
+  updateDs3231();
 }
 
 void displaySetAlarmIndicator(bool on) {
@@ -402,17 +364,7 @@ static void resetFakes() {
   s_at24Ready = true;
   s_nowMs = 0;
   s_adcValue = 0;
-  s_ds3231Ready = false;
-  s_rtcHour = 0;
-  s_rtcMinute = 0;
-  s_rtcSecond = 0;
-  s_rtcWeekday = 1;
-  s_rtcDay = 1;
-  s_rtcMonth = 1;
-  s_rtcYear = 2026;
-  s_rtcWriteResult = true;
-  s_rtcTimeWriteCount = 0;
-  s_rtcDateWriteCount = 0;
+  Wire.testReset();  // mock-чип: нулевые регистры, исправная шина
   s_fakeAlarmIndicator = false;
   s_fakeAlarmSound = false;
   s_fakeBuzzerEnabled = true;
@@ -434,7 +386,6 @@ static void resetFakes() {
   s_appliedDayBright = 0;
   s_appliedNightBright = 0;
   s_appliedRotatePeriod = 0;
-  s_appliedTimezone = 0;
   s_appliedDhtPeriod = 0;
   s_appliedBmpPeriod = 0;
   s_appliedDateDuration = 0;
@@ -491,10 +442,10 @@ void setUp() {
   alarmSetEditorActive(false);
   alarmSetEnabled(false);
   alarmSetTime(0, 0);
-  s_rtcHour = 1;
-  updateAlarm();
 
   resetFakes();
+  initDs3231();  // реальный драйвер поверх свежего mock-чипа
+  ds3231SetTimezone(0);  // в тестах регистры чипа == локальное время
   segAnimInit();
   initAlarm();
   initShift();
@@ -745,15 +696,13 @@ void testAlarmResetDefaultsClearsSavedState() {
 void testAlarmUpdateFiresOncePerMinuteAndRespectsEditor() {
   alarmSetTime(7, 0);
   alarmSetEnabled(true);
-  s_ds3231Ready = true;
-  s_rtcHour = 7;
-  s_rtcMinute = 0;
+  rtcSync(2026, 1, 5, 7, 0, 0);  // понедельник 07:00
   alarmSetEditorActive(true);
   updateAlarm();
   TEST_ASSERT_FALSE(alarmIsRinging());
 
   alarmSetEditorActive(false);
-  s_nowMs = 500;
+  s_nowMs += 500;
   updateAlarm();
   TEST_ASSERT_TRUE(alarmIsRinging());
   TEST_ASSERT_TRUE(s_fakeAlarmSound);
@@ -774,10 +723,9 @@ void testAlarmUpdateFiresOncePerMinuteAndRespectsEditor() {
 void testAlarmAutoOffDisablesAfterConfiguredDuration() {
   alarmSetTime(8, 1);
   alarmSetEnabled(true);
-  s_ds3231Ready = true;
-  s_rtcHour = 8;
-  s_rtcMinute = 1;
-  s_nowMs = UINT32_MAX - 100U;
+  rtcSync(2026, 1, 5, 8, 1, 0);  // регистры чипа: 08:01
+  s_nowMs = UINT32_MAX - 100U;   // время уходит за границу uint32_t millis()
+  initDs3231();  // ре-инициализация у границы: init синхронизируется без сравнения с s_nextTryMs
   updateAlarm();
   TEST_ASSERT_TRUE(alarmIsRinging());
 
@@ -837,41 +785,29 @@ void testShiftStoreLoadsScheduleAndResetRestoresDefaults() {
 }
 
 void testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents() {
-  s_ds3231Ready = true;
-  s_rtcHour = 7;
-  s_rtcMinute = 0;
-  s_rtcWeekday = 1;
+  rtcSync(2026, 1, 5, 7, 0, 0);  // понедельник 07:00
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
   TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(NotificationId::SHIFT_START), static_cast<uint8_t>(s_lastNotification));
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 
-  s_rtcHour = 15;
-  s_rtcMinute = 42;
-  s_rtcWeekday = 4;
+  rtcSync(2026, 1, 8, 15, 42, 0);  // четверг 15:42
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(2, s_notificationCount);
   TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(NotificationId::SHIFT_END), static_cast<uint8_t>(s_lastNotification));
 
-  s_rtcHour = 14;
-  s_rtcWeekday = 5;
+  rtcSync(2026, 1, 9, 14, 42, 0);  // пятница 14:42 — слот END_FR_1
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(3, s_notificationCount);
 }
 
-void testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday() {
-  s_ds3231Ready = true;
-  s_rtcHour = 7;
-  s_rtcWeekday = 1;
+void testShiftUpdateSuppressesEventsInEditor() {
   shiftSetEditorActive(true);
+  rtcSync(2026, 1, 5, 7, 0, 0);  // понедельник 07:00
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(0, s_notificationCount);
   shiftSetEditorActive(false);
-  s_rtcWeekday = 0;
-  updateShift();
-  TEST_ASSERT_EQUAL_UINT8(0, s_notificationCount);
-  s_rtcWeekday = 1;
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 }
@@ -1060,7 +996,6 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   TEST_ASSERT_EQUAL_UINT8(12, s_appliedDayBright);
   TEST_ASSERT_EQUAL_UINT8(4, s_appliedNightBright);
   TEST_ASSERT_EQUAL_UINT8(9, s_appliedRotatePeriod);
-  TEST_ASSERT_EQUAL_INT8(-12, s_appliedTimezone);
   TEST_ASSERT_EQUAL_UINT8(11, s_appliedDhtPeriod);
   TEST_ASSERT_EQUAL_UINT8(12, s_appliedBmpPeriod);
   TEST_ASSERT_EQUAL_UINT8(8, s_appliedDateDuration);
@@ -1077,6 +1012,11 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   sampleLightSensor(900);
   TEST_ASSERT_TRUE(isLightSensorDark());
   TEST_ASSERT_EQUAL_UINT8(20, getLightSensorBrightness());
+
+  // Pr15=0 (UTC−12) дошёл до реального драйвера: чип 12:00 → 00:00 на табло
+  rtcSync(2026, 1, 5, 12, 0, 0);
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetHour());
+  TEST_ASSERT_EQUAL_UINT8(5, ds3231GetDay());
 }
 
 void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
@@ -1117,8 +1057,13 @@ void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
 static void runZambrettiScenario(uint8_t month, int16_t pressureStepPa, bool rtcReady) {
   s_fakeBmpPressureSampleId = 0;
   s_fakeBmpPressureValid = true;
-  s_ds3231Ready = rtcReady;
-  s_rtcMonth = month;
+  Wire.testSetBusFault(!rtcReady);  // недоступный RTC имитируется отказом шины
+  if (rtcReady) {
+    rtcSync(2026, month, 1, 12, 0, 0);  // месяц сезона; день и время не важны
+  } else {
+    s_nowMs += DS3231_SYNC_PERIOD_S * 1000UL;
+    updateDs3231();  // шина неисправна — драйвер остаётся недоступным
+  }
   initWeatherForecast();
 
   const int32_t transitionLag =
@@ -1140,25 +1085,26 @@ static void runZambrettiScenario(uint8_t month, int16_t pressureStepPa, bool rtc
 }
 
 void testWeatherForecastZambrettiUsesSeaLevelPressureSeasonAndRtcFallback() {
-  runZambrettiScenario(1, -20, true);
+  runZambrettiScenario(1, -20, true);  // январь: падение, без сезонной поправки
+  TEST_ASSERT_EQUAL_UINT8(1, ds3231GetMonth());  // сценарный месяц дошёл до Замбретти через реальный драйвер
   TEST_ASSERT_EQUAL_INT8(56, weatherForecastGetZambrettiPercent());
 
-  runZambrettiScenario(7, -20, true);
+  runZambrettiScenario(7, -20, true);  // июль: падение с летней поправкой −3,2 гПа
   TEST_ASSERT_EQUAL_INT8(68, weatherForecastGetZambrettiPercent());
 
-  runZambrettiScenario(1, 20, true);
+  runZambrettiScenario(1, 20, true);  // январь: рост, без сезонной поправки
   TEST_ASSERT_EQUAL_INT8(20, weatherForecastGetZambrettiPercent());
 
-  runZambrettiScenario(7, 20, true);
+  runZambrettiScenario(7, 20, true);  // июль: рост с летней поправкой +3,2 гПа
   TEST_ASSERT_EQUAL_INT8(8, weatherForecastGetZambrettiPercent());
 
-  runZambrettiScenario(1, 0, true);
+  runZambrettiScenario(1, 0, true);  // стационарно: поправка не применяется
   TEST_ASSERT_EQUAL_INT8(40, weatherForecastGetZambrettiPercent());
 
   runZambrettiScenario(7, 0, true);
   TEST_ASSERT_EQUAL_INT8(40, weatherForecastGetZambrettiPercent());
 
-  runZambrettiScenario(7, -20, false);
+  runZambrettiScenario(7, -20, false);  // RTC недоступен: месяц 0 — как зимняя ветка
   TEST_ASSERT_EQUAL_INT8(56, weatherForecastGetZambrettiPercent());
 
   s_fakeBmpPressureValid = false;
@@ -1356,11 +1302,7 @@ void testEditViewAppliesBlinkDotsAndDecimalPointByField() {
 }
 
 void testTimeSetStartLoadsRtcAndPreventsDuplicateEntry() {
-  s_rtcHour = 12;
-  s_rtcMinute = 34;
-  s_rtcDay = 31;
-  s_rtcMonth = 1;
-  s_rtcYear = 2024;
+  rtcSync(2024, 1, 31, 12, 34, 0);
 
   timeSetStart();
   TEST_ASSERT_TRUE(isTimeSetActive());
@@ -1373,11 +1315,7 @@ void testTimeSetStartLoadsRtcAndPreventsDuplicateEntry() {
 }
 
 void testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves() {
-  s_rtcHour = 23;
-  s_rtcMinute = 59;
-  s_rtcDay = 31;
-  s_rtcMonth = 1;
-  s_rtcYear = 2024;
+  rtcSync(2024, 1, 31, 23, 59, 0);
   timeSetStart();
 
   s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
@@ -1408,20 +1346,18 @@ void testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves() {
   s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
   updateTimeSet();
   TEST_ASSERT_FALSE(isTimeSetActive());
-  TEST_ASSERT_EQUAL_UINT8(1, s_rtcTimeWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDateWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(0, s_rtcHour);
-  TEST_ASSERT_EQUAL_UINT8(59, s_rtcMinute);
-  TEST_ASSERT_EQUAL_UINT8(28, s_rtcDay);
-  TEST_ASSERT_EQUAL_UINT8(2, s_rtcMonth);
-  TEST_ASSERT_EQUAL_UINT16(2025, s_rtcYear);
+  TEST_ASSERT_EQUAL_UINT8(2, Wire.testGetWriteCount());  // записаны и время, и дата
+  TEST_ASSERT_EQUAL_UINT8(0, rtcRegValue(0));   // секунды
+  TEST_ASSERT_EQUAL_UINT8(59, rtcRegValue(1));  // минуты
+  TEST_ASSERT_EQUAL_UINT8(0, rtcRegValue(2));   // часы
+  TEST_ASSERT_EQUAL_UINT8(28, rtcRegValue(4));  // день
+  TEST_ASSERT_EQUAL_UINT8(2, rtcRegValue(5));   // месяц
+  TEST_ASSERT_EQUAL_UINT16(2025, 2000 + rtcRegValue(6));  // год
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 }
 
 void testTimeSetWrapsYearRangeAndRecognizesYear2000AsLeap() {
-  s_rtcDay = 29;
-  s_rtcMonth = 2;
-  s_rtcYear = 2000;
+  rtcSync(2000, 2, 29, 0, 0, 0);
   timeSetStart();
 
   for (uint8_t i = 0; i < 4; ++i) {
@@ -1453,20 +1389,14 @@ void testTimeSetWrapsYearRangeAndRecognizesYear2000AsLeap() {
 
   s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
   updateTimeSet();
-  TEST_ASSERT_EQUAL_UINT8(0, s_rtcTimeWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDateWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(29, s_rtcDay);
-  TEST_ASSERT_EQUAL_UINT8(2, s_rtcMonth);
-  TEST_ASSERT_EQUAL_UINT16(2000, s_rtcYear);
+  TEST_ASSERT_EQUAL_UINT8(1, Wire.testGetWriteCount());  // время нетронуто, дата записана
+  TEST_ASSERT_EQUAL_UINT8(29, rtcRegValue(4));
+  TEST_ASSERT_EQUAL_UINT8(2, rtcRegValue(5));
+  TEST_ASSERT_EQUAL_UINT16(2000, 2000 + rtcRegValue(6));
 }
 
 void testTimeSetSavesDateWithoutRewritingTime() {
-  s_rtcHour = 10;
-  s_rtcMinute = 20;
-  s_rtcSecond = 37;
-  s_rtcDay = 31;
-  s_rtcMonth = 1;
-  s_rtcYear = 2026;
+  rtcSync(2026, 1, 31, 10, 20, 37);
   timeSetStart();
 
   for (uint8_t i = 0; i < 2; ++i) {
@@ -1481,25 +1411,23 @@ void testTimeSetSavesDateWithoutRewritingTime() {
 
   s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
   updateTimeSet();
-  TEST_ASSERT_EQUAL_UINT8(0, s_rtcTimeWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDateWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(10, s_rtcHour);
-  TEST_ASSERT_EQUAL_UINT8(20, s_rtcMinute);
-  TEST_ASSERT_EQUAL_UINT8(37, s_rtcSecond);
-  TEST_ASSERT_EQUAL_UINT8(1, s_rtcDay);
-  TEST_ASSERT_EQUAL_UINT8(1, s_rtcMonth);
-  TEST_ASSERT_EQUAL_UINT16(2026, s_rtcYear);
+  TEST_ASSERT_EQUAL_UINT8(1, Wire.testGetWriteCount());  // только дата
+  TEST_ASSERT_EQUAL_UINT8(10, rtcRegValue(2));  // время не перезаписано
+  TEST_ASSERT_EQUAL_UINT8(20, rtcRegValue(1));
+  TEST_ASSERT_EQUAL_UINT8(37, rtcRegValue(0));
+  TEST_ASSERT_EQUAL_UINT8(1, rtcRegValue(4));
+  TEST_ASSERT_EQUAL_UINT8(1, rtcRegValue(5));
+  TEST_ASSERT_EQUAL_UINT16(2026, 2000 + rtcRegValue(6));
 }
 
 void testTimeSetTimeoutDiscardsChangesWithoutWritingRtc() {
-  s_rtcHour = 10;
-  s_rtcMinute = 20;
+  rtcSync(2026, 1, 31, 10, 20, 0);
   timeSetStart();
   s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = true;
   updateTimeSet();
   s_buttonClick[static_cast<uint8_t>(ButtonId::UP)] = false;
 
-  s_nowMs = TIME_SET_IDLE_MS - 1U;
+  s_nowMs += TIME_SET_IDLE_MS - 1U;
   updateTimeSet();
   TEST_ASSERT_TRUE(isTimeSetActive());
 
@@ -1507,10 +1435,129 @@ void testTimeSetTimeoutDiscardsChangesWithoutWritingRtc() {
   updateTimeSet();
 
   TEST_ASSERT_FALSE(isTimeSetActive());
-  TEST_ASSERT_EQUAL_UINT8(0, s_rtcTimeWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(0, s_rtcDateWriteCount);
-  TEST_ASSERT_EQUAL_UINT8(10, s_rtcHour);
-  TEST_ASSERT_EQUAL_UINT8(20, s_rtcMinute);
+  TEST_ASSERT_EQUAL_UINT8(0, Wire.testGetWriteCount());  // ни времени, ни даты
+  TEST_ASSERT_EQUAL_UINT8(10, rtcRegValue(2));
+  TEST_ASSERT_EQUAL_UINT8(20, rtcRegValue(1));
+}
+void testDs3231KeepsJanuaryFebruaryAndLeapDates() {
+  rtcSync(2026, 1, 15, 10, 0, 0);  // регрессия: январь уводил кэш на год вперёд
+  TEST_ASSERT_TRUE(isDs3231Ok());
+  TEST_ASSERT_EQUAL_UINT16(2026, ds3231GetYear());
+  TEST_ASSERT_EQUAL_UINT8(1, ds3231GetMonth());
+  TEST_ASSERT_EQUAL_UINT8(15, ds3231GetDay());
+  TEST_ASSERT_EQUAL_UINT8(4, ds3231GetWeekDay());  // 2026-01-15 — четверг
+
+  rtcSync(2026, 2, 28, 10, 0, 0);  // регрессия: февраль уводил кэш на год вперёд
+  TEST_ASSERT_EQUAL_UINT16(2026, ds3231GetYear());
+  TEST_ASSERT_EQUAL_UINT8(2, ds3231GetMonth());
+  TEST_ASSERT_EQUAL_UINT8(28, ds3231GetDay());
+
+  rtcSync(2024, 2, 29, 10, 0, 0);  // високосный февраль
+  TEST_ASSERT_EQUAL_UINT16(2024, ds3231GetYear());
+  TEST_ASSERT_EQUAL_UINT8(2, ds3231GetMonth());
+  TEST_ASSERT_EQUAL_UINT8(29, ds3231GetDay());
+}
+
+void testDs3231GettersReturnZeroWhenChipUnavailable() {
+  Wire.testSetBusFault(true);
+  s_nowMs += DS3231_SYNC_PERIOD_S * 1000UL;
+  updateDs3231();  // отказ шины — драйвер недоступен
+  TEST_ASSERT_FALSE(isDs3231Ok());
+
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetHour());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetMinute());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetSecond());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetDay());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetMonth());
+  TEST_ASSERT_EQUAL_UINT16(0, ds3231GetYear());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetWeekDay());
+
+  char buf[DS3231_TIME_STR_LEN];
+  ds3231GetTimeString(buf, sizeof(buf));
+  TEST_ASSERT_EQUAL_STRING("", buf);
+}
+
+void testDs3231RejectsInvalidChipRegisters() {
+  Wire.testSetRegister(4, 0x00);  // день 0 вне диапазона 1..31 — мусор в регистрах
+  s_nowMs += DS3231_SYNC_PERIOD_S * 1000UL;
+  updateDs3231();
+  TEST_ASSERT_FALSE(isDs3231Ok());
+}
+
+void testDs3231DetectsPowerLossThroughOsfBit() {
+  Wire.testSetRegister(0x0F, 0x80);  // OSF: питание RTC терялось
+  rtcSync(2026, 1, 5, 7, 0, 0);
+
+  TEST_ASSERT_TRUE(ds3231WasReset());
+  TEST_ASSERT_FALSE(isDs3231Ok());  // после OSF время недостоверно до записи
+  TEST_ASSERT_EQUAL_UINT8(0, Wire.testGetRegister(0x0F) & 0x80);  // бит сброшен драйвером
+
+  ds3231ClearResetFlag();
+  TEST_ASSERT_FALSE(ds3231WasReset());
+
+  TEST_ASSERT_TRUE(ds3231SetTime(7, 0, 0));  // запись подтверждает достоверность
+  TEST_ASSERT_TRUE(isDs3231Ok());
+  TEST_ASSERT_EQUAL_UINT8(7, ds3231GetHour());
+}
+
+void testDs3231SetTimeAndDateWriteBcdRegisters() {
+  rtcSync(2026, 1, 5, 12, 0, 0);
+
+  TEST_ASSERT_TRUE(ds3231SetTime(8, 30, 15));
+  TEST_ASSERT_EQUAL_UINT8(0x15, Wire.testGetRegister(0));  // BCD 15
+  TEST_ASSERT_EQUAL_UINT8(0x30, Wire.testGetRegister(1));  // BCD 30
+  TEST_ASSERT_EQUAL_UINT8(0x08, Wire.testGetRegister(2));  // BCD 08
+
+  TEST_ASSERT_TRUE(ds3231SetDate(15, 1, 2026));  // 2026-01-15 — четверг
+  TEST_ASSERT_EQUAL_UINT8(0x15, Wire.testGetRegister(4));  // BCD 15
+  TEST_ASSERT_EQUAL_UINT8(0x01, Wire.testGetRegister(5));  // BCD 01
+  TEST_ASSERT_EQUAL_UINT8(0x26, Wire.testGetRegister(6));  // BCD 26 (2026−2000)
+  TEST_ASSERT_EQUAL_UINT8(0x05, Wire.testGetRegister(3));  // регистр дня недели: 1=ВС…7=СБ
+  TEST_ASSERT_EQUAL_UINT8(0x08, Wire.testGetRegister(2));  // время сохранено из кэша
+}
+
+void testDs3231TimezoneShiftsDisplayedTimeImmediately() {
+  rtcSync(2026, 1, 5, 12, 0, 0);  // UTC±0: чип == локальное время
+  TEST_ASSERT_EQUAL_UINT8(12, ds3231GetHour());
+
+  ds3231SetTimezone(3);  // UTC+3 без ожидания очередной синхронизации
+  TEST_ASSERT_EQUAL_UINT8(15, ds3231GetHour());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetMinute());
+  TEST_ASSERT_EQUAL_UINT8(5, ds3231GetDay());
+
+  ds3231SetTimezone(-5);  // UTC−5 от UTC+3: сдвиг кэша на −8 часов
+  TEST_ASSERT_EQUAL_UINT8(7, ds3231GetHour());
+
+  rtcSync(2026, 1, 5, 12, 0, 0);  // повторная синхронизация при UTC−5
+  TEST_ASSERT_EQUAL_UINT8(7, ds3231GetHour());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetMinute());
+}
+
+void testDs3231AdvancesTimeAcrossYearBoundaryBetweenSyncs() {
+  rtcSync(2025, 12, 31, 23, 59, 50);
+  s_nowMs += 15000UL;  // 15 с по millis() без обращения к чипу
+
+  TEST_ASSERT_EQUAL_UINT8(5, ds3231GetSecond());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetMinute());
+  TEST_ASSERT_EQUAL_UINT8(0, ds3231GetHour());
+  TEST_ASSERT_EQUAL_UINT8(1, ds3231GetDay());
+  TEST_ASSERT_EQUAL_UINT8(1, ds3231GetMonth());
+  TEST_ASSERT_EQUAL_UINT16(2026, ds3231GetYear());  // 2025-12-31 23:59:50 + 15 c
+}
+
+void testDs3231RecoversAfterBusFailure() {
+  rtcSync(2026, 1, 5, 7, 0, 0);
+  TEST_ASSERT_TRUE(isDs3231Ok());
+
+  Wire.testSetBusFault(true);
+  s_nowMs += DS3231_SYNC_PERIOD_S * 1000UL;
+  updateDs3231();
+  TEST_ASSERT_FALSE(isDs3231Ok());
+
+  Wire.testSetBusFault(false);
+  rtcSync(2026, 1, 5, 7, 30, 0);
+  TEST_ASSERT_TRUE(isDs3231Ok());
+  TEST_ASSERT_EQUAL_UINT8(30, ds3231GetMinute());
 }
 // NOLINTEND(cppcoreguidelines-avoid-do-while)
 
@@ -1540,7 +1587,7 @@ int main() {
   RUN_TEST(testShiftSettersValidateSlotTimeAndEnableState);
   RUN_TEST(testShiftStoreLoadsScheduleAndResetRestoresDefaults);
   RUN_TEST(testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents);
-  RUN_TEST(testShiftUpdateSuppressesEventsInEditorAndRejectsInvalidRtcWeekday);
+  RUN_TEST(testShiftUpdateSuppressesEventsInEditor);
   RUN_TEST(testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices);
   RUN_TEST(testSettingsSetValueClampsValuesAndIgnoresUndefinedParam);
   RUN_TEST(testSettingsParamsStaySequentialWithoutMigratingPr22);
@@ -1567,5 +1614,13 @@ int main() {
   RUN_TEST(testTimeSetWrapsYearRangeAndRecognizesYear2000AsLeap);
   RUN_TEST(testTimeSetSavesDateWithoutRewritingTime);
   RUN_TEST(testTimeSetTimeoutDiscardsChangesWithoutWritingRtc);
+  RUN_TEST(testDs3231KeepsJanuaryFebruaryAndLeapDates);
+  RUN_TEST(testDs3231GettersReturnZeroWhenChipUnavailable);
+  RUN_TEST(testDs3231RejectsInvalidChipRegisters);
+  RUN_TEST(testDs3231DetectsPowerLossThroughOsfBit);
+  RUN_TEST(testDs3231SetTimeAndDateWriteBcdRegisters);
+  RUN_TEST(testDs3231TimezoneShiftsDisplayedTimeImmediately);
+  RUN_TEST(testDs3231AdvancesTimeAcrossYearBoundaryBetweenSyncs);
+  RUN_TEST(testDs3231RecoversAfterBusFailure);
   return UNITY_END();
 }
