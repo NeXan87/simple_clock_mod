@@ -102,7 +102,7 @@
 #define DISPLAY_TEST_MS                2000       // тест индикаторов при старте, мс
 #define DISPLAY_UPDATE_MS              100        // период пересчёта буфера, мс
 #define DISPLAY_ROTATE_MS              4000       // ротация вторичных показаний, мс (Pr13: параметр хранит секунды)
-#define DISPLAY_SECONDARY_ROTATE_COUNT 4          // TEMP, HUMID, PRESSURE и RAIN
+#define DISPLAY_SECONDARY_ROTATE_COUNT 5          // TEMP, HUMID, PRESSURE, RAIN и ZAM
 #define DISPLAY_BLINK_ON_MS            500        // мигание: свечение, мс
 #define DISPLAY_BLINK_OFF_MS           500        // мигание: гашение, мс
 #define DISPLAY_FADE_MS                500        // плавный переход яркости, мс
@@ -240,7 +240,7 @@
 // Pr20 — автоматический показ даты: 0 = выключен, 1 = включён (дефолт 1).
 // Pr21 — длительность автоматического показа даты, секунд
 // (дефолт DATE_VIEW_AUTO_SHOW_MS).
-// Pr22 — прогноз осадков: 0 = выключен, 1 = включён.
+// Pr22 — погодные прогнозы RAIN и ZAM: 0 = выключены, 1 = включены.
 // Pr16–Pr21 хранят секунды; дефолты берутся из миллисекундных констант,
 // шаг настройки — 1 секунда. Для Pr16 минимум — 2 секунды (физический минимум
 // DHT22 между чтениями, см. DHT22_UPDATE_MS).
@@ -310,9 +310,9 @@
 #define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr21: автопоказ даты, секунд
 #define SETTINGS_DATEAUTODUR_MIN 1                                // Pr21: мин. длительность автопоказа, секунд
 #define SETTINGS_DATEAUTODUR_MAX 10                               // Pr21: макс. длительность автопоказа, секунд
-#define SETTINGS_WEATHER_DEF     1                                // Pr22: прогноз осадков включён
-#define SETTINGS_WEATHER_MIN     0                                // Pr22: прогноз осадков выключен
-#define SETTINGS_WEATHER_MAX     1                                // Pr22: прогноз осадков включён
+#define SETTINGS_WEATHER_DEF     1                                // Pr22: прогнозы погоды включены
+#define SETTINGS_WEATHER_MIN     0                                // Pr22: прогнозы погоды выключены
+#define SETTINGS_WEATHER_MAX     1                                // Pr22: прогнозы погоды включены
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,
@@ -350,7 +350,7 @@
 #define SHIFT_SET_DP_ENABLED_MASK 0x08   // DP 4-го разряда — «время включено»
 
 // ================= WEATHER FORECAST =================
-// (прогноз изменения давления на дополнительном индикаторе)
+// (индексы изменения давления и Замбретти на дополнительном индикаторе)
 
 #define WEATHER_FORECAST_SAMPLE_INTERVAL_MS 1800000UL  // интервал точек тренда: 30 минут
 #define WEATHER_FORECAST_AVERAGE_COUNT      10         // измерений в скользящем среднем
@@ -365,3 +365,14 @@
     (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                   \
    WEATHER_FORECAST_INTERVALS_PER_H)     // порог в единицах взвешенного наклона
 #define WEATHER_FORECAST_RAIN_SCALE 100  // предел шкалы прогноза −100..100
+#define WEATHER_FORECAST_ALTITUDE_M 25UL  // высота над уровнем моря; уточнить для места установки
+#define WEATHER_FORECAST_SEA_LEVEL_DIVISOR 8432UL  // линейная барометрическая поправка
+#define WEATHER_FORECAST_ZAM_DEADBAND 30UL  // мёртвая зона тренда Замбретти, Па/час
+#define WEATHER_FORECAST_ZAM_LS_DEADBAND                                            \
+  (((1UL * WEATHER_FORECAST_ZAM_DEADBAND * WEATHER_FORECAST_LS_DENOMINATOR) +       \
+    (WEATHER_FORECAST_INTERVALS_PER_H - 1)) /                                       \
+   WEATHER_FORECAST_INTERVALS_PER_H)  // порог в единицах взвешенного наклона
+#define WEATHER_FORECAST_ZAM_SUMMER_START_MONTH 4  // начало летнего сезона
+#define WEATHER_FORECAST_ZAM_SUMMER_END_MONTH   9  // конец летнего сезона
+#define WEATHER_FORECAST_ZAM_PERCENT_STEP      4  // шаг индекса по шкале Замбретти
+#define WEATHER_FORECAST_ZAM_PERCENT_MAX       100  // максимум индекса Замбретти

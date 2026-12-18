@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 /// Инициализирует сбор давления и начальный таймер прогноза.
 /// Вызывать один раз из setup() после initBmp280().
 void initWeatherForecast();
@@ -12,3 +14,6 @@ void updateWeatherForecast();
 /// начинается заново.
 /// @param enabled true — вычислять и показывать прогноз.
 void weatherForecastSetEnabled(bool enabled);
+
+/// Возвращает индекс Замбретти 0..100, либо -1 до готовности прогноза.
+int8_t weatherForecastGetZambrettiPercent();

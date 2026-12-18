@@ -90,7 +90,7 @@ static constexpr ParamDesc PARAMS[] = {
      0},  // Pr20: автопоказ даты вкл/выкл
     {SETTINGS_DATEAUTODUR_DEF, SETTINGS_DATEAUTODUR_MIN, SETTINGS_DATEAUTODUR_MAX, false, 1,
      0},  // Pr21: длительность автопоказа даты, секунд
-    {SETTINGS_WEATHER_DEF, SETTINGS_WEATHER_MIN, SETTINGS_WEATHER_MAX, false, 1, 0},  // Pr22: прогноз осадков
+    {SETTINGS_WEATHER_DEF, SETTINGS_WEATHER_MIN, SETTINGS_WEATHER_MAX, false, 1, 0},  // Pr22: прогнозы погоды
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -130,7 +130,7 @@ static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 18;     // Pr18: длител
 static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 19;    // Pr19: длительность показа будильника, секунд
 static constexpr uint8_t SETTINGS_PARAM_DATEAUTO = 20;     // Pr20: автопоказ даты вкл/выкл
 static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 21;  // Pr21: длительность автопоказа даты, секунд
-static constexpr uint8_t SETTINGS_PARAM_WEATHER = 22;      // Pr22: прогноз осадков
+static constexpr uint8_t SETTINGS_PARAM_WEATHER = 22;      // Pr22: прогнозы погоды
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -320,7 +320,7 @@ void settingsApplyAll() {
   // Pr20/Pr21: автоматический показ даты — флаг и длительность в секундах
   dateViewSetAutoEnabled(settingsGetValue(SETTINGS_PARAM_DATEAUTO) != 0);
   dateViewSetAutoShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEAUTODUR)));
-  // Pr22: прогноз осадков и включение его кадра в ротацию 8888
+  // Pr22: включение обоих прогнозов погоды и их кадров в ротацию 8888
   weatherForecastSetEnabled(settingsGetValue(SETTINGS_PARAM_WEATHER) != 0);
 }
 

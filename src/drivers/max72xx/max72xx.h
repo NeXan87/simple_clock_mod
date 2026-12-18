@@ -8,6 +8,7 @@ enum class SecondaryId : uint8_t {
   HUMID,     ///< влажность, значение в десятых долях (45.2 → 452)
   PRESSURE,  ///< давление, целое 0..9999 (единицы — забота датчика),
   RAIN,      ///< прогноз осадков, значение −100..100; точка отличает от влажности
+  ZAM,       ///< индекс Замбретти, 0..100; отображается как r0..r100
   YEAR,      ///< год из RTC, всегда 4 цифры
   PARAM,     ///< произвольный параметр режима параметрирования, -999..9999
   DATE,      ///< дата дд.мм; value = день*100 + месяц (5 декабря → 512)
@@ -44,7 +45,7 @@ void displaySetSecondaryError(SecondaryId id, bool on);
 /// @param id Что это за значение.
 /// @param value Для TEMP/HUMID — в десятых долях (23.5 → 235);
 ///              для DATE — день*100 + месяц (5 декабря → 512);
-/// для PRESSURE, RAIN, YEAR, PARAM — целое.
+/// для PRESSURE, RAIN, ZAM, YEAR, PARAM — целое.
 void displaySetSecondary(SecondaryId id, int16_t value);
 
 /// Задать, что показывать на 8888: TEMP/HUMID/PRESSURE включают ротацию этих
@@ -63,8 +64,8 @@ void displaySetSecondaryText(const char symbols[4]);
 /// @param on true — дополнительные индикаторы светятся.
 void displaySetSecondaryEnabled(bool on);
 
-/// Включает прогноз осадков в ротацию вторичных показаний.
-/// @param on true — показывать прогноз; false — исключить его из ротации.
+/// Включает прогнозы RAIN и ZAM в ротацию вторичных показаний (Pr22).
+/// @param on true — показывать прогнозы; false — исключить их из ротации.
 void displaySetRainForecastEnabled(bool on);
 
 /// Перекрыть разряды ЧЧ:ММ четырьмя символами шрифта (цифры, буквы, '-', ' ')

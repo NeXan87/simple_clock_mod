@@ -75,10 +75,11 @@ static int16_t s_secValue[SEC_ID_COUNT] = {};
 static SecondaryId s_secActive = SecondaryId::TEMP;
 static uint8_t s_secTextMasks[4] = {0, 0, 0, 0};  // глифы SecondaryId::TEXT
 static bool s_secRotate = true;
-static uint8_t s_rotateIdx = 0;  // TEMP, HUMID, PRESSURE, RAIN
+static uint8_t s_rotateIdx = 0;  // TEMP, HUMID, PRESSURE, RAIN, ZAM
 static bool s_rainForecastEnabled = true;
 static constexpr SecondaryId ROTATE_ORDER[DISPLAY_SECONDARY_ROTATE_COUNT] = {SecondaryId::TEMP, SecondaryId::HUMID,
-                                                                             SecondaryId::PRESSURE, SecondaryId::RAIN};
+                                                                             SecondaryId::PRESSURE, SecondaryId::RAIN,
+                                                                             SecondaryId::ZAM};
 static_assert(sizeof(ROTATE_ORDER) / sizeof(ROTATE_ORDER[0]) == DISPLAY_SECONDARY_ROTATE_COUNT,
               "ROTATE_ORDER size must match DISPLAY_SECONDARY_ROTATE_COUNT");
 static uint8_t s_primaryDpMask = 0;  // DP главных разрядов при override
@@ -355,6 +356,22 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
     }
     break;
   }
+  case SecondaryId::ZAM: {
+    const int16_t value = s_secValue[(uint8_t)SecondaryId::ZAM];
+    bool ok = s_rainForecastEnabled && !s_secError[(uint8_t)SecondaryId::ZAM] &&
+              s_secValid[(uint8_t)SecondaryId::ZAM] && value >= 0 &&
+              value <= WEATHER_FORECAST_ZAM_PERCENT_MAX;
+    if (ok) {
+      m[0] = glyphForChar('r');
+      ok = numToN(m + 1, 3, value);
+    }
+    if (ok) {
+      setSecondaryMasks(masks, m);
+    } else {
+      setSecondaryDash(masks);
+    }
+    break;
+  }
   case SecondaryId::DATE: {
     if (!isDs3231Ok()) {
       setDashes(m);
@@ -536,12 +553,12 @@ void updateDisplay() {
     s_lastBlinkMs = now;
   }
 
-  // Ротация TEMP → HUMID → PRESSURE → RAIN; Pr22 управляет последним кадром.
+  // Pr22 включает или исключает оба кадра погодного прогноза.
   if (s_secRotate && now - s_lastRotateMs >= s_rotatePeriodMs) {
     s_lastRotateMs = now;
     ++s_rotateIdx;
     const uint8_t rotateCount =
-        s_rainForecastEnabled ? DISPLAY_SECONDARY_ROTATE_COUNT : DISPLAY_SECONDARY_ROTATE_COUNT - 1;
+        s_rainForecastEnabled ? DISPLAY_SECONDARY_ROTATE_COUNT : DISPLAY_SECONDARY_ROTATE_COUNT - 2;
     if (s_rotateIdx >= rotateCount) {
       s_rotateIdx = 0;
     }
@@ -587,7 +604,8 @@ void displaySetSecondaryActive(SecondaryId id) {
   if (id == SecondaryId::COUNT) {
     return;
   }
-  if (id == SecondaryId::TEMP || id == SecondaryId::HUMID || id == SecondaryId::PRESSURE || id == SecondaryId::RAIN) {
+  if (id == SecondaryId::TEMP || id == SecondaryId::HUMID || id == SecondaryId::PRESSURE || id == SecondaryId::RAIN ||
+      id == SecondaryId::ZAM) {
     s_secRotate = true;
   } else {
     s_secRotate = false;
@@ -611,7 +629,7 @@ void displaySetSecondaryEnabled(bool on) {
 
 void displaySetRainForecastEnabled(bool on) {
   s_rainForecastEnabled = on;
-  if (!on && s_rotateIdx == DISPLAY_SECONDARY_ROTATE_COUNT - 1) {
+  if (!on && s_rotateIdx >= DISPLAY_SECONDARY_ROTATE_COUNT - 2) {
     s_rotateIdx = 0;
   }
 }

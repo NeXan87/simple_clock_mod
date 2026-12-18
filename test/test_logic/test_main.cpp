@@ -78,6 +78,8 @@ static bool s_appliedRainForecastEnabled = true;
 static SecondaryId s_secondaryActive = SecondaryId::TEMP;
 static int16_t s_displayRainValue = 0;
 static bool s_displayRainError = false;
+static int16_t s_displayZambrettiValue = 0;
+static bool s_displayZambrettiError = false;
 static bool s_fakeBmpPressureValid = false;
 static uint32_t s_fakeBmpPressurePa = 0;
 static uint8_t s_fakeBmpPressureSampleId = 0;
@@ -252,12 +254,16 @@ void displaySetSecondaryActive(SecondaryId id) {
 void displaySetSecondary(SecondaryId id, int16_t value) {
   if (id == SecondaryId::RAIN) {
     s_displayRainValue = value;
+  } else if (id == SecondaryId::ZAM) {
+    s_displayZambrettiValue = value;
   }
 }
 
 void displaySetSecondaryError(SecondaryId id, bool on) {
   if (id == SecondaryId::RAIN) {
     s_displayRainError = on;
+  } else if (id == SecondaryId::ZAM) {
+    s_displayZambrettiError = on;
   }
 }
 
@@ -434,6 +440,8 @@ static void resetFakes() {
   s_secondaryActive = SecondaryId::TEMP;
   s_displayRainValue = 0;
   s_displayRainError = false;
+  s_displayZambrettiValue = 0;
+  s_displayZambrettiError = false;
   s_fakeBmpPressureValid = false;
   s_fakeBmpPressurePa = 0;
   s_fakeBmpPressureSampleId = 0;
@@ -1037,6 +1045,8 @@ void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
     updateWeatherForecast();
   }
   TEST_ASSERT_TRUE(s_displayRainError);
+  TEST_ASSERT_TRUE(s_displayZambrettiError);
+  TEST_ASSERT_EQUAL_INT8(-1, weatherForecastGetZambrettiPercent());
 
   s_fakeBmpPressurePa = 100100;
   ++s_fakeBmpPressureSampleId;
@@ -1057,12 +1067,73 @@ void testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier() {
     TEST_ASSERT_EQUAL(point < WEATHER_FORECAST_HISTORY_COUNT - 1, s_displayRainError);
   }
   TEST_ASSERT_FALSE(s_displayRainError);
+  TEST_ASSERT_FALSE(s_displayZambrettiError);
   TEST_ASSERT_EQUAL_INT16(1, s_displayRainValue);
+  TEST_ASSERT_EQUAL_INT8(s_displayZambrettiValue, weatherForecastGetZambrettiPercent());
+}
+
+static void runZambrettiScenario(uint8_t month, int16_t pressureStepPa, bool rtcReady) {
+  s_fakeBmpPressureSampleId = 0;
+  s_fakeBmpPressureValid = true;
+  s_ds3231Ready = rtcReady;
+  s_rtcMonth = month;
+  initWeatherForecast();
+
+  const int32_t transitionLag =
+      static_cast<int32_t>(pressureStepPa) * (WEATHER_FORECAST_AVERAGE_COUNT - 1) / WEATHER_FORECAST_AVERAGE_COUNT;
+  const int32_t sourceEndPressure = 100702L + transitionLag;
+  const int32_t firstPressure =
+      sourceEndPressure - static_cast<int32_t>(pressureStepPa) * (WEATHER_FORECAST_HISTORY_COUNT - 1);
+  for (uint8_t point = 0; point < WEATHER_FORECAST_HISTORY_COUNT; ++point) {
+    if (point > 0) {
+      s_nowMs += WEATHER_FORECAST_SAMPLE_INTERVAL_MS;
+    }
+    const uint32_t pressure = static_cast<uint32_t>(firstPressure + pressureStepPa * point);
+    for (uint8_t sample = 0; sample < WEATHER_FORECAST_AVERAGE_COUNT; ++sample) {
+      s_fakeBmpPressurePa = pressure;
+      ++s_fakeBmpPressureSampleId;
+      updateWeatherForecast();
+    }
+  }
+}
+
+void testWeatherForecastZambrettiUsesSeaLevelPressureSeasonAndRtcFallback() {
+  runZambrettiScenario(1, -20, true);
+  TEST_ASSERT_EQUAL_INT8(56, weatherForecastGetZambrettiPercent());
+
+  runZambrettiScenario(7, -20, true);
+  TEST_ASSERT_EQUAL_INT8(68, weatherForecastGetZambrettiPercent());
+
+  runZambrettiScenario(1, 20, true);
+  TEST_ASSERT_EQUAL_INT8(20, weatherForecastGetZambrettiPercent());
+
+  runZambrettiScenario(7, 20, true);
+  TEST_ASSERT_EQUAL_INT8(8, weatherForecastGetZambrettiPercent());
+
+  runZambrettiScenario(1, 0, true);
+  TEST_ASSERT_EQUAL_INT8(40, weatherForecastGetZambrettiPercent());
+
+  runZambrettiScenario(7, 0, true);
+  TEST_ASSERT_EQUAL_INT8(40, weatherForecastGetZambrettiPercent());
+
+  runZambrettiScenario(7, -20, false);
+  TEST_ASSERT_EQUAL_INT8(56, weatherForecastGetZambrettiPercent());
+
+  s_fakeBmpPressureValid = false;
+  updateWeatherForecast();
+  TEST_ASSERT_TRUE(s_displayRainError);
+  TEST_ASSERT_TRUE(s_displayZambrettiError);
+  TEST_ASSERT_EQUAL_INT8(-1, weatherForecastGetZambrettiPercent());
 }
 
 void testWeatherForecastPr22DisablesAndRestartsHistory() {
+  runZambrettiScenario(1, 0, true);
+  TEST_ASSERT_FALSE(s_displayZambrettiError);
+
   weatherForecastSetEnabled(false);
   TEST_ASSERT_FALSE(s_appliedRainForecastEnabled);
+  TEST_ASSERT_TRUE(s_displayZambrettiError);
+  TEST_ASSERT_EQUAL_INT8(-1, weatherForecastGetZambrettiPercent());
   s_fakeBmpPressureValid = true;
   for (uint8_t index = 0; index < WEATHER_FORECAST_AVERAGE_COUNT; ++index) {
     ++s_fakeBmpPressureSampleId;
@@ -1415,6 +1486,7 @@ int main() {
   RUN_TEST(testSettingsResetDefaultsWritesAllStorableParams);
   RUN_TEST(testSettingsApplyAllDispatchesConfiguredValuesToConsumers);
   RUN_TEST(testWeatherForecastWaitsForTenFreshSamplesAndAveragesAnOutlier);
+  RUN_TEST(testWeatherForecastZambrettiUsesSeaLevelPressureSeasonAndRtcFallback);
   RUN_TEST(testWeatherForecastPr22DisablesAndRestartsHistory);
   RUN_TEST(testLightSensorWaitsForCompleteAveragingCycle);
   RUN_TEST(testLightSensorMapsBrightIntermediateAndDarkLevels);
