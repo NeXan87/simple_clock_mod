@@ -4,6 +4,17 @@
 
 #include "config.h"
 
+// Таблица Замбретти лежит во flash (PROGMEM): на AVR чтение только через
+// pgm_read_byte(); в нативных тестах таблица обычная — читается разыменованием.
+#ifdef ARDUINO_ARCH_AVR
+#include <avr/pgmspace.h>
+#define ZAMBRETTI_TABLE_PROGMEM       PROGMEM
+#define ZAMBRETTI_TABLE_READ(pointer) pgm_read_byte(pointer)
+#else
+#define ZAMBRETTI_TABLE_PROGMEM
+#define ZAMBRETTI_TABLE_READ(pointer) (*(pointer))
+#endif
+
 #include "drivers/bmp280/bmp280.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
@@ -24,7 +35,7 @@ static int8_t s_zambrettiPercent = -1;
 
 static_assert(WEATHER_FORECAST_HISTORY_COUNT == 6, "Least-squares coefficients require six history points");
 
-static const uint8_t ZAMBRETTI_CODES[5][8] = {
+static const uint8_t ZAMBRETTI_CODES[5][8] ZAMBRETTI_TABLE_PROGMEM = {
     {2, 8, 15, 21, 22, 24, 26, 26},  // падение, зима
     {2, 8, 18, 21, 24, 26, 26, 26},  // падение, лето
     {1, 2, 6, 7, 10, 13, 17, 17},    // рост, зима
@@ -126,7 +137,7 @@ static uint8_t calcZambretti(uint16_t pressureHpa, int8_t trend, uint8_t month) 
   } else {
     tableRow = 4;
   }
-  return ZAMBRETTI_CODES[tableRow][pressureBand];
+  return ZAMBRETTI_TABLE_READ(&ZAMBRETTI_CODES[tableRow][pressureBand]);
 }
 
 static int8_t calculateZambrettiTrend() {

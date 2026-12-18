@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include <SPI.h>
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_byte — шрифт лежит во flash
 
 #include "config.h"
 
@@ -33,29 +34,41 @@ static constexpr uint8_t REG_DISPLAY_TEST = 0x0F;
 
 // ---------- шрифт (маски сегментов в порядке битов MAX7219: бит6=A ... бит0=G,
 // бит7=DP; цифры обязаны идти первыми — на это завязан digitGlyph()) ----------
+// Таблица лежит во flash (PROGMEM): в ОЗУ ATmega328 она занимала бы ~50 байт,
+// чтение — только через pgm_read_byte(). Оставлены только глифы, реально
+// используемые в проекте (рендер значений + метки displaySetSecondaryText()/
+// displaySetPrimaryOverride()); неизвестные символы гасятся в glyphForChar().
 struct Glyph {
   char ch;
   uint8_t mask;
 };
-static constexpr Glyph FONT[] = {
-    {'0', 0x7E}, {'1', 0x30}, {'2', 0x6D}, {'3', 0x79}, {'4', 0x33}, {'5', 0x5B}, {'6', 0x5F}, {'7', 0x70},
-    {'8', 0x7F}, {'9', 0x7B}, {'A', 0x77}, {'B', 0x1F}, {'C', 0x4E}, {'D', 0x3F}, {'E', 0x4F}, {'F', 0x47},
-    {'G', 0x5E}, {'H', 0x37}, {'h', 0x17}, {'I', 0x30}, {'J', 0x3C}, {'L', 0x0E}, {'M', 0x76}, {'N', 0x15},
-    {'O', 0x3F}, {'P', 0x67}, {'S', 0x5B}, {'T', 0x0F}, {'U', 0x3E}, {'Y', 0x3B}, {'-', 0x01}, {' ', 0x00},
-    {'r', 0x05}, {'d', 0x3D}, {'t', 0x0F}, {'u', 0x1C}, {'n', 0x15}};
-// M — «П» (настоящей M на 7 сегментах нет); d, t, u, n — строчные формы
+// Глифы, подставляемые в код напрямую: значения объявлены теми же константами,
+// что и элементы FONT, поэтому рассинхронизация исключена; вызов glyphForChar()
+// с циклом поиска на каждый кадр не нужен.
+static constexpr uint8_t GLYPH_MINUS = 0x01;  // '-'
+static constexpr uint8_t GLYPH_E = 0x4F;      // 'E'
+static constexpr uint8_t GLYPH_R = 0x05;      // 'r'
+static constexpr uint8_t GLYPH_C = 0x4E;      // 'C'
+static constexpr uint8_t GLYPH_P = 0x67;      // 'P'
+
+static const Glyph FONT[] PROGMEM = {
+    {'0', 0x7E}, {'1', 0x30},    {'2', 0x6D}, {'3', 0x79}, {'4', 0x33},    {'5', 0x5B},    {'6', 0x5F},
+    {'7', 0x70}, {'8', 0x7F},    {'9', 0x7B}, {'A', 0x77}, {'C', GLYPH_C}, {'E', GLYPH_E}, {'F', 0x47},
+    {'h', 0x17}, {'I', 0x30},    {'L', 0x0E}, {'M', 0x76}, {'P', GLYPH_P}, {'S', 0x5B},    {'-', GLYPH_MINUS},
+    {' ', 0x00}, {'r', GLYPH_R}, {'d', 0x3D}, {'t', 0x0F}, {'u', 0x1C},    {'n', 0x15}};
+// M — «П» (настоящей M на 7 сегментах нет); d, h, t, u, n — строчные формы
 
 static uint8_t glyphForChar(char ch) {
   for (const Glyph& g : FONT) {
-    if (g.ch == ch) {
-      return g.mask;
+    if (pgm_read_byte(&g.ch) == ch) {
+      return pgm_read_byte(&g.mask);
     }
   }
   return 0x00;  // неизвестный символ — гасим разряд
 }
 
 static uint8_t digitGlyph(uint8_t d) {
-  return FONT[d].mask;  // цифры 0..9 — первые элементы таблицы
+  return pgm_read_byte(&FONT[d].mask);  // цифры 0..9 — первые элементы таблицы
 }
 
 // спецсимволы — в аппаратном порядке битов MAX7219 (бит7=DP, бит6=A ... бит0=G)
@@ -134,7 +147,7 @@ static SecondaryId s_lastSecShown = SecondaryId::COUNT;      // COUNT = ещё �
 // ---------- рендер ----------
 static void setDashes(uint8_t masks[4]) {
   for (uint8_t i = 0; i < 4; i++) {
-    masks[i] = glyphForChar('-');
+    masks[i] = GLYPH_MINUS;
   }
 }
 
@@ -151,6 +164,13 @@ static void setSecondaryDash(uint8_t masks[8]) {
   uint8_t m[4];
   setDashes(m);
   setSecondaryMasks(masks, m);
+}
+
+// Ошибка датчика: «Er» + два глифа единицы измерения (°C, %%, пробел+'P').
+static void setSecondaryError(uint8_t masks[8], bool dots[8], uint8_t unit1, uint8_t unit2) {
+  const uint8_t m[4] = {GLYPH_E, GLYPH_R, unit1, unit2};
+  setSecondaryMasks(masks, m);
+  dots[DISPLAY_DIGIT_S1] = false;
 }
 
 // Копия масок в главные разряды: H1/H2/M1/M2 — позиции из config.h,
@@ -201,7 +221,7 @@ static bool numToN(uint8_t* out, uint8_t n, int32_t value) {
   }
   if (neg) {
     // знак — в разряд перед старшей значащей цифрой (guaranteed: first >= 1)
-    out[first - 1] = glyphForChar('-');
+    out[first - 1] = GLYPH_MINUS;
   }
   return true;
 }
@@ -232,7 +252,7 @@ static bool twoDigitValue(SecondaryId id, uint8_t out[2], bool& dot) {
     return false;
   }
   if (whole < 0) {
-    out[0] = glyphForChar('-');
+    out[0] = GLYPH_MINUS;
     out[1] = digitGlyph((uint8_t)(-whole));
   } else {
     out[0] = (whole >= 10) ? digitGlyph((uint8_t)(whole / 10)) : 0x00;
@@ -299,40 +319,20 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   dots[DISPLAY_DIGIT_S3] = false;
   dots[DISPLAY_DIGIT_S4] = false;
   switch (shown) {
-  case SecondaryId::TEMP: {
-    if (s_secError[(uint8_t)SecondaryId::TEMP]) {
-      m[0] = glyphForChar('E');
-      m[1] = glyphForChar('r');
-      m[2] = GLYPH_DEG;
-      m[3] = glyphForChar('C');
-      setSecondaryMasks(masks, m);
-      dots[DISPLAY_DIGIT_S1] = false;
-    } else {
-      bool ok = s_secValid[(uint8_t)SecondaryId::TEMP] && twoDigitValue(SecondaryId::TEMP, m, dot);
-      if (ok) {
-        m[2] = GLYPH_DEG;
-        m[3] = glyphForChar('C');
-        setSecondaryMasks(masks, m);
-        dots[DISPLAY_DIGIT_S1] = dot;
-      } else {
-        setSecondaryDash(masks);
-      }
-    }
-    break;
-  }
+  case SecondaryId::TEMP:
   case SecondaryId::HUMID: {
-    if (s_secError[(uint8_t)SecondaryId::HUMID]) {
-      m[0] = glyphForChar('E');
-      m[1] = glyphForChar('r');
-      m[2] = GLYPH_PERCENT_1;
-      m[3] = GLYPH_PERCENT_2;
-      setSecondaryMasks(masks, m);
-      dots[DISPLAY_DIGIT_S1] = false;
+    // Ветки слиты: TEMP и HUMID структурно одинаковы, различаются только
+    // единицей измерения и id.
+    const bool humid = (shown == SecondaryId::HUMID);
+    const uint8_t unit1 = humid ? GLYPH_PERCENT_1 : GLYPH_DEG;
+    const uint8_t unit2 = humid ? GLYPH_PERCENT_2 : GLYPH_C;
+    if (s_secError[(uint8_t)shown]) {
+      setSecondaryError(masks, dots, unit1, unit2);
     } else {
-      bool ok = s_secValid[(uint8_t)SecondaryId::HUMID] && twoDigitValue(SecondaryId::HUMID, m, dot);
+      const bool ok = s_secValid[(uint8_t)shown] && twoDigitValue(shown, m, dot);
       if (ok) {
-        m[2] = GLYPH_PERCENT_1;
-        m[3] = GLYPH_PERCENT_2;
+        m[2] = unit1;
+        m[3] = unit2;
         setSecondaryMasks(masks, m);
         dots[DISPLAY_DIGIT_S1] = dot;
       } else {
@@ -343,16 +343,11 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   }
   case SecondaryId::PRESSURE: {
     if (s_secError[(uint8_t)SecondaryId::PRESSURE]) {
-      m[0] = glyphForChar('E');
-      m[1] = glyphForChar('r');
-      m[2] = 0x00;
-      m[3] = glyphForChar('P');
-      setSecondaryMasks(masks, m);
-      dots[DISPLAY_DIGIT_S1] = false;
+      setSecondaryError(masks, dots, 0x00, GLYPH_P);
     } else {
       bool ok = s_secValid[(uint8_t)SecondaryId::PRESSURE] && numToN(m, 3, s_secValue[(uint8_t)SecondaryId::PRESSURE]);
       if (ok) {
-        m[3] = glyphForChar('P');
+        m[3] = GLYPH_P;
         setSecondaryMasks(masks, m);
         dots[DISPLAY_DIGIT_S1] = false;
       } else {
@@ -378,7 +373,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
               s_secValid[(uint8_t)SecondaryId::ZAM] && value >= 0 &&
               value <= WEATHER_FORECAST_ZAM_PERCENT_MAX;
     if (ok) {
-      m[0] = glyphForChar('r');
+      m[0] = GLYPH_R;
       ok = numToN(m + 1, 3, value);
     }
     if (ok) {
@@ -404,7 +399,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
       }
     }
     setSecondaryMasks(masks, m);
-    dots[DISPLAY_DIGIT_S2] = (m[0] != glyphForChar('-'));  // точка на валидной дате
+    dots[DISPLAY_DIGIT_S2] = (m[0] != GLYPH_MINUS);  // точка на валидной дате
     break;
   }
 
