@@ -5,7 +5,7 @@
 #include "drivers/at24/at24.h"
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
-#include "utils/crc16/crc16.h"
+#include "utils/eeprom_slot/eeprom_slot.h"
 
 // Слот расписания в EEPROM: магия + версия раскладки + 16 времён + маска
 // включённости + CRC (те же три уровня проверки, что в alarm: пустая EEPROM
@@ -110,15 +110,9 @@ static bool s_loadPending = false;
 // Чтение слота: false — слота нет или он невалиден, вызывающий оставляет дефолты
 static bool slotRead(uint16_t (&times)[SHIFT_SLOT_COUNT], uint16_t& enabled) {
   ShiftEepromSlot slot{};
-  if (!at24Read(SHIFT_EEPROM_ADDR, &slot, sizeof(slot))) {
-    return false;  // EEPROM молчит
-  }
-  if (slot.magic != SHIFT_MAGIC || slot.version != SHIFT_LAYOUT_VERSION) {
-    return false;  // пустая EEPROM (0xFF) или чужая раскладка
-  }
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  if (crc16Modbus(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
-    return false;  // запись оборвалась при сбое питания
+  if (!eepromSlotRead(SHIFT_EEPROM_ADDR, &slot, static_cast<uint16_t>(sizeof(slot)), SHIFT_MAGIC,
+                      SHIFT_LAYOUT_VERSION)) {
+    return false;  // EEPROM молчит, пустая, чужая раскладка или сбой записи
   }
   for (const uint16_t time : slot.times) {
     if (time > SHIFT_MINUTES_MAX) {
@@ -242,19 +236,13 @@ void shiftSetEnabled(ShiftSlot slot, bool on) {
 }
 
 bool shiftStore() {
-  if (!isAt24Ready()) {
-    return false;  // EEPROM недоступна — сохранять некуда
-  }
   ShiftEepromSlot slot{};
-  slot.magic = SHIFT_MAGIC;
-  slot.version = SHIFT_LAYOUT_VERSION;
   for (uint8_t i = 0; i < SHIFT_SLOT_COUNT; i++) {
     slot.times[i] = s_time[i];
   }
   slot.enabled = s_enabledMask;
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
-  const bool stored = at24Write(SHIFT_EEPROM_ADDR, &slot, sizeof(slot));
+  const bool stored =
+      eepromSlotWrite(SHIFT_EEPROM_ADDR, &slot, static_cast<uint16_t>(sizeof(slot)), SHIFT_MAGIC, SHIFT_LAYOUT_VERSION);
   if (stored) {
     s_loadPending = false;
   }

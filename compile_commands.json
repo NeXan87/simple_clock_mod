@@ -360,6 +360,12 @@
         "output": ".pio\\build\\nanoatmega328\\src\\utils\\edit_view\\edit_view.cpp.o"
     },
     {
+        "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\eeprom_slot\\eeprom_slot.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -DUNITY_INCLUDE_CONFIG_H -Isrc -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -Itest\\support -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\eeprom_slot\\eeprom_slot.cpp",
+        "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+        "file": "src\\utils\\eeprom_slot\\eeprom_slot.cpp",
+        "output": ".pio\\build\\nanoatmega328\\src\\utils\\eeprom_slot\\eeprom_slot.cpp.o"
+    },
+    {
         "command": "C:\\Users\\nexan\\.platformio\\packages\\toolchain-atmelavr\\bin\\avr-g++.exe -o .pio\\build\\nanoatmega328\\src\\utils\\num_view\\num_view.cpp.o -c -fno-exceptions -fno-threadsafe-statics -fpermissive -std=gnu++11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wdouble-promotion -Wundef -Wnull-dereference -mmcu=atmega328p -Os -Wall -ffunction-sections -fdata-sections -flto -DPLATFORMIO=60200 -DARDUINO_AVR_NANO -DF_CPU=16000000L -DARDUINO_ARCH_AVR -DARDUINO=10808 -DUNITY_INCLUDE_CONFIG_H -Isrc -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\SPI\\src -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\libraries\\Wire\\src -Itest\\support -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\cores\\arduino -IC:\\Users\\nexan\\.platformio\\packages\\framework-arduino-avr\\variants\\eightanaloginputs src\\utils\\num_view\\num_view.cpp",
         "directory": "D:\\GitHub_Projects\\simple_clock_mod",
         "file": "src\\utils\\num_view\\num_view.cpp",

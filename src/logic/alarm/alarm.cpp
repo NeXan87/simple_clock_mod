@@ -9,7 +9,7 @@
 #include "drivers/buzzer/buzzer.h"
 #include "drivers/ds3231/ds3231.h"
 #include "drivers/max72xx/max72xx.h"
-#include "utils/crc16/crc16.h"
+#include "utils/eeprom_slot/eeprom_slot.h"
 
 // Слот будильника: магия + версия раскладки + флаг включённости + время + CRC.
 // Пустая EEPROM (0xFF) отсекается магией, недописанная при сбое питания — CRC,
@@ -53,15 +53,9 @@ static bool s_editorActive = false;
 // Чтение слота: false — слота нет или он невалиден, работают дефолты.
 static bool slotRead(bool& enabled, uint16_t& value) {
   AlarmEepromSlot slot{};
-  if (!at24Read(ALARM_EEPROM_ADDR, &slot, sizeof(slot))) {
-    return false;  // EEPROM молчит
-  }
-  if (slot.magic != ALARM_MAGIC || slot.version != ALARM_LAYOUT_VERSION) {
-    return false;  // пустая EEPROM (0xFF) или чужая раскладка
-  }
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  if (crc16Modbus(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
-    return false;  // запись оборвалась при сбое питания
+  if (!eepromSlotRead(ALARM_EEPROM_ADDR, &slot, static_cast<uint16_t>(sizeof(slot)), ALARM_MAGIC,
+                      ALARM_LAYOUT_VERSION)) {
+    return false;  // EEPROM молчит, пустая, чужая раскладка или сбой записи
   }
   if (slot.value > ALARM_MINUTES_MAX) {
     return false;
@@ -183,17 +177,11 @@ void alarmSetTime(uint8_t h, uint8_t m) {
 }
 
 bool alarmStore() {
-  if (!isAt24Ready()) {
-    return false;  // EEPROM недоступна — сохранять некуда
-  }
   AlarmEepromSlot slot{};
-  slot.magic = ALARM_MAGIC;
-  slot.version = ALARM_LAYOUT_VERSION;
   slot.enabled = s_enabled ? 1 : 0;
   slot.value = s_value;
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
-  const bool stored = at24Write(ALARM_EEPROM_ADDR, &slot, sizeof(slot));
+  const bool stored =
+      eepromSlotWrite(ALARM_EEPROM_ADDR, &slot, static_cast<uint16_t>(sizeof(slot)), ALARM_MAGIC, ALARM_LAYOUT_VERSION);
   if (stored) {
     s_loadPending = false;
   }

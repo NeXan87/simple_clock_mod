@@ -15,7 +15,7 @@
 #include "logic/weather_forecast/weather_forecast.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
-#include "utils/crc16/crc16.h"
+#include "utils/eeprom_slot/eeprom_slot.h"
 
 #include "config.h"
 
@@ -154,18 +154,11 @@ static uint16_t slotAddr(uint8_t param) {
   return static_cast<uint16_t>(param) * SETTINGS_SLOT_SIZE;
 }
 
-// Сырое чтение слота: магия + версия раскладки + CRC, без проверки диапазона
-// (диапазон зависит от текущего дескриптора).
+// Сырое чтение слота: магия, версия раскладки и CRC — через eepromSlotRead,
+// без проверки диапазона (диапазон зависит от текущего дескриптора).
 static bool slotReadRaw(uint16_t address, uint16_t& out) {
   Slot slot{};
-  if (!at24Read(address, &slot, sizeof(slot))) {
-    return false;
-  }
-  if (slot.magic != SETTINGS_MAGIC || slot.version != SETTINGS_LAYOUT_VERSION) {
-    return false;
-  }
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  if (crc16Modbus(p, sizeof(slot) - sizeof(slot.crc)) != slot.crc) {
+  if (!eepromSlotRead(address, &slot, static_cast<uint16_t>(sizeof(slot)), SETTINGS_MAGIC, SETTINGS_LAYOUT_VERSION)) {
     return false;
   }
   out = slot.value;
@@ -226,16 +219,12 @@ void settingsSetValue(uint8_t param, uint16_t value) {
   s_values[param] = value;
 }
 
-// Запись слота: магия + версия раскладки + значение + CRC.
+// Запись слота: payload заполняет потребитель, магия/версия/CRC — eepromSlotWrite.
 static bool slotWrite(uint8_t param, uint16_t value) {
   Slot slot{};
-  slot.magic = SETTINGS_MAGIC;
-  slot.version = SETTINGS_LAYOUT_VERSION;
-  slot.reserved = 0;
   slot.value = value;
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(&slot);
-  slot.crc = crc16Modbus(p, sizeof(slot) - sizeof(slot.crc));
-  return at24Write(slotAddr(param), &slot, sizeof(slot));
+  return eepromSlotWrite(slotAddr(param), &slot, static_cast<uint16_t>(sizeof(slot)), SETTINGS_MAGIC,
+                         SETTINGS_LAYOUT_VERSION);
 }
 
 bool settingsSaveParam(uint8_t param) {
