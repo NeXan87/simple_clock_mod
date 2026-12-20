@@ -1,7 +1,7 @@
 #include <unity.h>
 
-#include <string.h>
 #include <Wire.h>
+#include <string.h>
 
 #include "config.h"
 #include "drivers/at24/at24.h"
@@ -444,7 +444,7 @@ void setUp() {
   alarmSetTime(0, 0);
 
   resetFakes();
-  initDs3231();  // реальный драйвер поверх свежего mock-чипа
+  initDs3231();          // реальный драйвер поверх свежего mock-чипа
   ds3231SetTimezone(0);  // в тестах регистры чипа == локальное время
   segAnimInit();
   initAlarm();
@@ -725,7 +725,7 @@ void testAlarmAutoOffDisablesAfterConfiguredDuration() {
   alarmSetEnabled(true);
   rtcSync(2026, 1, 5, 8, 1, 0);  // регистры чипа: 08:01
   s_nowMs = UINT32_MAX - 100U;   // время уходит за границу uint32_t millis()
-  initDs3231();  // ре-инициализация у границы: init синхронизируется без сравнения с s_nextTryMs
+  initDs3231();                  // ре-инициализация у границы: init синхронизируется без сравнения с s_nextTryMs
   updateAlarm();
   TEST_ASSERT_TRUE(alarmIsRinging());
 
@@ -739,49 +739,53 @@ void testAlarmAutoOffDisablesAfterConfiguredDuration() {
 }
 
 void testShiftInitializesDefaultsAndRejectsInvalidSlot() {
-  shiftSetTime(ShiftSlot::START_1, 1, 2);
+  shiftSetTime(ShiftSlot::WORK_START_1, 1, 2);
   initShift();
 
-  TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::START_1));
-  TEST_ASSERT_EQUAL_UINT8(0, shiftGetMinute(ShiftSlot::START_1));
-  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::START_1));
-  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_3));
+  TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_EQUAL_UINT8(0, shiftGetMinute(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::HOLIDAY_START_1));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::HOLIDAY_START_2));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::HOLIDAY_LUNCH_1));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::HOLIDAY_LUNCH_2));
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::HOLIDAY_END_1));
   TEST_ASSERT_EQUAL_UINT8(0, shiftGetHour(ShiftSlot::COUNT));
   TEST_ASSERT_EQUAL_UINT8(0, shiftGetMinute(ShiftSlot::COUNT));
   TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::COUNT));
 }
 
 void testShiftSettersValidateSlotTimeAndEnableState() {
-  shiftSetTime(ShiftSlot::START_1, 23, 59);
-  TEST_ASSERT_EQUAL_UINT8(23, shiftGetHour(ShiftSlot::START_1));
-  TEST_ASSERT_EQUAL_UINT8(59, shiftGetMinute(ShiftSlot::START_1));
+  shiftSetTime(ShiftSlot::WORK_START_1, 23, 59);
+  TEST_ASSERT_EQUAL_UINT8(23, shiftGetHour(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_EQUAL_UINT8(59, shiftGetMinute(ShiftSlot::WORK_START_1));
 
-  shiftSetTime(ShiftSlot::START_1, 24, 1);
-  shiftSetTime(ShiftSlot::START_1, 1, 60);
+  shiftSetTime(ShiftSlot::WORK_START_1, 24, 1);
+  shiftSetTime(ShiftSlot::WORK_START_1, 1, 60);
   shiftSetTime(ShiftSlot::COUNT, 1, 1);
-  TEST_ASSERT_EQUAL_UINT8(23, shiftGetHour(ShiftSlot::START_1));
-  TEST_ASSERT_EQUAL_UINT8(59, shiftGetMinute(ShiftSlot::START_1));
+  TEST_ASSERT_EQUAL_UINT8(23, shiftGetHour(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_EQUAL_UINT8(59, shiftGetMinute(ShiftSlot::WORK_START_1));
 
-  shiftSetEnabled(ShiftSlot::START_1, false);
-  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_1));
-  shiftSetEnabled(ShiftSlot::START_1, true);
-  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::START_1));
+  shiftSetEnabled(ShiftSlot::WORK_START_1, false);
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::WORK_START_1));
+  shiftSetEnabled(ShiftSlot::WORK_START_1, true);
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::WORK_START_1));
   shiftSetEnabled(ShiftSlot::COUNT, false);
 }
 
 void testShiftStoreLoadsScheduleAndResetRestoresDefaults() {
-  shiftSetTime(ShiftSlot::START_1, 5, 25);
-  shiftSetEnabled(ShiftSlot::START_3, true);
+  shiftSetTime(ShiftSlot::WORK_START_1, 5, 25);
+  shiftSetEnabled(ShiftSlot::HOLIDAY_START_1, true);
   TEST_ASSERT_TRUE(shiftStore());
 
   initShift();
-  TEST_ASSERT_EQUAL_UINT8(5, shiftGetHour(ShiftSlot::START_1));
-  TEST_ASSERT_EQUAL_UINT8(25, shiftGetMinute(ShiftSlot::START_1));
-  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::START_3));
+  TEST_ASSERT_EQUAL_UINT8(5, shiftGetHour(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_EQUAL_UINT8(25, shiftGetMinute(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_TRUE(shiftIsEnabled(ShiftSlot::HOLIDAY_START_1));
 
   TEST_ASSERT_TRUE(shiftResetDefaults());
-  TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::START_1));
-  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::START_3));
+  TEST_ASSERT_EQUAL_UINT8(7, shiftGetHour(ShiftSlot::WORK_START_1));
+  TEST_ASSERT_FALSE(shiftIsEnabled(ShiftSlot::HOLIDAY_START_1));
 }
 
 void testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents() {
@@ -792,14 +796,34 @@ void testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents() {
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 
-  rtcSync(2026, 1, 8, 15, 42, 0);  // четверг 15:42
+  rtcSync(2026, 1, 8, 15, 42, 0);  // четверг 15:42 — WORK_END_1
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(2, s_notificationCount);
   TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(NotificationId::SHIFT_END), static_cast<uint8_t>(s_lastNotification));
 
-  rtcSync(2026, 1, 9, 14, 42, 0);  // пятница 14:42 — слот END_FR_1
+  rtcSync(2026, 1, 9, 14, 42, 0);  // пятница 14:42 — слот FRIDAY_END_1
   updateShift();
   TEST_ASSERT_EQUAL_UINT8(3, s_notificationCount);
+
+  rtcSync(2026, 1, 9, 15, 42, 0);  // пятница 15:42 — FRIDAY_END_2 вместо WEn2
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(4, s_notificationCount);
+
+  rtcSync(2026, 1, 9, 16, 42, 0);  // пятница 16:42 — WEn2 молчит (в пт — FEn)
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(4, s_notificationCount);
+
+  rtcSync(2026, 1, 10, 19, 30, 0);  // суббота 19:30 — HOLIDAY_END_1
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(5, s_notificationCount);
+
+  rtcSync(2026, 1, 11, 7, 0, 0);  // воскресенье 07:00 — HSt1 выключен по умолчанию
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(5, s_notificationCount);
+
+  rtcSync(2026, 1, 11, 12, 0, 0);  // воскресенье 12:00 — HLu1 выключен по умолчанию
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(5, s_notificationCount);
 }
 
 void testShiftUpdateSuppressesEventsInEditor() {
@@ -1087,7 +1111,7 @@ static void runZambrettiScenario(uint8_t month, int16_t pressureStepPa, bool rtc
 }
 
 void testWeatherForecastZambrettiUsesSeaLevelPressureSeasonAndRtcFallback() {
-  runZambrettiScenario(1, -20, true);  // январь: падение, без сезонной поправки
+  runZambrettiScenario(1, -20, true);            // январь: падение, без сезонной поправки
   TEST_ASSERT_EQUAL_UINT8(1, ds3231GetMonth());  // сценарный месяц дошёл до Замбретти через реальный драйвер
   TEST_ASSERT_EQUAL_INT8(56, weatherForecastGetZambrettiPercent());
 
@@ -1348,12 +1372,12 @@ void testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves() {
   s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
   updateTimeSet();
   TEST_ASSERT_FALSE(isTimeSetActive());
-  TEST_ASSERT_EQUAL_UINT8(2, Wire.testGetWriteCount());  // записаны и время, и дата
-  TEST_ASSERT_EQUAL_UINT8(0, rtcRegValue(0));   // секунды
-  TEST_ASSERT_EQUAL_UINT8(59, rtcRegValue(1));  // минуты
-  TEST_ASSERT_EQUAL_UINT8(0, rtcRegValue(2));   // часы
-  TEST_ASSERT_EQUAL_UINT8(28, rtcRegValue(4));  // день
-  TEST_ASSERT_EQUAL_UINT8(2, rtcRegValue(5));   // месяц
+  TEST_ASSERT_EQUAL_UINT8(2, Wire.testGetWriteCount());   // записаны и время, и дата
+  TEST_ASSERT_EQUAL_UINT8(0, rtcRegValue(0));             // секунды
+  TEST_ASSERT_EQUAL_UINT8(59, rtcRegValue(1));            // минуты
+  TEST_ASSERT_EQUAL_UINT8(0, rtcRegValue(2));             // часы
+  TEST_ASSERT_EQUAL_UINT8(28, rtcRegValue(4));            // день
+  TEST_ASSERT_EQUAL_UINT8(2, rtcRegValue(5));             // месяц
   TEST_ASSERT_EQUAL_UINT16(2025, 2000 + rtcRegValue(6));  // год
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 }
@@ -1414,7 +1438,7 @@ void testTimeSetSavesDateWithoutRewritingTime() {
   s_buttonHeld[static_cast<uint8_t>(ButtonId::SELECT)] = true;
   updateTimeSet();
   TEST_ASSERT_EQUAL_UINT8(1, Wire.testGetWriteCount());  // только дата
-  TEST_ASSERT_EQUAL_UINT8(10, rtcRegValue(2));  // время не перезаписано
+  TEST_ASSERT_EQUAL_UINT8(10, rtcRegValue(2));           // время не перезаписано
   TEST_ASSERT_EQUAL_UINT8(20, rtcRegValue(1));
   TEST_ASSERT_EQUAL_UINT8(37, rtcRegValue(0));
   TEST_ASSERT_EQUAL_UINT8(1, rtcRegValue(4));
@@ -1491,7 +1515,7 @@ void testDs3231DetectsPowerLossThroughOsfBit() {
   rtcSync(2026, 1, 5, 7, 0, 0);
 
   TEST_ASSERT_TRUE(ds3231WasReset());
-  TEST_ASSERT_FALSE(isDs3231Ok());  // после OSF время недостоверно до записи
+  TEST_ASSERT_FALSE(isDs3231Ok());                                // после OSF время недостоверно до записи
   TEST_ASSERT_EQUAL_UINT8(0, Wire.testGetRegister(0x0F) & 0x80);  // бит сброшен драйвером
 
   ds3231ClearResetFlag();
@@ -1510,7 +1534,7 @@ void testDs3231SetTimeAndDateWriteBcdRegisters() {
   TEST_ASSERT_EQUAL_UINT8(0x30, Wire.testGetRegister(1));  // BCD 30
   TEST_ASSERT_EQUAL_UINT8(0x08, Wire.testGetRegister(2));  // BCD 08
 
-  TEST_ASSERT_TRUE(ds3231SetDate(15, 1, 2026));  // 2026-01-15 — четверг
+  TEST_ASSERT_TRUE(ds3231SetDate(15, 1, 2026));            // 2026-01-15 — четверг
   TEST_ASSERT_EQUAL_UINT8(0x15, Wire.testGetRegister(4));  // BCD 15
   TEST_ASSERT_EQUAL_UINT8(0x01, Wire.testGetRegister(5));  // BCD 01
   TEST_ASSERT_EQUAL_UINT8(0x26, Wire.testGetRegister(6));  // BCD 26 (2026−2000)

@@ -351,8 +351,8 @@
 // ================= SHIFT =================
 // (расписание смен: уведомления начала и конца смены и обеда)
 
-#define SHIFT_EEPROM_SLOT_SIZE 29                                              // размер записи 11 времён и маски, байт
-#define SHIFT_EEPROM_ADDR      (ALARM_EEPROM_ADDR - (SHIFT_EEPROM_SLOT_SIZE))  // фиксированный адрес: 4059
+#define SHIFT_EEPROM_SLOT_SIZE 39                                              // размер записи 16 времён и маски, байт
+#define SHIFT_EEPROM_ADDR      (ALARM_EEPROM_ADDR - (SHIFT_EEPROM_SLOT_SIZE))  // фиксированный адрес: 4049
 
 // ================= SHIFT SET =================
 // (редактор времён расписания: вход кликом SELECT, перебор времён, правка)

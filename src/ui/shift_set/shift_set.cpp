@@ -21,21 +21,23 @@
 #include "utils/num_view/num_view.h"
 
 // Метки времён на доп. индикаторах (SecondaryId::TEXT); индекс == ShiftSlot.
-// Сточные 'u' и 'n' — глифы шрифта max72xx.
+// Сточные 'u' и 'n' — глифы шрифта max72xx; 'H' и 'W' добавлены в шрифт
+// (W — сегменты f, b, d).
 static constexpr const char* const SHIFT_SET_LABELS[] = {
-    "StA1", "StA2", "StA3", "Lun1", "Lun2", "ShE1", "ShE2", "FrE1", "FrE2", "ALE1", "ALE2",
+    "WSt1", "WSt2", "HSt1", "HSt2", "WLu1", "WLu2", "HLu1", "HLu2",
+    "WEn1", "WEn2", "FEn1", "FEn2", "AEn1", "AEn2", "HEn1", "HEn2",
 };
 static_assert(sizeof(SHIFT_SET_LABELS) / sizeof(SHIFT_SET_LABELS[0]) == static_cast<uint8_t>(ShiftSlot::COUNT),
               "SHIFT_SET_LABELS must cover all ShiftSlot values");
 
 static ShiftSetState s_state = ShiftSetState::IDLE;
-static ShiftSlot s_slot = ShiftSlot::START_1;  // просматриваемое/правимое время
-static uint8_t s_hour = 0;                     // редактируемые часы (ОЗУ-копия)
-static uint8_t s_minute = 0;                   // редактируемые минуты (ОЗУ-копия)
-static bool s_dirty = false;                   // время менялось — сохранить длинным SELECT
+static ShiftSlot s_slot = ShiftSlot::WORK_START_1;  // просматриваемое/правимое время
+static uint8_t s_hour = 0;                          // редактируемые часы (ОЗУ-копия)
+static uint8_t s_minute = 0;                        // редактируемые минуты (ОЗУ-копия)
+static bool s_dirty = false;                        // время менялось — сохранить длинным SELECT
 static uint32_t s_lastEventMs = 0;
 
-// Следующее время циклически: StA1 → … → ALE2 → StA1.
+// Следующее время циклически: WSt1 → … → HEn2 → WSt1.
 static ShiftSlot slotNext(ShiftSlot slot) {
   uint8_t next = static_cast<uint8_t>(slot) + 1U;
   if (next >= static_cast<uint8_t>(ShiftSlot::COUNT)) {
@@ -71,7 +73,7 @@ static void renderEdit() {
 static void enterView() {
   shiftSetEditorActive(true);
   displaySetAlarmIndicator(false);
-  s_slot = ShiftSlot::START_1;
+  s_slot = ShiftSlot::WORK_START_1;
   s_state = ShiftSetState::VIEW;
   renderView();
 }

@@ -235,8 +235,7 @@ static uint8_t monthFromName(const char* name) {
   static const char NAMES[] PROGMEM = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
   for (uint8_t i = 0; i < 12; i++) {
     const char* entry = &NAMES[i * 3];  // во flash: чтение только через pgm_read_byte
-    if (name[0] == static_cast<char>(pgm_read_byte(entry)) &&
-        name[1] == static_cast<char>(pgm_read_byte(entry + 1)) &&
+    if (name[0] == static_cast<char>(pgm_read_byte(entry)) && name[1] == static_cast<char>(pgm_read_byte(entry + 1)) &&
         name[2] == static_cast<char>(pgm_read_byte(entry + 2))) {
       return static_cast<uint8_t>(i + 1);
     }

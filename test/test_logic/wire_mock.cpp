@@ -6,7 +6,7 @@
 namespace {
 constexpr uint8_t TIME_WRITE_REG = 0x00;
 constexpr uint8_t TIME_WRITE_BYTES = 8;  // указатель регистра + 7 байт времени
-}
+}  // namespace
 
 void TwoWire::begin() {
   txLength = 0;

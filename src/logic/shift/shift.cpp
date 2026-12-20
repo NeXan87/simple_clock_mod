@@ -7,12 +7,12 @@
 #include "drivers/ds3231/ds3231.h"
 #include "utils/crc16/crc16.h"
 
-// Слот расписания в EEPROM: магия + версия раскладки + 11 времён + маска
+// Слот расписания в EEPROM: магия + версия раскладки + 16 времён + маска
 // включённости + CRC (те же три уровня проверки, что в alarm: пустая EEPROM
 // (0xFF) отсекается магией, недописанная при сбое питания — CRC, случайное
 // «валидное» значение — проверкой диапазона).
 static constexpr uint16_t SHIFT_MAGIC = 0x51F7;
-static constexpr uint8_t SHIFT_LAYOUT_VERSION = 1;
+static constexpr uint8_t SHIFT_LAYOUT_VERSION = 2;
 
 // 23:59 в минутах суток — верхняя граница времени срабатывания
 static constexpr uint16_t SHIFT_MINUTES_MAX = (24U * 60U) - 1U;
@@ -23,29 +23,37 @@ static constexpr uint16_t SHIFT_LATCH_NONE = 0xFFFF;
 static constexpr uint8_t SHIFT_SLOT_COUNT = static_cast<uint8_t>(ShiftSlot::COUNT);
 
 // Дефолтные времена (минуты суток) при пустой/невалидной EEPROM; индекс ==
-// ShiftSlot. START_3 — 00:00 и по умолчанию выключен (маска ниже).
+// ShiftSlot. Выходные слоты HSt1/2 и HLu1/2 по умолчанию выключены (маска
+// ниже), их времена повторяют будничные пары.
 static constexpr uint16_t SHIFT_DEFAULT_TIME[SHIFT_SLOT_COUNT] = {
-    (7U * 60U),           // START_1: 07:00
-    (8U * 60U),           // START_2: 08:00
-    0U,                   // START_3: 00:00
-    (12U * 60U),          // LUNCH_1: 12:00
-    ((12U * 60U) + 30U),  // LUNCH_2: 12:30
-    ((15U * 60U) + 42U),  // END_WD_1: 15:42
-    ((16U * 60U) + 42U),  // END_WD_2: 16:42
-    ((14U * 60U) + 42U),  // END_FR_1: 14:42
-    ((15U * 60U) + 42U),  // END_FR_2: 15:42
-    ((19U * 60U) + 30U),  // END_ALL_1: 19:30
-    ((20U * 60U) + 30U),  // END_ALL_2: 20:30
+    (7U * 60U),           // WORK_START_1: 07:00
+    (8U * 60U),           // WORK_START_2: 08:00
+    (7U * 60U),           // HOLIDAY_START_1: 07:00 (выключено)
+    (8U * 60U),           // HOLIDAY_START_2: 08:00 (выключено)
+    (12U * 60U),          // WORK_LUNCH_1: 12:00
+    ((12U * 60U) + 30U),  // WORK_LUNCH_2: 12:30
+    (12U * 60U),          // HOLIDAY_LUNCH_1: 12:00 (выключено)
+    ((12U * 60U) + 30U),  // HOLIDAY_LUNCH_2: 12:30 (выключено)
+    ((15U * 60U) + 42U),  // WORK_END_1: 15:42
+    ((16U * 60U) + 42U),  // WORK_END_2: 16:42
+    ((14U * 60U) + 42U),  // FRIDAY_END_1: 14:42
+    ((15U * 60U) + 42U),  // FRIDAY_END_2: 15:42
+    ((19U * 60U) + 30U),  // WEEKDAY_END_1: 19:30
+    ((20U * 60U) + 30U),  // WEEKDAY_END_2: 20:30
+    ((19U * 60U) + 30U),  // HOLIDAY_END_1: 19:30
+    ((20U * 60U) + 30U),  // HOLIDAY_END_2: 20:30
 };
 
-// Дефолтная маска включённости: все включены, кроме START_3 (бит 2)
-static constexpr uint16_t SHIFT_DEFAULT_ENABLED =
-    static_cast<uint16_t>((1U << SHIFT_SLOT_COUNT) - 1U) & ~static_cast<uint16_t>(1U << 2U);
+// Дефолтная маска включённости: все включены, кроме выходных слотов HSt1/2
+// (биты 2–3) и HLu1/2 (биты 6–7). 16 слотов занимают весь uint16_t: сдвиг
+// (1U << 16) на 16-битном int AVR не определён, поэтому маска задана явно.
+static constexpr uint16_t SHIFT_DEFAULT_ENABLED = static_cast<uint16_t>(0xFF33U);
 
 // Дни срабатывания: бит 0 = Пн … бит 6 = Вс (ds3231GetWeekDay(): 1..7)
-static constexpr uint8_t SHIFT_DAYS_ALL = 0x7F;      // все дни
-static constexpr uint8_t SHIFT_DAYS_MON_THU = 0x0F;  // будни, кроме пятницы
+static constexpr uint8_t SHIFT_DAYS_MON_FRI = 0x1F;  // будни пн–пт
+static constexpr uint8_t SHIFT_DAYS_MON_THU = 0x0F;  // будни пн–чт (в пт — FEn)
 static constexpr uint8_t SHIFT_DAYS_FRIDAY = 0x10;   // только пятница
+static constexpr uint8_t SHIFT_DAYS_WEEKEND = 0x60;  // выходные сб–вс
 
 // Правила слотов: дни срабатывания и мелодия события; индекс == ShiftSlot.
 struct SlotRule {
@@ -54,19 +62,28 @@ struct SlotRule {
 };
 
 static constexpr SlotRule SHIFT_RULES[SHIFT_SLOT_COUNT] = {
-    {SHIFT_DAYS_ALL, NotificationId::SHIFT_START},  // START_1..3
-    {SHIFT_DAYS_ALL, NotificationId::SHIFT_START},   {SHIFT_DAYS_ALL, NotificationId::SHIFT_START},
-    {SHIFT_DAYS_ALL, NotificationId::LUNCH_START},                                                     // LUNCH_1..2
-    {SHIFT_DAYS_ALL, NotificationId::LUNCH_END},     {SHIFT_DAYS_MON_THU, NotificationId::SHIFT_END},  // END_WD_1..2
-    {SHIFT_DAYS_MON_THU, NotificationId::SHIFT_END}, {SHIFT_DAYS_FRIDAY, NotificationId::SHIFT_END},   // END_FR_1..2
-    {SHIFT_DAYS_FRIDAY, NotificationId::SHIFT_END},  {SHIFT_DAYS_ALL, NotificationId::SHIFT_END},      // END_ALL_1..2
-    {SHIFT_DAYS_ALL, NotificationId::SHIFT_END},
+    {SHIFT_DAYS_MON_FRI, NotificationId::SHIFT_START},  // WORK_START_1..2
+    {SHIFT_DAYS_MON_FRI, NotificationId::SHIFT_START},
+    {SHIFT_DAYS_WEEKEND, NotificationId::SHIFT_START},  // HOLIDAY_START_1..2
+    {SHIFT_DAYS_WEEKEND, NotificationId::SHIFT_START},
+    {SHIFT_DAYS_MON_FRI, NotificationId::LUNCH_START},  // WORK_LUNCH_1..2
+    {SHIFT_DAYS_MON_FRI, NotificationId::LUNCH_END},
+    {SHIFT_DAYS_WEEKEND, NotificationId::LUNCH_START},  // HOLIDAY_LUNCH_1..2
+    {SHIFT_DAYS_WEEKEND, NotificationId::LUNCH_END},
+    {SHIFT_DAYS_MON_THU, NotificationId::SHIFT_END},  // WORK_END_1..2 (пн–чт)
+    {SHIFT_DAYS_MON_THU, NotificationId::SHIFT_END},
+    {SHIFT_DAYS_FRIDAY, NotificationId::SHIFT_END},  // FRIDAY_END_1..2
+    {SHIFT_DAYS_FRIDAY, NotificationId::SHIFT_END},
+    {SHIFT_DAYS_MON_FRI, NotificationId::SHIFT_END},  // WEEKDAY_END_1..2
+    {SHIFT_DAYS_MON_FRI, NotificationId::SHIFT_END},
+    {SHIFT_DAYS_WEEKEND, NotificationId::SHIFT_END},  // HOLIDAY_END_1..2
+    {SHIFT_DAYS_WEEKEND, NotificationId::SHIFT_END},
 };
 
-// Слот расписания в EEPROM. Упаковка обязательна: 29 байт — нечётный размер
-// при uint16_t-полях, AVR кладёт все типы по 1 байту и даёт 29 без прагмы, а
+// Слот расписания в EEPROM. Упаковка обязательна: 39 байт — нечётный размер
+// при uint16_t-полях, AVR кладёт все типы по 1 байту и даёт 39 без прагмы, а
 // хостовые компиляторы (clangd/IntelliSense на ПК) вставляют паддинг после
-// version и округляют sizeof до 30 (чётному 8-байтовому слоту будильника в
+// version и округляют sizeof до 40 (чётному 8-байтовому слоту будильника в
 // alarm.cpp прагма не нужна). #pragma pack поддерживают и avr-g++, и MSVC;
 // на AVR это no-op, раскладку контролирует static_assert. Имя типа уникально
 // (не «Slot»): у alarm.cpp свой Slot, одинаковые имена типов с разной
@@ -75,9 +92,9 @@ static constexpr SlotRule SHIFT_RULES[SHIFT_SLOT_COUNT] = {
 struct ShiftEepromSlot {
   uint16_t magic;                    // байты 0–1
   uint8_t version;                   // байт 2
-  uint16_t times[SHIFT_SLOT_COUNT];  // байты 3–24: минуты суток 0..1439
-  uint16_t enabled;                  // байты 25–26: бит i — время i включено
-  uint16_t crc;                      // байты 27–28: CRC-16/Modbus по байтам 0–26
+  uint16_t times[SHIFT_SLOT_COUNT];  // байты 3–34: минуты суток 0..1439
+  uint16_t enabled;                  // байты 35–36: бит i — время i включено
+  uint16_t crc;                      // байты 37–38: CRC-16/Modbus по байтам 0–36
 };
 #pragma pack(pop)
 static_assert(sizeof(ShiftEepromSlot) == SHIFT_EEPROM_SLOT_SIZE, "ShiftEepromSlot layout must match config.h");
@@ -110,8 +127,9 @@ static bool slotRead(uint16_t (&times)[SHIFT_SLOT_COUNT], uint16_t& enabled) {
   for (uint8_t i = 0; i < SHIFT_SLOT_COUNT; i++) {
     times[i] = slot.times[i];
   }
-  // лишние биты маски (за пределами SHIFT_SLOT_COUNT) игнорируем
-  enabled = slot.enabled & static_cast<uint16_t>((1U << SHIFT_SLOT_COUNT) - 1U);
+  // лишние биты маски (за пределами SHIFT_SLOT_COUNT) игнорируем; 16 слотов
+  // занимают весь uint16_t, сдвиг (1U << 16) на 16-битном int AVR не определён
+  enabled = slot.enabled & static_cast<uint16_t>(0xFFFFU);
   return true;
 }
 

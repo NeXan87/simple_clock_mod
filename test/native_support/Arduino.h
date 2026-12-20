@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#define A3 17
+#define A3    17
 #define INPUT 0
 
 unsigned long millis();

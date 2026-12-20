@@ -51,12 +51,14 @@ static constexpr uint8_t GLYPH_R = 0x05;      // 'r'
 static constexpr uint8_t GLYPH_C = 0x4E;      // 'C'
 static constexpr uint8_t GLYPH_P = 0x67;      // 'P'
 
-static const Glyph FONT[] PROGMEM = {
-    {'0', 0x7E}, {'1', 0x30},    {'2', 0x6D}, {'3', 0x79}, {'4', 0x33},    {'5', 0x5B},    {'6', 0x5F},
-    {'7', 0x70}, {'8', 0x7F},    {'9', 0x7B}, {'A', 0x77}, {'C', GLYPH_C}, {'E', GLYPH_E}, {'F', 0x47},
-    {'h', 0x17}, {'I', 0x30},    {'L', 0x0E}, {'M', 0x76}, {'P', GLYPH_P}, {'S', 0x5B},    {'-', GLYPH_MINUS},
-    {' ', 0x00}, {'r', GLYPH_R}, {'d', 0x3D}, {'t', 0x0F}, {'u', 0x1C},    {'n', 0x15}};
-// M — «П» (настоящей M на 7 сегментах нет); d, h, t, u, n — строчные формы
+static const Glyph FONT[] PROGMEM = {{'0', 0x7E}, {'1', 0x30},    {'2', 0x6D},        {'3', 0x79}, {'4', 0x33},
+                                     {'5', 0x5B}, {'6', 0x5F},    {'7', 0x70},        {'8', 0x7F}, {'9', 0x7B},
+                                     {'A', 0x77}, {'C', GLYPH_C}, {'E', GLYPH_E},     {'F', 0x47}, {'H', 0x37},
+                                     {'h', 0x17}, {'I', 0x30},    {'L', 0x0E},        {'M', 0x76}, {'P', GLYPH_P},
+                                     {'S', 0x5B}, {'W', 0x2A},    {'-', GLYPH_MINUS}, {' ', 0x00}, {'r', GLYPH_R},
+                                     {'d', 0x3D}, {'t', 0x0F},    {'u', 0x1C},        {'n', 0x15}};
+// M — «П» (настоящей M на 7 сегментах нет); H — честная H; W — сегменты
+// f, b, d (пользовательское начертание); d, h, t, u, n — строчные формы
 
 static uint8_t glyphForChar(char ch) {
   for (const Glyph& g : FONT) {
