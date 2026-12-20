@@ -36,6 +36,10 @@ def _validate_table_data(headers, rows, widths_cm, center_cols):
 
 
 def build_manual():
+    photo_path = os.path.join(ROOT, "photos", "shtrih.jpg")
+    if not os.path.exists(photo_path):
+        raise SystemExit(f"Нет {photo_path} — фото изделия для титульного листа")
+
     doc = Document()
 
     # --- стили документа: Calibri, чёрные заголовки ---
@@ -251,7 +255,7 @@ def build_manual():
     # --- фото изделия: 100% ширины рабочей области, горизонтально по центру ---
     img_par = add_paragraph(center=True)
     img_par.add_run().add_picture(
-        os.path.join(ROOT, "photos", "shtrih.jpg"),
+        photo_path,
         width=section.page_width - section.left_margin - section.right_margin)
     doc.add_page_break()
 
