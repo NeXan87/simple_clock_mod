@@ -283,9 +283,9 @@ bool settingsIsTime(uint8_t param) {
 void settingsApplyAll() {
   // Pr01: динамик — 0 = выключен (гейт на выводе ноты в драйвере буззера)
   buzzerSetEnabled(settingsGetValue(SETTINGS_PARAM_SOUND) != 0);
-  // Pr02/Pr03: коды эффектов SegAnim — к драйверу табло; диапазон 0..7
-  // гарантирован таблицей PARAMS, segAnimFromConfig дополнительно сводит
-  // мусорный код к NONE
+  // Pr02/Pr03: коды эффектов SegAnim — к драйверу табло; диапазон 0..8
+  // гарантирован таблицей PARAMS (8 — автоцикл эффектов 1..7), сеттер
+  // драйвера дополнительно сводит мусорный код к NONE
   displaySetPrimaryAnim(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_PRIM_ANIM)));
   displaySetSecondaryAnim(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_SEC_ANIM)));
   // Pr04–Pr07: калибровка автояркости — копии к драйверу light_sensor;

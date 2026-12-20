@@ -92,9 +92,8 @@ static uint8_t s_rotateIdx = 0;  // TEMP, HUMID, PRESSURE, RAIN, ZAM
 static uint8_t s_rotateCount = DISPLAY_SECONDARY_ROTATE_COUNT;
 static bool s_rainForecastEnabled = SETTINGS_RAIN_DEF != 0;
 static bool s_zambrettiForecastEnabled = SETTINGS_ZAM_DEF != 0;
-static SecondaryId ROTATE_ORDER[DISPLAY_SECONDARY_ROTATE_COUNT] = {SecondaryId::TEMP, SecondaryId::HUMID,
-                                                                  SecondaryId::PRESSURE, SecondaryId::RAIN,
-                                                                  SecondaryId::ZAM};
+static SecondaryId ROTATE_ORDER[DISPLAY_SECONDARY_ROTATE_COUNT] = {
+    SecondaryId::TEMP, SecondaryId::HUMID, SecondaryId::PRESSURE, SecondaryId::RAIN, SecondaryId::ZAM};
 static_assert(sizeof(ROTATE_ORDER) / sizeof(ROTATE_ORDER[0]) == DISPLAY_SECONDARY_ROTATE_COUNT,
               "ROTATE_ORDER size must match DISPLAY_SECONDARY_ROTATE_COUNT");
 
@@ -136,8 +135,15 @@ static uint32_t s_lastFadeMs = 0;
 static constexpr uint8_t PRIM_DIGITS[4] = {DISPLAY_DIGIT_H1, DISPLAY_DIGIT_H2, DISPLAY_DIGIT_M1, DISPLAY_DIGIT_M2};
 static constexpr uint8_t SEC_DIGITS[4] = {DISPLAY_DIGIT_S1, DISPLAY_DIGIT_S2, DISPLAY_DIGIT_S3, DISPLAY_DIGIT_S4};
 
-static SegAnim s_primAnim = segAnimFromConfig(DISPLAY_PRIMARY_ANIM);
-static SegAnim s_secAnim = segAnimFromConfig(DISPLAY_SECONDARY_ANIM);
+// Нормализация кода анимации из настройки Pr02/Pr03: 0..7 — конкретный
+// эффект (коды SegAnim), DISPLAY_ANIM_AUTO — автоцикл 1..7; мусор — NONE.
+static constexpr uint8_t normalizeAnimCode(uint8_t code) {
+  return (code <= DISPLAY_ANIM_AUTO) ? code : static_cast<uint8_t>(SegAnim::NONE);
+}
+static uint8_t s_primAnimCode = normalizeAnimCode(DISPLAY_PRIMARY_ANIM);   // Pr02: код эффекта или автоцикл
+static uint8_t s_secAnimCode = normalizeAnimCode(DISPLAY_SECONDARY_ANIM);  // Pr03: код эффекта или автоцикл
+static uint8_t s_primAutoIdx = 0;                            // позиция автоцикла Pr02: эффект = индекс + 1
+static uint8_t s_secAutoIdx = 0;                             // позиция автоцикла Pr03: эффект = индекс + 1
 static uint8_t s_lastWritten[8] = {0, 0, 0, 0, 0, 0, 0, 0};  // последний записанный кадр
 static uint8_t s_lastOutput[8] = {};                         // байты регистров цифр, отправленные в MAX72xx
 static uint16_t s_lastTimeKey = 0xFFFF;                      // минута суток 0..1439; 0xFFFF = ещё не считали
@@ -370,8 +376,7 @@ static void renderSecondary(uint8_t masks[8], bool dots[8]) {
   case SecondaryId::ZAM: {
     const int16_t value = s_secValue[(uint8_t)SecondaryId::ZAM];
     bool ok = s_zambrettiForecastEnabled && !s_secError[(uint8_t)SecondaryId::ZAM] &&
-              s_secValid[(uint8_t)SecondaryId::ZAM] && value >= 0 &&
-              value <= WEATHER_FORECAST_ZAM_PERCENT_MAX;
+              s_secValid[(uint8_t)SecondaryId::ZAM] && value >= 0 && value <= WEATHER_FORECAST_ZAM_PERCENT_MAX;
     if (ok) {
       m[0] = GLYPH_R;
       ok = numToN(m + 1, 3, value);
@@ -442,11 +447,29 @@ static void writeFrame(const uint8_t masks[8], const bool dots[8]) {
   }
 }
 
+// Запуск анимации группы разрядов по коду из настройки Pr02/Pr03. Коды 0..7 —
+// конкретный эффект; DISPLAY_ANIM_AUTO — автоцикл: эффекты 1..7 идут по кругу,
+// позиция цикла сдвигается только при реальном запуске анимации (если в группе
+// нечего анимировать, шаг последовательности не расходуется).
+static void startConfiguredAnim(uint8_t code, uint8_t& autoIdx, const uint8_t digits[4], const uint8_t masks[8],
+                                const bool dots[8], uint32_t now) {
+  if (code == DISPLAY_ANIM_AUTO) {
+    const SegAnim effect = static_cast<SegAnim>(autoIdx + 1U);
+    if (segAnimStart(effect, digits, s_lastWritten, masks, dots, now)) {
+      // длина цикла — из enum SegAnim: SLIDE_DOWN (7) — последний эффект, цикл 1..7
+      autoIdx = static_cast<uint8_t>((autoIdx + 1U) % static_cast<uint8_t>(SegAnim::SLIDE_DOWN));
+    }
+    return;
+  }
+  segAnimStart(segAnimFromConfig(code), digits, s_lastWritten, masks, dots, now);
+}
+
 // Триггер главных разрядов: смена минуты в режиме часов или вход/выход из
 // override. Изменения содержимого внутри override сами по себе не запускают
 // анимацию; при мигании она также отключена.
 static void maybeStartPrimaryAnim(const uint8_t masks[8], const bool dots[8], uint32_t now) {
-  if (s_primAnim == SegAnim::NONE || segAnimActive() || s_blink != DisplayBlink::NONE || !isDs3231Ok()) {
+  if (s_primAnimCode == static_cast<uint8_t>(SegAnim::NONE) || segAnimActive() || s_blink != DisplayBlink::NONE ||
+      !isDs3231Ok()) {
     return;
   }
   const uint16_t key = (static_cast<uint16_t>(ds3231GetHour()) * 60U) + ds3231GetMinute();
@@ -459,14 +482,14 @@ static void maybeStartPrimaryAnim(const uint8_t masks[8], const bool dots[8], ui
   s_lastTimeKey = key;
   s_lastPrimaryOverride = s_primaryOverride;
   if (!firstFrame) {
-    segAnimStart(s_primAnim, PRIM_DIGITS, s_lastWritten, masks, dots, now);
+    startConfiguredAnim(s_primAnimCode, s_primAutoIdx, PRIM_DIGITS, masks, dots, now);
   }
 }
 
 // Триггер вторичных разрядов: смена показываемого SecondaryId (ротация
 // TEMP → HUMID → PRESSURE, перевод в DATE/YEAR/PARAM/TEXT)
 static void maybeStartSecondaryAnim(const uint8_t masks[8], const bool dots[8], uint32_t now) {
-  if (s_secAnim == SegAnim::NONE || segAnimActive()) {
+  if (s_secAnimCode == static_cast<uint8_t>(SegAnim::NONE) || segAnimActive()) {
     return;
   }
   const SecondaryId shown = s_secRotate ? ROTATE_ORDER[s_rotateIdx] : s_secActive;
@@ -476,7 +499,7 @@ static void maybeStartSecondaryAnim(const uint8_t masks[8], const bool dots[8], 
   const bool firstFrame = (s_lastSecShown == SecondaryId::COUNT);
   s_lastSecShown = shown;
   if (!firstFrame) {
-    segAnimStart(s_secAnim, SEC_DIGITS, s_lastWritten, masks, dots, now);
+    startConfiguredAnim(s_secAnimCode, s_secAutoIdx, SEC_DIGITS, masks, dots, now);
   }
 }
 
@@ -685,11 +708,11 @@ SecondaryId displayGetSecondaryActive() {
 }
 
 void displaySetPrimaryAnim(uint8_t code) {
-  s_primAnim = segAnimFromConfig(code);
+  s_primAnimCode = normalizeAnimCode(code);
 }
 
 void displaySetSecondaryAnim(uint8_t code) {
-  s_secAnim = segAnimFromConfig(code);
+  s_secAnimCode = normalizeAnimCode(code);
 }
 
 void displaySetDayBright(uint8_t level) {

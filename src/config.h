@@ -126,12 +126,15 @@
 // Движок анимаций перехода сегментов; используется драйвером max72xx.
 // Коды эффектов совпадают со значениями SegAnim (seg_anim.h):
 // 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL,
-// 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN
+// 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN. Код 8 — не эффект, а режим
+// «автоцикл» для Pr02/Pr03: каждый запущенный переход берёт следующий
+// эффект по кругу 1..7.
 
 #define DISPLAY_ANIM_MS        300U  // длительность анимации перехода, мс
 #define DISPLAY_ANIM_FRAME_MS  40U   // шаг кадров анимации, мс (~25 кадров/с)
 #define DISPLAY_PRIMARY_ANIM   2U    // смена минуты на ЧЧ:ММ: ROLL_UP (параметр Pr02)
 #define DISPLAY_SECONDARY_ANIM 3U    // ротация вторичных показаний: TWIST_FILL (параметр Pr03)
+#define DISPLAY_ANIM_AUTO      8U    // код автоцикла (Pr02/Pr03): эффекты 1..7 по очереди
 
 // ================= DHT22 =================
 // (датчик температуры и влажности DHT22, однопроводной протокол)
@@ -214,7 +217,8 @@
 // Pr02 — код анимации смены минуты на ЧЧ:ММ (см. SegAnim в seg_anim.h).
 // Pr03 — код анимации ротации TEMP/HUMID/PRESSURE/RAIN/ZAM (см. SegAnim).
 // Коды SegAnim: 0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4 TWIST_FILL,
-// 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN.
+// 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN; код 8 — автоцикл: эффекты 1..7
+// сменяются по очереди (см. DISPLAY_ANIM_AUTO).
 // Pr04 — яркость индикаторов при ярком свете (дефолт LIGHT_SENSOR_BRIGHT_MAX).
 // Pr05 — яркость индикаторов в темноте (дефолт LIGHT_SENSOR_BRIGHT_MIN).
 // Pr06 — нижняя граница ADC при ярком свете (дефолт LIGHT_SENSOR_ADC_BRIGHT).
@@ -252,7 +256,7 @@
 #define SETTINGS_PRIM_ANIM_DEF DISPLAY_PRIMARY_ANIM    // Pr02: анимация смены минуты на ЧЧ:ММ
 #define SETTINGS_SEC_ANIM_DEF  DISPLAY_SECONDARY_ANIM  // Pr03: анимация ротации TEMP/HUMID/PRESSURE/RAIN/ZAM
 #define SETTINGS_ANIM_MIN      0                       // мин. код эффекта анимации (NONE)
-#define SETTINGS_ANIM_MAX      7                       // макс. код эффекта анимации (SLIDE_DOWN)
+#define SETTINGS_ANIM_MAX      DISPLAY_ANIM_AUTO       // макс. код: 7 (SLIDE_DOWN) или 8 (автоцикл)
 
 // Pr04–Pr07: калибровка автояркости. Дефолты алиасят константы секции
 // LIGHT SENSOR; диапазоны правки в редакторе — общие для пар (Pr04/Pr05 и

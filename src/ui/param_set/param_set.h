@@ -12,8 +12,9 @@
 /// (параметры PrNN — включая анимации Pr02/Pr03, будильник, расписание смен)
 /// и само нигде не хранится. Pr01 — динамик: 1 включён (дефолт), 0 — выключен
 /// (мелодии, сигналы и бипы подтверждения молчат). Pr02/Pr03 — коды эффектов
-/// анимаций SegAnim 0..7 (0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4
-/// TWIST_FILL, 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN): Pr02 — смена минуты
+/// анимаций SegAnim 0..8 (0 NONE, 1 BLINK, 2 ROLL_UP, 3 ROLL_DOWN, 4
+/// TWIST_FILL, 5 TWIST_CLEAR, 6 SLIDE_UP, 7 SLIDE_DOWN, 8 AUTO —
+/// автоматическая последовательная смена эффектов 1..7): Pr02 — смена минуты
 /// на главных разрядах ЧЧ:ММ, Pr03 — ротация TEMP→HUMID→PRESSURE→RAIN→ZAM
 /// на 8888,
 /// дефолты — DISPLAY_PRIMARY_ANIM и DISPLAY_SECONDARY_ANIM из config.h.
