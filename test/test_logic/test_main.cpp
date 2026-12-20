@@ -449,6 +449,7 @@ void setUp() {
   segAnimInit();
   initAlarm();
   initShift();
+  shiftSetNotificationsEnabled(SETTINGS_SHIFTNOTIF_DEF != 0);
   initSettings();
   weatherForecastSetEnabled(true);
   weatherForecastSetZambrettiEnabled(true);
@@ -836,16 +837,35 @@ void testShiftUpdateSuppressesEventsInEditor() {
   TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
 }
 
+void testShiftNotificationsMasterSwitchSuppressesAllEvents() {
+  shiftSetNotificationsEnabled(false);
+  TEST_ASSERT_FALSE(shiftIsNotificationsEnabled());
+  rtcSync(2026, 1, 5, 7, 0, 0);  // понедельник 07:00 — WSt1 включён по умолчанию
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(0, s_notificationCount);
+  rtcSync(2026, 1, 8, 15, 42, 0);  // четверг 15:42 — WEn1 тоже молчит
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(0, s_notificationCount);
+
+  shiftSetNotificationsEnabled(true);
+  rtcSync(2026, 1, 8, 15, 42, 0);  // та же минута после включения — срабатывает
+  updateShift();
+  TEST_ASSERT_EQUAL_UINT8(1, s_notificationCount);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(NotificationId::SHIFT_END), static_cast<uint8_t>(s_lastNotification));
+}
+
 void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_TRUE(settingsIsReady());
   TEST_ASSERT_TRUE(settingsIsDefined(22));
   TEST_ASSERT_TRUE(settingsIsDefined(23));
-  TEST_ASSERT_FALSE(settingsIsDefined(24));
+  TEST_ASSERT_TRUE(settingsIsDefined(24));
+  TEST_ASSERT_FALSE(settingsIsDefined(25));
   TEST_ASSERT_FALSE(settingsIsStored(1));
   TEST_ASSERT_FALSE(settingsIsStored(23));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_DEF, settingsGetValue(22));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(23));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_DEF, settingsGetValue(24));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(1));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_LIGHT_STEP, settingsGetStep(4));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(255));
@@ -866,6 +886,9 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   settingsGetRange(23, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, maxValue);
+  settingsGetRange(24, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, maxValue);
   settingsGetRange(255, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(0, minValue);
   TEST_ASSERT_EQUAL_UINT16(0, maxValue);
@@ -880,8 +903,10 @@ void testSettingsSetValueClampsValuesAndIgnoresUndefinedParam() {
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MAX, settingsGetValue(22));
   settingsSetValue(23, 7);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, settingsGetValue(23));
-  settingsSetValue(24, 1);
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(24));
+  settingsSetValue(24, 7);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, settingsGetValue(24));
+  settingsSetValue(25, 1);
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(25));
 }
 
 void testSettingsParamsStaySequentialWithoutMigratingPr22() {
@@ -980,7 +1005,7 @@ void testSettingsResetDefaultsWritesAllStorableParams() {
   TEST_ASSERT_TRUE(settingsResetDefaults());
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
   TEST_ASSERT_FALSE(settingsIsStored(0));
-  for (uint8_t param = 1; param <= 22; ++param) {
+  for (uint8_t param = 1; param <= 24; ++param) {
     TEST_ASSERT_TRUE(settingsIsStored(param));
   }
   initSettings();
@@ -1011,6 +1036,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   settingsSetValue(21, 5);
   settingsSetValue(22, 0);
   settingsSetValue(23, 1);
+  settingsSetValue(24, 0);
   settingsApplyAll();
 
   TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
@@ -1030,6 +1056,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   TEST_ASSERT_EQUAL_UINT8(5, s_appliedDateAutoDuration);
   TEST_ASSERT_FALSE(s_appliedRainForecastEnabled);
   TEST_ASSERT_TRUE(s_appliedZambrettiForecastEnabled);
+  TEST_ASSERT_FALSE(shiftIsNotificationsEnabled());  // Pr24=0 дошёл до модуля shift
 
   initLightSensor();
   sampleLightSensor(100);
@@ -1614,6 +1641,7 @@ int main() {
   RUN_TEST(testShiftStoreLoadsScheduleAndResetRestoresDefaults);
   RUN_TEST(testShiftUpdateAppliesWeekdayRulesAndDeduplicatesEvents);
   RUN_TEST(testShiftUpdateSuppressesEventsInEditor);
+  RUN_TEST(testShiftNotificationsMasterSwitchSuppressesAllEvents);
   RUN_TEST(testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices);
   RUN_TEST(testSettingsSetValueClampsValuesAndIgnoresUndefinedParam);
   RUN_TEST(testSettingsParamsStaySequentialWithoutMigratingPr22);

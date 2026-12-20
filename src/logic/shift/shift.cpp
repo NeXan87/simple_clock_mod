@@ -104,6 +104,7 @@ static uint16_t s_time[SHIFT_SLOT_COUNT];       // времена срабаты
 static uint16_t s_enabledMask = 0;              // бит i — время i включено
 static uint16_t s_lastFired[SHIFT_SLOT_COUNT];  // latch: минута последнего срабатывания
 static bool s_editorActive = false;             // редактор расписания открыт
+static bool s_notificationsEnabled = true;      // общий выключатель уведомлений (Pr24)
 static bool s_loadPending = false;
 
 // Чтение слота: false — слота нет или он невалиден, вызывающий оставляет дефолты
@@ -153,6 +154,13 @@ void initShift() {
 void updateShift() {
   if (s_loadPending && tryLoadShift()) {
     s_loadPending = false;
+  }
+  // общий выключатель (Pr24): уведомления выключены — расписание молчит,
+  // но слот EEPROM продолжает читаться, чтобы при включении времена были
+  // актуальны; latch не взводится, поэтому совпадение в текущей минуте
+  // сработает сразу после включения (как после закрытия редактора)
+  if (!s_notificationsEnabled) {
+    return;
   }
   // без доступного RTC сравнивать нечего: геттеры вернули бы ложные 00:00
   if (!isDs3231Ok()) {
@@ -263,4 +271,12 @@ bool shiftResetDefaults() {
 
 void shiftSetEditorActive(bool active) {
   s_editorActive = active;
+}
+
+void shiftSetNotificationsEnabled(bool on) {
+  s_notificationsEnabled = on;
+}
+
+bool shiftIsNotificationsEnabled() {
+  return s_notificationsEnabled;
 }

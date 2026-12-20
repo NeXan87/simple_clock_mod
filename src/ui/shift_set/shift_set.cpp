@@ -150,7 +150,9 @@ void updateShiftSet() {
     if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isDateViewActive() || isAlarmViewActive()) {
       return;
     }
-    if (buttonMultiClicked(ButtonId::SELECT, 1)) {
+    if (buttonMultiClicked(ButtonId::SELECT, 1) && shiftIsNotificationsEnabled()) {
+      // при выключенных уведомлениях (Pr24) одиночный клик SELECT игнорируется:
+      // настройка графика бессмысленна, пока функция полностью отключена
       s_lastEventMs = millis();
       enterView();
     }

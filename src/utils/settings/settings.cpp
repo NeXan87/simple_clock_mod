@@ -11,6 +11,7 @@
 #include "drivers/max72xx/max72xx.h"
 #include "drivers/second_dots/second_dots.h"
 #include "logic/auto_bright/auto_bright.h"
+#include "logic/shift/shift.h"
 #include "logic/weather_forecast/weather_forecast.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
@@ -92,6 +93,8 @@ static constexpr ParamDesc PARAMS[] = {
      0},  // Pr21: длительность автопоказа даты, секунд
     {SETTINGS_RAIN_DEF, SETTINGS_RAIN_MIN, SETTINGS_RAIN_MAX, false, 1, 0},  // Pr22: RAIN вкл/выкл
     {SETTINGS_ZAM_DEF, SETTINGS_ZAM_MIN, SETTINGS_ZAM_MAX, false, 1, 0},     // Pr23: ZAM вкл/выкл
+    {SETTINGS_SHIFTNOTIF_DEF, SETTINGS_SHIFTNOTIF_MIN, SETTINGS_SHIFTNOTIF_MAX, false, 1,
+     0},  // Pr24: уведомления расписания смен вкл/выкл
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -138,6 +141,7 @@ static constexpr uint8_t SETTINGS_PARAM_DATEAUTO = 20;     // Pr20: автопо
 static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 21;  // Pr21: длительность автопоказа даты, секунд
 static constexpr uint8_t SETTINGS_PARAM_RAIN = 22;         // Pr22: индекс RAIN
 static constexpr uint8_t SETTINGS_PARAM_ZAM = 23;          // Pr23: индекс ZAM
+static constexpr uint8_t SETTINGS_PARAM_SHIFTNOTIF = 24;   // Pr24: уведомления расписания смен
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -326,6 +330,8 @@ void settingsApplyAll() {
   // Pr22/Pr23: независимое включение индексов RAIN и ZAM
   weatherForecastSetEnabled(settingsGetValue(SETTINGS_PARAM_RAIN) != 0);
   weatherForecastSetZambrettiEnabled(settingsGetValue(SETTINGS_PARAM_ZAM) != 0);
+  // Pr24: общий выключатель уведомлений расписания смен (и входа в его редактор)
+  shiftSetNotificationsEnabled(settingsGetValue(SETTINGS_PARAM_SHIFTNOTIF) != 0);
 }
 
 void initSettings() {
