@@ -1,5 +1,7 @@
 #include "./buzzer_greeting_melody.h"
 
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_*
+
 #include "config.h"
 
 #if BUZZER_GREETING_ENABLED
@@ -8,7 +10,8 @@
 // C5–E5–G5–C6 (523..1047 Гц), паузы 30 мс — артикуляция, финальная нота
 // длиннее остальных — акцент; суммарно 640 мс. Запускается из initBuzzer() и
 // доигрывается движком MELODY в updateBuzzer() — setup() не блокируется.
-static constexpr BuzzerNote BUZZER_GREETING_MELODY[] = {
+// Таблица во flash (PROGMEM): движок в buzzer.cpp читает ноты через pgm_read_word
+static constexpr BuzzerNote BUZZER_GREETING_MELODY[] PROGMEM = {
     {523, 100},   // C5
     {0, 30},      // артикуляция
     {659, 100},   // E5

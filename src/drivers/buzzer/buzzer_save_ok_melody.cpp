@@ -1,9 +1,12 @@
 #include "./buzzer_save_ok_melody.h"
 
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_*
+
 #include "config.h"
 
 // Подтверждение сохранения — короткий бип (частота и длительность — config.h)
-static constexpr BuzzerNote BUZZER_SAVE_OK_MELODY[] = {
+// Таблица во flash (PROGMEM): движок в buzzer.cpp читает ноты через pgm_read_word
+static constexpr BuzzerNote BUZZER_SAVE_OK_MELODY[] PROGMEM = {
     {BUZZER_SAVE_BEEP_FREQ_HZ, BUZZER_SAVE_BEEP_MS},
 };
 

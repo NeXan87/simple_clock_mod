@@ -1,10 +1,13 @@
 #include "./buzzer_lunch_start_melody.h"
 
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_*
+
 #include "config.h"
 
 // Начало обеда — нисходящий «на обед» (суммарно 360 мс)
 // Начало обеда — нисходящий перезвон C6→A5→G5→E5 (суммарно 640 мс)
-static constexpr BuzzerNote BUZZER_LUNCH_START_MELODY[] = {
+// Таблица во flash (PROGMEM): движок в buzzer.cpp читает ноты через pgm_read_word
+static constexpr BuzzerNote BUZZER_LUNCH_START_MELODY[] PROGMEM = {
     {659, 140},   // E5
     {784, 140},   // G5
     {880, 140},   // A5

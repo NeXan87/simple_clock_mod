@@ -1,9 +1,12 @@
 #include "./buzzer_shift_start_melody.h"
 
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_*
+
 #include "config.h"
 
 // Начало смены — восходящий «бодрый старт» (суммарно 350 мс)
-static constexpr BuzzerNote BUZZER_SHIFT_START_MELODY[] = {
+// Таблица во flash (PROGMEM): движок в buzzer.cpp читает ноты через pgm_read_word
+static constexpr BuzzerNote BUZZER_SHIFT_START_MELODY[] PROGMEM = {
     {392, 100},  // G4
     {587, 100},  // D5
     {392, 100},  // G4

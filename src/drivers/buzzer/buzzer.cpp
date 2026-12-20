@@ -2,6 +2,8 @@
 
 #include <Arduino.h>  // tone, noTone, pinMode, millis — в PlatformIO подключается явно
 
+#include <avr/pgmspace.h>  // PROGMEM, pgm_read_*
+
 #include "config.h"
 
 #include "./buzzer_alarm_melody.h"
@@ -15,7 +17,8 @@
 // ---- мелодии-уведомления ----
 
 // Таблица мелодий-уведомлений: индекс == NotificationId (buzzer.h). Ноты
-// каждой мелодии живут в своём модуле buzzer_*_melody, там же static_assert
+// каждой мелодии живут в своём модуле buzzer_*_melody во flash (PROGMEM,
+// читаются в этом файле через pgm_read_word), там же static_assert
 // о длительности (лимит BUZZER_MELODY_MAX_MS из config.h). Заполняется до
 // main() копиями BuzzerMelody {указатель, счётчик} из аксессоров модулей.
 static const BuzzerMelody s_notificationMelodies[] = {
@@ -69,13 +72,14 @@ static void buzzerSoundOff() {
   noTone(BUZZER_PIN);
 }
 
-// Запуск текущей ноты мелодии: частота 0 = пауза.
+// Запуск текущей ноты мелодии: частота 0 = пауза. Ноты лежат во flash
+// (PROGMEM) — чтение только через pgm_read_word по адресу поля.
 static void buzzerPlayCurrentNote(uint32_t now) {
-  const BuzzerNote& note = s_melodyNotes[s_melodyNoteIndex];
-  if (note.freqHz == 0) {
+  const uint16_t freqHz = pgm_read_word(&s_melodyNotes[s_melodyNoteIndex].freqHz);
+  if (freqHz == 0) {
     buzzerSoundOff();
   } else {
-    buzzerSoundOn(note.freqHz);
+    buzzerSoundOn(freqHz);
   }
   s_noteStartMs = now;
 }
@@ -175,7 +179,7 @@ void updateBuzzer() {
     }
   } else if (s_mode == BuzzerMode::MELODY) {
     // смена ноты по расписанию; после последней ноты — тишина
-    if (now - s_noteStartMs >= s_melodyNotes[s_melodyNoteIndex].durationMs) {
+    if (now - s_noteStartMs >= pgm_read_word(&s_melodyNotes[s_melodyNoteIndex].durationMs)) {
       ++s_melodyNoteIndex;
       if (s_melodyNoteIndex >= s_melodyNoteCount) {
         buzzerSoundOff();

@@ -10,7 +10,7 @@ struct BuzzerNote {
 
 /// Мелодия буззера: последовательность нот.
 struct BuzzerMelody {
-  const BuzzerNote* notes;  ///< ноты мелодии
+  const BuzzerNote* notes;  ///< ноты мелодии (во flash, PROGMEM)
   uint8_t count;            ///< количество нот
 };
 
