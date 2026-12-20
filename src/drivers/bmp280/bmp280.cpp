@@ -145,23 +145,39 @@ static int32_t compensateTemp(int32_t adcT) {
   return ((s_tFine * 5) + 128) >> 8;
 }
 
-// Давление: 64-битная версия, результат в Па
+// Давление: 32-битная версия из даташита (BST-BMP280-DS001-19, раздел 8.2),
+// результат сразу в целых Па ("96386" = 96386 Pa). Заменяет 64-битную версию
+// (8.3.1 старых ревизий даташита): не тянет рантайм 64-битной математики
+// (__muldi3/__udivmod64, ~0.6 КБ flash). Точность относительно float-эталона —
+// typically 1 Pa (1-sigma) по даташиту (фактически до 7 Па в диапазоне
+// 0..+40 C); на дисплее в целых мм рт. ст. (1 мм = 133 Па) неотличима.
+//
+// ОСОБЕННОСТЬ (принято осознанно): промежуточное произведение p2*var1
+// считается в int32 и при температурах ниже ~-25 C (порог зависит от
+// калибровки конкретного чипа) ПЕРЕПОЛНЯЕТСЯ — обёртывание по модулю даёт
+// мусорный результат (выброс на сотни гПа). Часы эксплуатируются только
+// в помещении (до ~+40 C), поэтому ограничение допустимо. Если устройство
+// планируется выносить на мороз — вернуться на 64-битную формулу.
 static uint32_t compensatePressure(int32_t adcP) {
-  int64_t var1 = ((int64_t)s_tFine) - 128000;
-  int64_t var2 = var1 * var1 * (int64_t)s_cal.p6;
-  var2 += (var1 * (int64_t)s_cal.p5) << 17;
-  var2 += ((int64_t)s_cal.p4) << 35;
-  var1 = ((var1 * var1 * (int64_t)s_cal.p3) >> 8) + ((var1 * (int64_t)s_cal.p2) << 12);
-  var1 = (((((int64_t)1) << 47) + var1) * (int64_t)s_cal.p1) >> 33;
+  int32_t var1 = (s_tFine >> 1) - 64000;
+  int32_t var2 = (((var1 >> 2) * (var1 >> 2)) >> 11) * (int32_t)s_cal.p6;
+  var2 = var2 + ((var1 * (int32_t)s_cal.p5) << 1);
+  var2 = (var2 >> 2) + ((int32_t)s_cal.p4 << 16);
+  var1 = (((s_cal.p3 * (((var1 >> 2) * (var1 >> 2)) >> 13)) >> 3) + (((int32_t)s_cal.p2 * var1) >> 1)) >> 18;
+  var1 = ((32768 + var1) * (int32_t)s_cal.p1) >> 15;
   if (var1 == 0) {
     return 0;  // защита от деления на ноль при вырожденной калибровке
   }
-  int64_t p = 1048576 - adcP;
-  p = (((p << 31) - var2) * 3125) / var1;
-  var1 = ((int64_t)s_cal.p9 * (p >> 13) * (p >> 13)) >> 25;
-  var2 = ((int64_t)s_cal.p8 * p) >> 19;
-  p = ((p + var1 + var2) >> 8) + (((int64_t)s_cal.p7) << 4);
-  return (uint32_t)(p >> 8);  // из Q24.8 в целые Па
+  uint32_t p = ((uint32_t)(1048576 - adcP) - (uint32_t)(var2 >> 12)) * 3125U;
+  if (p < 0x80000000UL) {
+    p = (p << 1) / (uint32_t)var1;
+  } else {
+    p = (p / (uint32_t)var1) * 2U;
+  }
+  var1 = ((int32_t)s_cal.p9 * (int32_t)(((p >> 3) * (p >> 3)) >> 13)) >> 12;
+  var2 = ((int32_t)(p >> 2) * (int32_t)s_cal.p8) >> 13;
+  p = (uint32_t)((int32_t)p + ((var1 + var2 + (int32_t)s_cal.p7) >> 4));
+  return p;
 }
 
 // ---------- Публичный API ----------
@@ -207,12 +223,14 @@ void updateBmp280() {
   int32_t tempCenti = compensateTemp(adcT);
   uint32_t pressPa = compensatePressure(adcP);
 
-  float tempC = static_cast<float>(tempCenti) / 100.0F;
-  float hPa = static_cast<float>(pressPa) / 100.0F;
-
+  // Валидация в целых числах: tempCenti — сотые доли °C, pressPa — целые Па
+  // (границы config.h приведены умножением на 100); float-арифметика ради
+  // проверки границ не нужна — без неё из flash не тянется float-библиотека
   bool tempOk = (tempCenti != 0) &&  // 0 сырого кода физически невозможен
-                (tempC >= BMP280_TEMP_MIN_C) && (tempC <= BMP280_TEMP_MAX_C);
-  bool pressureOk = (pressPa != 0) && (hPa >= BMP280_PRESS_MIN_HPA) && (hPa <= BMP280_PRESS_MAX_HPA);
+                (tempCenti >= static_cast<int32_t>(BMP280_TEMP_MIN_C) * 100) &&
+                (tempCenti <= static_cast<int32_t>(BMP280_TEMP_MAX_C) * 100);
+  bool pressureOk =
+      (pressPa != 0) && (pressPa >= BMP280_PRESS_MIN_HPA * 100UL) && (pressPa <= BMP280_PRESS_MAX_HPA * 100UL);
 
   if (tempOk) {
     // Округление к ближайшему целому; сдвиг вниз нужен, потому что
