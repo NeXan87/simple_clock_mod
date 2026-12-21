@@ -263,7 +263,7 @@ void updateParamSet() {
     return;
   }
 
-  // таймаут бездействия: выход без сохранения (как длинный SELECT на PrNN)
+  // таймаут бездействия: выход без сохранения из выбора номера или значения
   if (now - s_activityMs >= PARAM_SET_IDLE_MS) {
     if (s_state == ParamSetState::VALUE) {
       discardValue();  // неподтверждённая правка откатывается к прежнему значению
@@ -284,16 +284,16 @@ void updateParamSet() {
       renderNum();
     }
     if (buttonHeld(ButtonId::SELECT)) {
-      // длинный — выход без сохранения, как таймаут бездействия
-      exitEditor();
-      return;
-    }
-    if (buttonClicked(ButtonId::SELECT)) {
       noteActivity();
       if (settingsIsDefined(s_param)) {
         openValue();
       }
       // неопределённый параметр: остаёмся на PrNN, значение не открываем
+      return;
+    }
+    if (buttonMultiClicked(ButtonId::SELECT, 1)) {
+      exitEditor();  // подтверждённый одиночный SELECT — выход без сохранения
+      return;
     }
     return;
   }

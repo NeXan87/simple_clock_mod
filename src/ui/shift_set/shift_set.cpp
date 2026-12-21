@@ -47,6 +47,15 @@ static ShiftSlot slotNext(ShiftSlot slot) {
   return static_cast<ShiftSlot>(next);
 }
 
+// Предыдущее время циклически: WSt1 ← … ← HEn2 ← WSt1.
+static ShiftSlot slotPrevious(ShiftSlot slot) {
+  uint8_t previous = static_cast<uint8_t>(slot);
+  if (previous == 0) {
+    previous = static_cast<uint8_t>(ShiftSlot::COUNT);
+  }
+  return static_cast<ShiftSlot>(previous - 1U);
+}
+
 // DP 4-го разряда — индикатор включённости текущего времени.
 static void applyDpIndicator() {
   displaySetPrimaryDp(shiftIsEnabled(s_slot) ? SHIFT_SET_DP_ENABLED_MASK : EDIT_VIEW_NONE_DP_MASK);
@@ -176,10 +185,24 @@ void updateShiftSet() {
       s_lastEventMs = now;
       return;
     }
-    if (buttonClicked(ButtonId::SELECT)) {
-      s_slot = slotNext(s_slot);  // перебор времён по кругу
+    if (buttonClicked(ButtonId::UP)) {
+      s_slot = slotNext(s_slot);  // следующее время по кругу
       renderView();
       s_lastEventMs = now;
+      return;
+    }
+    if (buttonClicked(ButtonId::DOWN)) {
+      s_slot = slotPrevious(s_slot);  // предыдущее время по кругу
+      renderView();
+      s_lastEventMs = now;
+      return;
+    }
+    if (buttonMultiClicked(ButtonId::SELECT, 1)) {
+      exitMode();  // одиночный SELECT — выход после определения числа кликов
+      return;
+    }
+    if (buttonMultiClicked(ButtonId::SELECT, 2)) {
+      exitMode();  // двойной SELECT передаём редактору будильника
       return;
     }
   } else {

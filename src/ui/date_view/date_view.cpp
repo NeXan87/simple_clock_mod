@@ -69,6 +69,9 @@ void updateDateView() {
   // Пока звучит будильник или кнопка заглушила его в этом цикле — кнопки
   // не обрабатываем вообще (требование buttons.h)
   if (alarmIsRinging() || alarmInputSuppressed()) {
+    if (s_active) {
+      exitDateView();
+    }
     return;
   }
 
@@ -96,12 +99,7 @@ void updateDateView() {
     return;
   }
 
-  if (hasOtherButtonEvent()) {
-    exitDateView();
-    return;
-  }
-
-  // Нажатия DOWN во время показа игнорируются — таймер не продлевается.
+  // Кнопки во время показа игнорируются — дата отображается весь заданный срок.
   if (millis() - s_startMs >= s_showMs) {
     exitDateView();
   }

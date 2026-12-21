@@ -59,9 +59,9 @@ void loop() {
   updateDateView();
   updateShift();
   updateTimeSet();
+  updateShiftSet();  // сначала: завершённый SELECT из param_set не должен открыть расписание
   updateParamSet();
   updateAlarmSet();
-  updateShiftSet();
   updateAlarmView();
   updateDriversDebug();
   updateDisplay();
