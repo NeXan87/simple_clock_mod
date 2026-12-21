@@ -82,6 +82,24 @@ static bool signedToSym(char sym[4], int32_t value) {
   return true;
 }
 
+// Значение в десятых долях со знаком (−99…+99) в 4 разряда: целая часть —
+// всегда один разряд с ведущим нулём, знак — перед ней, точка — DP после
+// целого разряда (маска 0x04). Возвращает false, если модуль не влезает.
+static bool decimalToSym(char sym[4], int32_t value) {
+  const bool neg = value < 0;
+  // модуль считаем беззнаково: -(INT32_MIN) переполнял бы int32
+  const uint32_t uv = neg ? (uint32_t)(-(value + 1)) + 1U : (uint32_t)value;
+  if (uv > 99) {
+    return false;
+  }
+  sym[0] = ' ';
+  sym[1] = neg ? '-' : ' ';
+  // приведение к char — строго ПОСЛЕ / 10 и % 10, иначе байт переполняется
+  sym[2] = static_cast<char>('0' + (uv / 10));
+  sym[3] = static_cast<char>('0' + (uv % 10));
+  return true;
+}
+
 static void renderValue() {
   uint8_t dp = 0;
   if (settingsIsTime(s_param)) {
@@ -91,11 +109,20 @@ static void renderValue() {
     numViewShowPair(h, m);
     dp = 0x02;  // точка после второй цифры — разделитель часов и минут
   } else {
-    // число со смещением отображения (Pr15: хранится 0..26, показывается
-    // −12…+14 со знаком); без смещения — обычное число 0..9999
-    char sym[4];
     const int32_t shown = static_cast<int32_t>(s_value) - settingsGetValueBias(s_param);
-    if (signedToSym(sym, shown)) {
+    char sym[4];
+    if (settingsGetDecimals(s_param) == 1) {
+      // число в десятых долях (Pr17: хранится 0..140 со смещением +70,
+      // показывается −7.0…+7.0 с точкой после целого разряда)
+      if (decimalToSym(sym, shown)) {
+        displaySetPrimaryOverride(sym);
+        dp = 0x04;  // точка после целого разряда
+      } else {
+        displaySetPrimaryOverride("----");  // не влезло в 4 разряда
+      }
+    } else if (signedToSym(sym, shown)) {
+      // число со смещением отображения (Pr15: хранится 0..26, показывается
+      // −12…+14 со знаком); без смещения — обычное число 0..9999
       displaySetPrimaryOverride(sym);
     } else {
       displaySetPrimaryOverride("----");  // не влезло в 4 разряда
@@ -176,11 +203,11 @@ static void stepValue(int8_t dir) {
   renderValue();
 }
 
-// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr23: динамик,
+// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr25: динамик,
 // анимации, калибровка датчика света, яркости точек, яркости табло день/ночь,
 // период ротации и задержка автояркости, часовой пояс, периоды опроса
-// датчиков, длительности показов, автопоказ даты и индексы погоды — все возвращаются к
-// дефолтам из config.h),
+// датчиков, компенсация температуры, длительности показов, автопоказ даты
+// и индексы погоды — все возвращаются к дефолтам из config.h),
 // будильник и расписание смен. Бип —
 // если прошла хотя бы одна запись (как в time_set).
 static void factoryReset() {

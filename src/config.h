@@ -140,11 +140,15 @@
 // ================= DHT22 =================
 // (датчик температуры и влажности DHT22, однопроводной протокол)
 
-#define DHT22_PIN        8       // DATA датчика на D8
-#define DHT22_UPDATE_MS  10000   // период опроса, мс (Pr16: параметр хранит секунды; физминимум DHT22 — 2000)
-#define DHT22_WARMUP_MS  2500    // задержка первого опроса после подачи питания
-#define DHT22_TEMP_MIN_T (-400)  // рабочий диапазон DHT22, десятые доли °C (−40,0)
-#define DHT22_TEMP_MAX_T (800)   // +80,0 °C
+#define DHT22_PIN             8       // DATA датчика на D8
+#define DHT22_UPDATE_MS       10000   // период опроса, мс (Pr16: параметр хранит секунды; физминимум DHT22 — 2000)
+#define DHT22_WARMUP_MS       2500    // задержка первого опроса после подачи питания
+#define DHT22_TEMP_MIN_T      (-400)  // рабочий диапазон DHT22, десятые доли °C (−40,0)
+#define DHT22_TEMP_MAX_T      (800)   // +80,0 °C
+#define DHT22_SMOOTH_K        4       // сглаживание EMA: доля рассогласования 1/K за опрос; 1 — без сглаживания
+#define DHT22_TEMP_COMP_DEF_T 0       // Pr17: дефолт компенсации температуры, десятые доли °C
+#define DHT22_TEMP_COMP_MIN_T (-70)   // Pr17: предел компенсации, десятые доли °C (−7,0 °C)
+#define DHT22_TEMP_COMP_MAX_T (70)    // Pr17: предел компенсации, десятые доли °C (+7,0 °C)
 
 // ================= BMP280 =================
 // (кратко: датчик атмосферного давления и температуры, режим без библиотеки)
@@ -205,10 +209,10 @@
 #define AT24_RETRY_MS         1000  // интервал повторной проверки доступности EEPROM
 
 // ================= SETTINGS =================
-// Pr00–Pr24 используют последовательные 8-байтовые слоты.
+// Pr00–Pr25 используют последовательные 8-байтовые слоты.
 // Будильник и расписание занимают фиксированные слоты в конце EEPROM.
 
-#define SETTINGS_PARAMS_TOTAL 25  // число параметров Pr00..Pr24
+#define SETTINGS_PARAMS_TOTAL 26  // число параметров Pr00..Pr25
 #define SETTINGS_SLOT_SIZE    8   // размер слота одного параметра, байт
 
 // Дескрипторы параметров для таблицы PARAMS в settings.cpp:
@@ -239,19 +243,23 @@
 // Шаг настройки Pr13 и Pr14 — 1 секунда.
 // Pr15 — часовой пояс (дефолт DS3231_TIMEZONE_H из секции DS3231).
 // Pr16 — период опроса DHT22, секунд (дефолт DHT22_UPDATE_MS).
-// Pr17 — период опроса BMP280, секунд (дефолт BMP280_UPDATE_MS).
-// Pr18 — длительность показа даты по DOWN, секунд (дефолт DATE_VIEW_SHOW_MS).
-// Pr19 — длительность показа времени будильника, секунд (дефолт ALARM_VIEW_SHOW_MS).
-// Pr20 — автоматический показ даты: 0 = выключен, 1 = включён (дефолт 1).
-// Pr21 — длительность автоматического показа даты, секунд
+// Pr17 — компенсация температуры DHT22, десятые доли °C: на табло −7.0…+7.0
+// с точкой после целого разряда, в EEPROM хранится со смещением
+// SETTINGS_DHTCOMP_BIAS, шаг правки — SETTINGS_DHTCOMP_STEP (0,5 °C).
+// Pr18 — период опроса BMP280, секунд (дефолт BMP280_UPDATE_MS).
+// Pr19 — длительность показа даты по DOWN, секунд (дефолт DATE_VIEW_SHOW_MS).
+// Pr20 — длительность показа времени будильника, секунд (дефолт ALARM_VIEW_SHOW_MS).
+// Pr21 — автоматический показ даты: 0 = выключен, 1 = включён (дефолт 1).
+// Pr22 — длительность автоматического показа даты, секунд
 // (дефолт DATE_VIEW_AUTO_SHOW_MS).
-// Pr22 — индекс RAIN: 0 = выключен, 1 = включен.
-// Pr23 — индекс Замбретти ZAM: 0 = выключен, 1 = включен.
-// Pr24 — уведомления расписания смен: 0 = выключены (мелодии молчат и вход
+// Pr23 — индекс RAIN: 0 = выключен, 1 = включен.
+// Pr24 — индекс Замбретти ZAM: 0 = выключен, 1 = включен.
+// Pr25 — уведомления расписания смен: 0 = выключены (мелодии молчат и вход
 // в редактор расписания одиночным SELECT закрыт), 1 = включены.
-// Pr16–Pr21 хранят секунды; дефолты берутся из миллисекундных констант,
-// шаг настройки — 1 секунда. Для Pr16 минимум — 2 секунды (физический минимум
-// DHT22 между чтениями, см. DHT22_UPDATE_MS).
+// Pr16 и Pr18–Pr20, Pr22 хранят секунды (Pr21 — флаг вкл/выкл); дефолты
+// секундных берутся из миллисекундных констант, шаг настройки — 1 секунда.
+// Для Pr16 минимум — 2 секунды (физический минимум DHT22 между чтениями,
+// см. DHT22_UPDATE_MS).
 #define SETTINGS_SOUND_DEF     1                       // Pr01: динамик включён по умолчанию
 #define SETTINGS_SOUND_MIN     0                       // Pr01: 0 — выключен (мелодии и сигналы молчат)
 #define SETTINGS_SOUND_MAX     1                       // Pr01: 1 — включён
@@ -297,36 +305,47 @@
 #define SETTINGS_AUTOBRIGHT_MIN 1                              // мин. задержка автояркости, секунд
 #define SETTINGS_AUTOBRIGHT_MAX 99                             // макс. задержка автояркости, секунд
 
-// Pr16–Pr21: периоды опроса датчиков и длительности показов — все хранят
-// СЕКУНДЫ (дефолты алиасят миллисекундные константы), шаг правки — 1.
+// Pr16 и Pr18–Pr20, Pr22: периоды опроса датчиков и длительности показов —
+// хранят СЕКУНДЫ (дефолты алиасят миллисекундные константы), шаг правки — 1.
 // Минимум Pr16 — 2 с: физминимум DHT22 между чтениями (см. DHT22_UPDATE_MS).
-#define SETTINGS_DHT_DEF         (DHT22_UPDATE_MS / 1000)         // Pr16: опрос DHT22, секунд
-#define SETTINGS_DHT_MIN         2                                // мин. период опроса DHT22, секунд (физминимум)
-#define SETTINGS_DHT_MAX         99                               // макс. период опроса DHT22, секунд
-#define SETTINGS_BMP_DEF         (BMP280_UPDATE_MS / 1000)        // Pr17: опрос BMP280, секунд
+#define SETTINGS_DHT_DEF (DHT22_UPDATE_MS / 1000)  // Pr16: опрос DHT22, секунд
+#define SETTINGS_DHT_MIN 2                         // мин. период опроса DHT22, секунд (физминимум)
+#define SETTINGS_DHT_MAX 99                        // макс. период опроса DHT22, секунд
+
+// Pr17: компенсация температуры DHT22 — десятые доли °C; на табло −7.0…+7.0
+// с точкой (в EEPROM хранится со смещением SETTINGS_DHTCOMP_BIAS, как Pr15).
+// Шаг правки — SETTINGS_DHTCOMP_STEP: 0,5 °C достаточно для сдвига на
+// внутренний нагрев корпуса.
+#define SETTINGS_DHTCOMP_DEF  (DHT22_TEMP_COMP_DEF_T + SETTINGS_DHTCOMP_BIAS)  // Pr17: без компенсации (0.0 °C)
+#define SETTINGS_DHTCOMP_MIN  (DHT22_TEMP_COMP_MIN_T + SETTINGS_DHTCOMP_BIAS)  // Pr17: −7,0 °C
+#define SETTINGS_DHTCOMP_MAX  (DHT22_TEMP_COMP_MAX_T + SETTINGS_DHTCOMP_BIAS)  // Pr17: +7,0 °C
+#define SETTINGS_DHTCOMP_BIAS 70                                               // Pr17: на табло показывается value − 70
+#define SETTINGS_DHTCOMP_STEP 5                                                // шаг правки Pr17: 0,5 °C
+
+#define SETTINGS_BMP_DEF         (BMP280_UPDATE_MS / 1000)        // Pr18: опрос BMP280, секунд
 #define SETTINGS_BMP_MIN         1                                // мин. период опроса BMP280, секунд
 #define SETTINGS_BMP_MAX         99                               // макс. период опроса BMP280, секунд
-#define SETTINGS_DATEVIEW_DEF    (DATE_VIEW_SHOW_MS / 1000)       // Pr18: показ даты, секунд
+#define SETTINGS_DATEVIEW_DEF    (DATE_VIEW_SHOW_MS / 1000)       // Pr19: показ даты, секунд
 #define SETTINGS_DATEVIEW_MIN    1                                // мин. длительность показа даты, секунд
 #define SETTINGS_DATEVIEW_MAX    99                               // макс. длительность показа даты, секунд
-#define SETTINGS_ALARMVIEW_DEF   (ALARM_VIEW_SHOW_MS / 1000)      // Pr19: показ будильника, секунд
+#define SETTINGS_ALARMVIEW_DEF   (ALARM_VIEW_SHOW_MS / 1000)      // Pr20: показ будильника, секунд
 #define SETTINGS_ALARMVIEW_MIN   1                                // мин. длительность показа будильника, секунд
 #define SETTINGS_ALARMVIEW_MAX   99                               // макс. длительность показа будильника, секунд
-#define SETTINGS_DATEAUTO_DEF    1                                // Pr20: автопоказ даты включён
-#define SETTINGS_DATEAUTO_MIN    0                                // Pr20: отключить автопоказ даты
-#define SETTINGS_DATEAUTO_MAX    1                                // Pr20: включить автопоказ даты
-#define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr21: автопоказ даты, секунд
-#define SETTINGS_DATEAUTODUR_MIN 1                                // Pr21: мин. длительность автопоказа, секунд
-#define SETTINGS_DATEAUTODUR_MAX 10                               // Pr21: макс. длительность автопоказа, секунд
-#define SETTINGS_RAIN_DEF        1                                // Pr22: индекс RAIN включён
-#define SETTINGS_RAIN_MIN        0                                // Pr22: индекс RAIN выключен
-#define SETTINGS_RAIN_MAX        1                                // Pr22: индекс RAIN включён
-#define SETTINGS_ZAM_DEF         1                                // Pr23: индекс ZAM включён
-#define SETTINGS_ZAM_MIN         0                                // Pr23: индекс ZAM выключен
-#define SETTINGS_ZAM_MAX         1                                // Pr23: индекс ZAM включён
-#define SETTINGS_SHIFTNOTIF_DEF  1                                // Pr24: уведомления расписания включены
-#define SETTINGS_SHIFTNOTIF_MIN  0                                // Pr24: уведомления расписания выключены
-#define SETTINGS_SHIFTNOTIF_MAX  1                                // Pr24: уведомления расписания включены
+#define SETTINGS_DATEAUTO_DEF    1                                // Pr21: автопоказ даты включён
+#define SETTINGS_DATEAUTO_MIN    0                                // Pr21: отключить автопоказ даты
+#define SETTINGS_DATEAUTO_MAX    1                                // Pr21: включить автопоказ даты
+#define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr22: автопоказ даты, секунд
+#define SETTINGS_DATEAUTODUR_MIN 1                                // Pr22: мин. длительность автопоказа, секунд
+#define SETTINGS_DATEAUTODUR_MAX 10                               // Pr22: макс. длительность автопоказа, секунд
+#define SETTINGS_RAIN_DEF        1                                // Pr23: индекс RAIN включён
+#define SETTINGS_RAIN_MIN        0                                // Pr23: индекс RAIN выключен
+#define SETTINGS_RAIN_MAX        1                                // Pr23: индекс RAIN включён
+#define SETTINGS_ZAM_DEF         1                                // Pr24: индекс ZAM включён
+#define SETTINGS_ZAM_MIN         0                                // Pr24: индекс ZAM выключен
+#define SETTINGS_ZAM_MAX         1                                // Pr24: индекс ZAM включён
+#define SETTINGS_SHIFTNOTIF_DEF  1                                // Pr25: уведомления расписания включены
+#define SETTINGS_SHIFTNOTIF_MIN  0                                // Pr25: уведомления расписания выключены
+#define SETTINGS_SHIFTNOTIF_MAX  1                                // Pr25: уведомления расписания включены
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,

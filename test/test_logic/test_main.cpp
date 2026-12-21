@@ -61,6 +61,7 @@ static uint8_t s_appliedDayBright = 0;
 static uint8_t s_appliedNightBright = 0;
 static uint8_t s_appliedRotatePeriod = 0;
 static uint8_t s_appliedDhtPeriod = 0;
+static int16_t s_appliedDhtCompT = 0;
 static uint8_t s_appliedBmpPeriod = 0;
 static uint8_t s_appliedDateDuration = 0;
 static uint8_t s_appliedAlarmDuration = 0;
@@ -302,6 +303,10 @@ void dht22SetUpdatePeriod(uint8_t seconds) {
   s_appliedDhtPeriod = seconds;
 }
 
+void dht22SetTempCompensationT(int16_t tenths) {
+  s_appliedDhtCompT = tenths;
+}
+
 void bmp280SetUpdatePeriod(uint8_t seconds) {
   s_appliedBmpPeriod = seconds;
 }
@@ -387,6 +392,7 @@ static void resetFakes() {
   s_appliedNightBright = 0;
   s_appliedRotatePeriod = 0;
   s_appliedDhtPeriod = 0;
+  s_appliedDhtCompT = 0;
   s_appliedBmpPeriod = 0;
   s_appliedDateDuration = 0;
   s_appliedAlarmDuration = 0;
@@ -856,22 +862,28 @@ void testShiftNotificationsMasterSwitchSuppressesAllEvents() {
 
 void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_TRUE(settingsIsReady());
-  TEST_ASSERT_TRUE(settingsIsDefined(22));
   TEST_ASSERT_TRUE(settingsIsDefined(23));
   TEST_ASSERT_TRUE(settingsIsDefined(24));
-  TEST_ASSERT_FALSE(settingsIsDefined(25));
+  TEST_ASSERT_TRUE(settingsIsDefined(25));
+  TEST_ASSERT_FALSE(settingsIsDefined(26));
   TEST_ASSERT_FALSE(settingsIsStored(1));
-  TEST_ASSERT_FALSE(settingsIsStored(23));
+  TEST_ASSERT_FALSE(settingsIsStored(25));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_DEF, settingsGetValue(22));
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(23));
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_DEF, settingsGetValue(24));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_DEF, settingsGetValue(17));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_DEF, settingsGetValue(23));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(24));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_DEF, settingsGetValue(25));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(1));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_STEP, settingsGetStep(17));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_LIGHT_STEP, settingsGetStep(4));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(255));
   TEST_ASSERT_EQUAL_INT16(SETTINGS_TIMEZONE_BIAS, settingsGetValueBias(15));
-  TEST_ASSERT_EQUAL_INT16(0, settingsGetValueBias(22));
+  TEST_ASSERT_EQUAL_INT16(SETTINGS_DHTCOMP_BIAS, settingsGetValueBias(17));
   TEST_ASSERT_EQUAL_INT16(0, settingsGetValueBias(23));
+  TEST_ASSERT_EQUAL_INT16(0, settingsGetValueBias(24));
+  TEST_ASSERT_EQUAL_UINT8(1, settingsGetDecimals(17));
+  TEST_ASSERT_EQUAL_UINT8(0, settingsGetDecimals(15));
+  TEST_ASSERT_EQUAL_UINT8(0, settingsGetDecimals(255));
   TEST_ASSERT_FALSE(settingsIsTime(1));
   TEST_ASSERT_FALSE(settingsIsTime(255));
 
@@ -880,13 +892,16 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   settingsGetRange(15, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, maxValue);
-  settingsGetRange(22, minValue, maxValue);
+  settingsGetRange(17, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_MAX, maxValue);
+  settingsGetRange(23, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MAX, maxValue);
-  settingsGetRange(23, minValue, maxValue);
+  settingsGetRange(24, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, maxValue);
-  settingsGetRange(24, minValue, maxValue);
+  settingsGetRange(25, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, maxValue);
   settingsGetRange(255, minValue, maxValue);
@@ -899,17 +914,19 @@ void testSettingsSetValueClampsValuesAndIgnoresUndefinedParam() {
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MIN, settingsGetValue(15));
   settingsSetValue(15, 100);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_TIMEZONE_MAX, settingsGetValue(15));
-  settingsSetValue(22, 7);
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MAX, settingsGetValue(22));
+  settingsSetValue(17, 255);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_MAX, settingsGetValue(17));
   settingsSetValue(23, 7);
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, settingsGetValue(23));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_MAX, settingsGetValue(23));
   settingsSetValue(24, 7);
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, settingsGetValue(24));
-  settingsSetValue(25, 1);
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(25));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_MAX, settingsGetValue(24));
+  settingsSetValue(25, 7);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, settingsGetValue(25));
+  settingsSetValue(26, 1);
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(26));
 }
 
-void testSettingsParamsStaySequentialWithoutMigratingPr22() {
+void testSettingsParamsStaySequentialWithoutMigratingPr17() {
   TEST_ASSERT_EQUAL_UINT16(AT24_CAPACITY_BYTES - ALARM_EEPROM_SLOT_SIZE, ALARM_EEPROM_ADDR);
   TEST_ASSERT_EQUAL_UINT16(ALARM_EEPROM_ADDR - SHIFT_EEPROM_SLOT_SIZE, SHIFT_EEPROM_ADDR);
   TEST_ASSERT_EQUAL_UINT16(AT24_CAPACITY_BYTES, ALARM_EEPROM_ADDR + ALARM_EEPROM_SLOT_SIZE);
@@ -917,25 +934,25 @@ void testSettingsParamsStaySequentialWithoutMigratingPr22() {
 
   s_eeprom[ALARM_EEPROM_ADDR] = 0xA5;
   s_eeprom[SHIFT_EEPROM_ADDR] = 0x5A;
-  settingsSetValue(22, 0);
-  TEST_ASSERT_TRUE(settingsSaveParam(22));
+  settingsSetValue(17, SETTINGS_DHTCOMP_MAX);
+  TEST_ASSERT_TRUE(settingsSaveParam(17));
   initSettings();
 
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
-  TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(23));
-  TEST_ASSERT_FALSE(settingsIsStored(23));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_MAX, settingsGetValue(17));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_BMP_DEF, settingsGetValue(18));
+  TEST_ASSERT_FALSE(settingsIsStored(18));
 
-  settingsSetValue(23, 1);
-  TEST_ASSERT_TRUE(settingsSaveParam(23));
+  settingsSetValue(18, 5);
+  TEST_ASSERT_TRUE(settingsSaveParam(18));
   // clang-tidy: умножение в int неявно расширяется до ptrdiff_t в индексе
   // 64-битного массива на хосте — считаем адрес в ptrdiff_t явно.
-  TEST_ASSERT_NOT_EQUAL(0xFF, s_eeprom[static_cast<ptrdiff_t>(23) * SETTINGS_SLOT_SIZE]);
+  TEST_ASSERT_NOT_EQUAL(0xFF, s_eeprom[static_cast<ptrdiff_t>(18) * SETTINGS_SLOT_SIZE]);
   TEST_ASSERT_EQUAL_UINT8(0xA5, s_eeprom[ALARM_EEPROM_ADDR]);
   TEST_ASSERT_EQUAL_UINT8(0x5A, s_eeprom[SHIFT_EEPROM_ADDR]);
   initSettings();
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(22));
-  TEST_ASSERT_EQUAL_UINT16(1, settingsGetValue(23));
-  TEST_ASSERT_TRUE(settingsIsStored(23));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_MAX, settingsGetValue(17));
+  TEST_ASSERT_EQUAL_UINT16(5, settingsGetValue(18));
+  TEST_ASSERT_TRUE(settingsIsStored(18));
 }
 
 void testSettingsSaveReloadAndRejectsCorruptCrc() {
@@ -1005,7 +1022,7 @@ void testSettingsResetDefaultsWritesAllStorableParams() {
   TEST_ASSERT_TRUE(settingsResetDefaults());
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
   TEST_ASSERT_FALSE(settingsIsStored(0));
-  for (uint8_t param = 1; param <= 24; ++param) {
+  for (uint8_t param = 1; param <= 25; ++param) {
     TEST_ASSERT_TRUE(settingsIsStored(param));
   }
   initSettings();
@@ -1029,14 +1046,15 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   settingsSetValue(14, 7);
   settingsSetValue(15, 0);
   settingsSetValue(16, 11);
-  settingsSetValue(17, 12);
-  settingsSetValue(18, 8);
-  settingsSetValue(19, 6);
-  settingsSetValue(20, 0);
-  settingsSetValue(21, 5);
-  settingsSetValue(22, 0);
-  settingsSetValue(23, 1);
-  settingsSetValue(24, 0);
+  settingsSetValue(17, SETTINGS_DHTCOMP_BIAS + 20);  // Pr17: +2,0 °C
+  settingsSetValue(18, 12);
+  settingsSetValue(19, 8);
+  settingsSetValue(20, 6);
+  settingsSetValue(21, 0);
+  settingsSetValue(22, 5);
+  settingsSetValue(23, 0);
+  settingsSetValue(24, 1);
+  settingsSetValue(25, 0);
   settingsApplyAll();
 
   TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
@@ -1049,6 +1067,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   TEST_ASSERT_EQUAL_UINT8(4, s_appliedNightBright);
   TEST_ASSERT_EQUAL_UINT8(9, s_appliedRotatePeriod);
   TEST_ASSERT_EQUAL_UINT8(11, s_appliedDhtPeriod);
+  TEST_ASSERT_EQUAL_INT16(20, s_appliedDhtCompT);
   TEST_ASSERT_EQUAL_UINT8(12, s_appliedBmpPeriod);
   TEST_ASSERT_EQUAL_UINT8(8, s_appliedDateDuration);
   TEST_ASSERT_EQUAL_UINT8(6, s_appliedAlarmDuration);
@@ -1644,7 +1663,7 @@ int main() {
   RUN_TEST(testShiftNotificationsMasterSwitchSuppressesAllEvents);
   RUN_TEST(testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices);
   RUN_TEST(testSettingsSetValueClampsValuesAndIgnoresUndefinedParam);
-  RUN_TEST(testSettingsParamsStaySequentialWithoutMigratingPr22);
+  RUN_TEST(testSettingsParamsStaySequentialWithoutMigratingPr17);
   RUN_TEST(testSettingsSaveReloadAndRejectsCorruptCrc);
   RUN_TEST(testSettingsSaveRejectsUnavailableAndOutOfRangeParams);
   RUN_TEST(testSettingsRetriesEepromAndAppliesLoadedValues);

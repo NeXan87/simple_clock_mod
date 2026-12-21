@@ -7,10 +7,14 @@
 #include <Arduino.h>
 
 // ---- состояние: последнее успешное чтение, только целые десятые ----
-static int16_t s_tempT = 0;  // десятые доли °C
-static int16_t s_humT = 0;   // десятые доли %
+static int16_t s_tempT = 0;  // сырые десятые доли °C последнего чтения
+static int16_t s_humT = 0;   // сырые десятые доли %
 static bool s_tempValid = false;
 static bool s_humValid = false;
+static int16_t s_tempAvgT = 0;                       // сглаженная температура (EMA), десятые доли °C
+static int16_t s_humAvgT = 0;                        // сглаженная влажность (EMA), десятые доли %
+static bool s_avgInit = false;                       // среднее инициализировано первым успешным чтением
+static int16_t s_tempCompT = DHT22_TEMP_COMP_DEF_T;  // Pr17: компенсация, десятые доли °C
 static uint32_t s_lastPollMs = 0;
 static uint32_t s_warmupStartMs = 0;
 static uint32_t s_updatePeriodMs = DHT22_UPDATE_MS;  // Pr16: период опроса, мс
@@ -18,6 +22,19 @@ static uint32_t s_updatePeriodMs = DHT22_UPDATE_MS;  // Pr16: период оп�
 // Физминимум DHT22 между чтениями — 2 с: при более частом опросе датчик
 // не успевает измерить и возвращает мусор (обычно всё нулями).
 static_assert(DHT22_UPDATE_MS >= 2000U, "DHT22_UPDATE_MS must be at least 2000 ms (DHT22 minimum sampling period)");
+// K = 1 отключает сглаживание (шаг равен всему рассогласованию), K = 0 его ломает
+static_assert(DHT22_SMOOTH_K >= 1U, "DHT22_SMOOTH_K must be at least 1 (1 = no smoothing)");
+
+// Один шаг EMA-сглаживания: среднее сдвигается к сырому чтению на 1/K
+// рассогласования, деление с округлением к ближайшему. Сырые десятые гуляют
+// на ±0.1–0.3 между опросами — без сглаживания целая цифра на 8888 прыгает
+// на границе градусов при каждой ротации.
+static int16_t smoothTenths(int16_t avgT, int16_t rawT) {
+  const int32_t delta = static_cast<int32_t>(rawT) - static_cast<int32_t>(avgT);
+  const int32_t step = (delta >= 0) ? ((delta + (DHT22_SMOOTH_K / 2)) / DHT22_SMOOTH_K)
+                                    : -((-delta + (DHT22_SMOOTH_K / 2)) / DHT22_SMOOTH_K);
+  return static_cast<int16_t>(avgT + step);
+}
 
 // Длительность текущего уровня в циклах опроса. 0xFF — таймаут.
 // Циклы вместо micros(): под noInterrupts() micros() отстаёт и даёт
@@ -109,9 +126,19 @@ void updateDht22() {
   if (readRaw()) {
     s_tempValid = true;
     s_humValid = true;
-    displaySetSecondary(SecondaryId::TEMP, s_tempT);
+    // Первое успешное чтение становится средним сразу; после серии сбоев
+    // («Er») среднее сохраняется — показ восстанавливается без прыжка.
+    if (s_avgInit) {
+      s_tempAvgT = smoothTenths(s_tempAvgT, s_tempT);
+      s_humAvgT = smoothTenths(s_humAvgT, s_humT);
+    } else {
+      s_tempAvgT = s_tempT;
+      s_humAvgT = s_humT;
+      s_avgInit = true;
+    }
+    displaySetSecondary(SecondaryId::TEMP, s_tempAvgT + s_tempCompT);
     displaySetSecondaryError(SecondaryId::TEMP, false);
-    displaySetSecondary(SecondaryId::HUMID, s_humT);
+    displaySetSecondary(SecondaryId::HUMID, s_humAvgT);
     displaySetSecondaryError(SecondaryId::HUMID, false);
   } else {
     s_tempValid = false;
@@ -122,11 +149,11 @@ void updateDht22() {
 }
 
 int16_t dht22GetTempTenths() {
-  return s_tempT;
+  return s_tempAvgT + s_tempCompT;
 }
 
 int16_t dht22GetHumTenths() {
-  return s_humT;
+  return s_humAvgT;
 }
 
 bool isDht22TempValid() {
@@ -144,4 +171,24 @@ void dht22SetUpdatePeriod(uint8_t seconds) {
     seconds = 2;
   }
   s_updatePeriodMs = static_cast<uint32_t>(seconds) * 1000U;
+}
+
+void dht22SetTempCompensationT(int16_t tenths) {
+  // диапазон −70…+70 гарантирован дескриптором параметра; мусор сводится
+  // к границе — дальнейший сдвиг уводит показ за достоверность датчика
+  if (tenths < DHT22_TEMP_COMP_MIN_T) {
+    tenths = DHT22_TEMP_COMP_MIN_T;
+  }
+  if (tenths > DHT22_TEMP_COMP_MAX_T) {
+    tenths = DHT22_TEMP_COMP_MAX_T;
+  }
+  s_tempCompT = tenths;
+  // Компенсация применяется немедленно: текущее сглаженное значение
+  // переопубликуется на табло с новым смещением, не дожидаясь очередного
+  // опроса. До первого успешного чтения публикации нет — табло показывает
+  // прочерк, как и раньше. Значения валидность не меняют.
+  if (s_avgInit) {
+    displaySetSecondary(SecondaryId::TEMP, s_tempAvgT + s_tempCompT);
+    displaySetSecondary(SecondaryId::HUMID, s_humAvgT);
+  }
 }

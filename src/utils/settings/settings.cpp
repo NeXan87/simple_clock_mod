@@ -23,7 +23,9 @@
 // отсекается магией, недописанная при сбое питания — CRC, случайное
 // «валидное» значение старой версии — проверкой диапазона.
 static constexpr uint16_t SETTINGS_MAGIC = 0x50A7;
-static constexpr uint8_t SETTINGS_LAYOUT_VERSION = 1;
+// Версия 2: вставка Pr17 (компенсация DHT22) сдвинула номера и адреса слотов —
+// записи версии 1 отбраковываются, до перезаписи/сброса применяются дефолты.
+static constexpr uint8_t SETTINGS_LAYOUT_VERSION = 2;
 
 struct Slot {
   uint16_t magic;
@@ -41,60 +43,68 @@ struct ParamDesc {
   uint16_t min;
   uint16_t max;
   bool isTime;
-  uint8_t step;  // шаг правки кнопками UP/DOWN в редакторе
-  int8_t bias;   // смещение отображения: на табло показывается value − bias
+  uint8_t step;      // шаг правки кнопками UP/DOWN в редакторе
+  int8_t bias;       // смещение отображения: на табло показывается value − bias
+  uint8_t decimals;  // знаки после точки в редакторе: 0 — целое, 1 — десятые
 };
 #pragma pack(pop)
-static_assert(sizeof(ParamDesc) == 9, "ParamDesc should stay compact");
+static_assert(sizeof(ParamDesc) == 10, "ParamDesc should stay compact");
 
 // Таблица параметров: порядок = номер на табло (Pr00..Pr99), записи
 // заполнять ПОДРЯД с нулевого индекса. Формат записи:
-// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false, STEP, BIAS} — число с шагом правки
-// STEP; на табло показывается value − BIAS (0 — как есть; Pr15 хранит
-// 0..26, показывает −12…+14). {.., true, 1, 0} — время суток. Pr00 —
+// {ИМЯ_DEFINE_ИЗ_CONFIG, MIN, MAX, false, STEP, BIAS, DECIMALS} — число с
+// шагом правки STEP; на табло показывается value − BIAS (0 — как есть;
+// Pr15 хранит 0..26, показывает −12…+14); DECIMALS — знаки после точки в
+// редакторе (0 — целое, 1 — десятые: Pr17 показывает −7.0…+7.0).
+// {.., true, 1, 0, 0} — время суток. Pr00 —
 // служебный флаг сброса настроек param_set: дескриптор держит место, чтобы
 // индексы совпадали с номерами табло, значение в EEPROM не пишется. Остальные
 // параметры добавлять только в конец таблицы: адрес слота — param * SETTINGS_SLOT_SIZE.
+// Исключение (согласовано с пользователем): Pr17 вставлен в середину — раскладка
+// слотов помечена новой SETTINGS_LAYOUT_VERSION, записи прежней версии отбраковываются.
 static constexpr ParamDesc PARAMS[] = {
-    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false, 1, 0},  // Pr00: флаг сброса (не хранится)
-    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false, 1, 0},    // Pr01: динамик вкл/выкл
-    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1, 0},  // Pr02: анимация главных разрядов
-    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1, 0},   // Pr03: анимация доп. 8888
-    {SETTINGS_LIGHT_BRMAX_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false, SETTINGS_LIGHT_STEP,
+    {PARAM_SET_RESET_OFF, PARAM_SET_RESET_OFF, PARAM_SET_RESET_ON, false, 1, 0, 0},  // Pr00: флаг сброса (не хранится)
+    {SETTINGS_SOUND_DEF, SETTINGS_SOUND_MIN, SETTINGS_SOUND_MAX, false, 1, 0, 0},    // Pr01: динамик вкл/выкл
+    {SETTINGS_PRIM_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1, 0, 0},  // Pr02: анимация главных разрядов
+    {SETTINGS_SEC_ANIM_DEF, SETTINGS_ANIM_MIN, SETTINGS_ANIM_MAX, false, 1, 0, 0},   // Pr03: анимация доп. 8888
+    {SETTINGS_LIGHT_BRMAX_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false, SETTINGS_LIGHT_STEP, 0,
      0},  // Pr04: яркость при ярком свете
-    {SETTINGS_LIGHT_BRMIN_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false, SETTINGS_LIGHT_STEP,
+    {SETTINGS_LIGHT_BRMIN_DEF, SETTINGS_LIGHT_BRMIN, SETTINGS_LIGHT_BRMAX, false, SETTINGS_LIGHT_STEP, 0,
      0},  // Pr05: яркость в полной темноте
-    {SETTINGS_LIGHT_ADCLO_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false, SETTINGS_LIGHT_STEP,
+    {SETTINGS_LIGHT_ADCLO_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false, SETTINGS_LIGHT_STEP, 0,
      0},  // Pr06: нижняя граница ADC «ярко»
-    {SETTINGS_LIGHT_ADCHI_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false, SETTINGS_LIGHT_STEP,
+    {SETTINGS_LIGHT_ADCHI_DEF, SETTINGS_LIGHT_ADCMIN, SETTINGS_LIGHT_ADCMAX, false, SETTINGS_LIGHT_STEP, 0,
      0},  // Pr07: верхняя граница ADC «темно»
-    {SETTINGS_DOTS_BLINK_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
+    {SETTINGS_DOTS_BLINK_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP, 0,
      0},  // Pr08: пиковая яркость мигания точек
-    {SETTINGS_DOTS_FORCE_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
+    {SETTINGS_DOTS_FORCE_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP, 0,
      0},  // Pr09: яркость форс-режима точек
-    {SETTINGS_DOTS_NIGHT_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP,
-     0},                                                                           // Pr10: ночная яркость мигания/форса
-    {SETTINGS_BRDAY_DEF, SETTINGS_BR_MIN, SETTINGS_BR_MAX, false, 1, 0},           // Pr11: дневная яркость табло
-    {SETTINGS_BRNIGHT_DEF, SETTINGS_BR_MIN, SETTINGS_BR_MAX, false, 1, 0},         // Pr12: ночная яркость табло
-    {SETTINGS_ROTATE_DEF, SETTINGS_ROTATE_MIN, SETTINGS_ROTATE_MAX, false, 1, 0},  // Pr13: период ротации 8888, секунд
-    {SETTINGS_AUTOBRIGHT_DEF, SETTINGS_AUTOBRIGHT_MIN, SETTINGS_AUTOBRIGHT_MAX, false, 1,
+    {SETTINGS_DOTS_NIGHT_DEF, SETTINGS_DOTS_MIN, SETTINGS_DOTS_MAX, false, SETTINGS_DOTS_STEP, 0,
+     0},                                                                       // Pr10: ночная яркость мигания/форса
+    {SETTINGS_BRDAY_DEF, SETTINGS_BR_MIN, SETTINGS_BR_MAX, false, 1, 0, 0},    // Pr11: дневная яркость табло
+    {SETTINGS_BRNIGHT_DEF, SETTINGS_BR_MIN, SETTINGS_BR_MAX, false, 1, 0, 0},  // Pr12: ночная яркость табло
+    {SETTINGS_ROTATE_DEF, SETTINGS_ROTATE_MIN, SETTINGS_ROTATE_MAX, false, 1, 0,
+     0},  // Pr13: период ротации 8888, секунд
+    {SETTINGS_AUTOBRIGHT_DEF, SETTINGS_AUTOBRIGHT_MIN, SETTINGS_AUTOBRIGHT_MAX, false, 1, 0,
      0},  // Pr14: задержка автояркости, секунд
-    {SETTINGS_TIMEZONE_DEF, SETTINGS_TIMEZONE_MIN, SETTINGS_TIMEZONE_MAX, false, 1,
-     SETTINGS_TIMEZONE_BIAS},                                             // Pr15: часовой пояс (−12…+14, хранится +12)
-    {SETTINGS_DHT_DEF, SETTINGS_DHT_MIN, SETTINGS_DHT_MAX, false, 1, 0},  // Pr16: период опроса DHT22, секунд
-    {SETTINGS_BMP_DEF, SETTINGS_BMP_MIN, SETTINGS_BMP_MAX, false, 1, 0},  // Pr17: период опроса BMP280, секунд
-    {SETTINGS_DATEVIEW_DEF, SETTINGS_DATEVIEW_MIN, SETTINGS_DATEVIEW_MAX, false, 1,
-     0},  // Pr18: длительность показа даты, секунд
-    {SETTINGS_ALARMVIEW_DEF, SETTINGS_ALARMVIEW_MIN, SETTINGS_ALARMVIEW_MAX, false, 1,
-     0},  // Pr19: длительность показа будильника, секунд
-    {SETTINGS_DATEAUTO_DEF, SETTINGS_DATEAUTO_MIN, SETTINGS_DATEAUTO_MAX, false, 1,
-     0},  // Pr20: автопоказ даты вкл/выкл
-    {SETTINGS_DATEAUTODUR_DEF, SETTINGS_DATEAUTODUR_MIN, SETTINGS_DATEAUTODUR_MAX, false, 1,
-     0},  // Pr21: длительность автопоказа даты, секунд
-    {SETTINGS_RAIN_DEF, SETTINGS_RAIN_MIN, SETTINGS_RAIN_MAX, false, 1, 0},  // Pr22: RAIN вкл/выкл
-    {SETTINGS_ZAM_DEF, SETTINGS_ZAM_MIN, SETTINGS_ZAM_MAX, false, 1, 0},     // Pr23: ZAM вкл/выкл
-    {SETTINGS_SHIFTNOTIF_DEF, SETTINGS_SHIFTNOTIF_MIN, SETTINGS_SHIFTNOTIF_MAX, false, 1,
-     0},  // Pr24: уведомления расписания смен вкл/выкл
+    {SETTINGS_TIMEZONE_DEF, SETTINGS_TIMEZONE_MIN, SETTINGS_TIMEZONE_MAX, false, 1, SETTINGS_TIMEZONE_BIAS,
+     0},  // Pr15: часовой пояс (−12…+14, хранится +12)
+    {SETTINGS_DHT_DEF, SETTINGS_DHT_MIN, SETTINGS_DHT_MAX, false, 1, 0, 0},  // Pr16: период опроса DHT22, секунд
+    {SETTINGS_DHTCOMP_DEF, SETTINGS_DHTCOMP_MIN, SETTINGS_DHTCOMP_MAX, false, SETTINGS_DHTCOMP_STEP,
+     SETTINGS_DHTCOMP_BIAS, 1},  // Pr17: компенсация температуры DHT22, десятых °C (−7.0…+7.0, хранится +70)
+    {SETTINGS_BMP_DEF, SETTINGS_BMP_MIN, SETTINGS_BMP_MAX, false, 1, 0, 0},  // Pr18: период опроса BMP280, секунд
+    {SETTINGS_DATEVIEW_DEF, SETTINGS_DATEVIEW_MIN, SETTINGS_DATEVIEW_MAX, false, 1, 0,
+     0},  // Pr19: длительность показа даты, секунд
+    {SETTINGS_ALARMVIEW_DEF, SETTINGS_ALARMVIEW_MIN, SETTINGS_ALARMVIEW_MAX, false, 1, 0,
+     0},  // Pr20: длительность показа будильника, секунд
+    {SETTINGS_DATEAUTO_DEF, SETTINGS_DATEAUTO_MIN, SETTINGS_DATEAUTO_MAX, false, 1, 0,
+     0},  // Pr21: автопоказ даты вкл/выкл
+    {SETTINGS_DATEAUTODUR_DEF, SETTINGS_DATEAUTODUR_MIN, SETTINGS_DATEAUTODUR_MAX, false, 1, 0,
+     0},  // Pr22: длительность автопоказа даты, секунд
+    {SETTINGS_RAIN_DEF, SETTINGS_RAIN_MIN, SETTINGS_RAIN_MAX, false, 1, 0, 0},  // Pr23: RAIN вкл/выкл
+    {SETTINGS_ZAM_DEF, SETTINGS_ZAM_MIN, SETTINGS_ZAM_MAX, false, 1, 0, 0},     // Pr24: ZAM вкл/выкл
+    {SETTINGS_SHIFTNOTIF_DEF, SETTINGS_SHIFTNOTIF_MIN, SETTINGS_SHIFTNOTIF_MAX, false, 1, 0,
+     0},  // Pr25: уведомления расписания смен вкл/выкл
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -105,7 +115,7 @@ static_assert(SHIFT_EEPROM_ADDR + SHIFT_EEPROM_SLOT_SIZE == ALARM_EEPROM_ADDR,
 static_assert(ALARM_EEPROM_ADDR + ALARM_EEPROM_SLOT_SIZE == AT24_CAPACITY_BYTES,
               "Alarm EEPROM slot must end at EEPROM capacity");
 
-// Дефолты секундных параметров (Pr13/Pr14, Pr16–Pr19, Pr21) алиасят
+// Дефолты секундных параметров (Pr13/Pr14, Pr16, Pr18–Pr20, Pr22) алиасят
 // миллисекундные константы config.h делением на 1000 — значения обязаны
 // быть целыми секундами
 static_assert(DISPLAY_ROTATE_MS % 1000 == 0, "DISPLAY_ROTATE_MS must be a whole number of seconds");
@@ -134,14 +144,15 @@ static constexpr uint8_t SETTINGS_PARAM_ROTATE = 13;       // Pr13: период
 static constexpr uint8_t SETTINGS_PARAM_AUTOBRIGHT = 14;   // Pr14: задержка автояркости, секунд
 static constexpr uint8_t SETTINGS_PARAM_TIMEZONE = 15;     // Pr15: часовой пояс (смещение UTC−12)
 static constexpr uint8_t SETTINGS_PARAM_DHT = 16;          // Pr16: период опроса DHT22, секунд
-static constexpr uint8_t SETTINGS_PARAM_BMP = 17;          // Pr17: период опроса BMP280, секунд
-static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 18;     // Pr18: длительность показа даты, секунд
-static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 19;    // Pr19: длительность показа будильника, секунд
-static constexpr uint8_t SETTINGS_PARAM_DATEAUTO = 20;     // Pr20: автопоказ даты вкл/выкл
-static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 21;  // Pr21: длительность автопоказа даты, секунд
-static constexpr uint8_t SETTINGS_PARAM_RAIN = 22;         // Pr22: индекс RAIN
-static constexpr uint8_t SETTINGS_PARAM_ZAM = 23;          // Pr23: индекс ZAM
-static constexpr uint8_t SETTINGS_PARAM_SHIFTNOTIF = 24;   // Pr24: уведомления расписания смен
+static constexpr uint8_t SETTINGS_PARAM_DHTCOMP = 17;      // Pr17: компенсация температуры DHT22
+static constexpr uint8_t SETTINGS_PARAM_BMP = 18;          // Pr18: период опроса BMP280, секунд
+static constexpr uint8_t SETTINGS_PARAM_DATEVIEW = 19;     // Pr19: длительность показа даты, секунд
+static constexpr uint8_t SETTINGS_PARAM_ALARMVIEW = 20;    // Pr20: длительность показа будильника, секунд
+static constexpr uint8_t SETTINGS_PARAM_DATEAUTO = 21;     // Pr21: автопоказ даты вкл/выкл
+static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 22;  // Pr22: длительность автопоказа даты, секунд
+static constexpr uint8_t SETTINGS_PARAM_RAIN = 23;         // Pr23: индекс RAIN
+static constexpr uint8_t SETTINGS_PARAM_ZAM = 24;          // Pr24: индекс ZAM
+static constexpr uint8_t SETTINGS_PARAM_SHIFTNOTIF = 25;   // Pr25: уведомления расписания смен
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -269,6 +280,10 @@ int16_t settingsGetValueBias(uint8_t param) {
   return (param < PARAMS_COUNT) ? PARAMS[param].bias : 0;
 }
 
+uint8_t settingsGetDecimals(uint8_t param) {
+  return (param < PARAMS_COUNT) ? PARAMS[param].decimals : 0;
+}
+
 bool settingsIsTime(uint8_t param) {
   return (param < PARAMS_COUNT) ? PARAMS[param].isTime : false;
 }
@@ -305,21 +320,25 @@ void settingsApplyAll() {
   // от UTC−12) → −12…+14 часов; сеттер немедленно пересчитывает кэш локального
   // времени под новый пояс
   ds3231SetTimezone(static_cast<int8_t>(settingsGetValue(SETTINGS_PARAM_TIMEZONE) - SETTINGS_TIMEZONE_BIAS));
-  // Pr16/Pr17: периоды опроса датчиков — параметры в секундах, драйверы
-  // хранят миллисекунды; сеттер DHT22 не опускает период ниже физминимума
+  // Pr16: период опроса DHT22 — параметр в секундах, драйвер хранит
+  // миллисекунды; сеттер не опускает период ниже физминимума датчика
   dht22SetUpdatePeriod(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DHT)));
+  // Pr17: компенсация температуры DHT22 — хранится со смещением
+  // SETTINGS_DHTCOMP_BIAS, потребителю уходит как десятые доли °C со знаком
+  dht22SetTempCompensationT(static_cast<int16_t>(settingsGetValue(SETTINGS_PARAM_DHTCOMP) - SETTINGS_DHTCOMP_BIAS));
+  // Pr18: период опроса BMP280 — параметр в секундах, драйвер хранит миллисекунды
   bmp280SetUpdatePeriod(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_BMP)));
-  // Pr18/Pr19: длительности показов даты и времени будильника — параметры
+  // Pr19/Pr20: длительности показов даты и времени будильника — параметры
   // в секундах
   dateViewSetShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEVIEW)));
   alarmViewSetShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_ALARMVIEW)));
-  // Pr20/Pr21: автоматический показ даты — флаг и длительность в секундах
+  // Pr21/Pr22: автоматический показ даты — флаг и длительность в секундах
   dateViewSetAutoEnabled(settingsGetValue(SETTINGS_PARAM_DATEAUTO) != 0);
   dateViewSetAutoShowDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DATEAUTODUR)));
-  // Pr22/Pr23: независимое включение индексов RAIN и ZAM
+  // Pr23/Pr24: независимое включение индексов RAIN и ZAM
   weatherForecastSetEnabled(settingsGetValue(SETTINGS_PARAM_RAIN) != 0);
   weatherForecastSetZambrettiEnabled(settingsGetValue(SETTINGS_PARAM_ZAM) != 0);
-  // Pr24: общий выключатель уведомлений расписания смен (и входа в его редактор)
+  // Pr25: общий выключатель уведомлений расписания смен (и входа в его редактор)
   shiftSetNotificationsEnabled(settingsGetValue(SETTINGS_PARAM_SHIFTNOTIF) != 0);
 }
 

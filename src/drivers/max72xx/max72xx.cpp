@@ -255,7 +255,11 @@ static bool twoDigitValue(SecondaryId id, uint8_t out[2], bool& dot) {
     dot = true;
     return true;
   }
-  int16_t whole = v / 10;
+  // Округление к ближайшему целому вместо усечения: шум датчика в десятых
+  // не дёргает целую цифру на границе градусов (23.9 → 24, а не 23).
+  // Значения, чьё округление не влезает в два разряда (99.5…99.9 → 100),
+  // уходят в прочерк, как и прежде не влезавшие 100.0.
+  const int16_t whole = (v >= 0) ? static_cast<int16_t>((v + 5) / 10) : static_cast<int16_t>(-((-v + 5) / 10));
   if (whole < -9 || whole > 99) {
     return false;
   }
