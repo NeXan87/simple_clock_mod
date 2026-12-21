@@ -13,6 +13,7 @@
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
@@ -208,6 +209,7 @@ void updateTimeSet() {
       // и редакторов параметров, будильника и расписания смен: эти режимы
       // владеют главными разрядами и SELECT
       if (!isDateViewActive() && !isAlarmViewActive() && !isAlarmSetActive() && !isShiftSetActive() &&
+          !isDailyExtremesActive() &&
           !isParamSetActive()) {
         timeSetStart();
       }

@@ -11,6 +11,7 @@
 #include "drivers/second_dots/second_dots.h"
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_view/alarm_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
@@ -77,7 +78,8 @@ void updateAlarmSet() {
     // Вход — двойной клик SELECT. Не входим поверх владельцев табло:
     // time_set, param_set, показ даты, показ времени будильника и редактор
     // расписания смен (как time_set не входит поверх даты)
-    if (isTimeSetActive() || isParamSetActive() || isShiftSetActive() || isDateViewActive() || isAlarmViewActive()) {
+    if (isTimeSetActive() || isParamSetActive() || isShiftSetActive() || isDateViewActive() || isAlarmViewActive() ||
+        isDailyExtremesActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 2)) {

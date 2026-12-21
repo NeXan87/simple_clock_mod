@@ -13,6 +13,7 @@
 #include "logic/shift/shift.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/date_view/date_view.h"
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
@@ -203,7 +204,7 @@ static void stepValue(int8_t dir) {
   renderValue();
 }
 
-// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr25: динамик,
+// Сброс настроек на заводские: параметры PrNN (сейчас Pr01–Pr26: динамик,
 // анимации, калибровка датчика света, яркости точек, яркости табло день/ночь,
 // период ротации и задержка автояркости, часовой пояс, периоды опроса
 // датчиков, компенсация температуры, длительности показов, автопоказ даты
@@ -251,7 +252,8 @@ void updateParamSet() {
     // Вход: тройной клик SELECT. При активном time_set/alarm_set/shift_set
     // и показах даты/времени будильника не входим — они владеют главными
     // разрядами и SELECT.
-    if (isTimeSetActive() || isAlarmSetActive() || isShiftSetActive() || isDateViewActive() || isAlarmViewActive()) {
+    if (isTimeSetActive() || isAlarmSetActive() || isShiftSetActive() || isDateViewActive() || isAlarmViewActive() ||
+        isDailyExtremesActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 3)) {

@@ -13,6 +13,7 @@
 #include "logic/shift/shift.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/date_view/date_view.h"
 #include "ui/param_set/param_set.h"
 #include "ui/time_set/time_set.h"
@@ -147,7 +148,8 @@ void updateShiftSet() {
     // BUTTONS_CLICK_MS после отпускания, поэтому не пересекается с двойным
     // кликом (alarm_set) и тройным (param_set). Не входим поверх владельцев
     // табло: time_set, param_set, alarm_set, показ даты и показ будильника.
-    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isDateViewActive() || isAlarmViewActive()) {
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isDateViewActive() || isAlarmViewActive() ||
+        isDailyExtremesActive()) {
       return;
     }
     if (buttonMultiClicked(ButtonId::SELECT, 1) && shiftIsNotificationsEnabled()) {

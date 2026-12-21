@@ -11,6 +11,7 @@
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/date_view/date_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
@@ -22,7 +23,7 @@
 static SecondaryId s_savedSecondary = SecondaryId::TEMP;
 static bool s_active = false;
 static uint32_t s_startMs = 0;
-static uint32_t s_showMs = ALARM_VIEW_SHOW_MS;  // Pr19: длительность показа, мс
+static uint32_t s_showMs = ALARM_VIEW_SHOW_MS;  // Pr20: длительность показа, мс
 
 // ЧЧММ времени будильника на главные разряды: override четырёх символов с
 // ведущими нулями. Двоеточие между ЧЧ и ММ — секундные точки на своём пине,
@@ -66,11 +67,12 @@ void updateAlarmView() {
   }
 
   if (!s_active) {
-    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isShiftSetActive() || isDateViewActive()) {
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isShiftSetActive() || isDateViewActive() ||
+        isDailyExtremesActive()) {
       return;  // идёт настройка времени/параметров/будильника/расписания или
                // показ даты — это не режим часов
     }
-    if (buttonClicked(ButtonId::UP)) {
+    if (buttonMultiClicked(ButtonId::UP, 2)) {
       enterAlarmView();
     }
     return;

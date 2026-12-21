@@ -15,6 +15,7 @@
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
@@ -36,6 +37,7 @@ void setup() {
   initLightSensor();
   initDisplay();
   initDht22();
+  initDailyExtremes();
   initBmp280();
   initWeatherForecast();
   initBuzzer();
@@ -53,6 +55,7 @@ void loop() {
   updateWeatherForecast();
   updateBuzzer();
   updateAlarm();
+  updateDailyExtremes();
   updateDateView();
   updateShift();
   updateTimeSet();

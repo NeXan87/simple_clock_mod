@@ -12,6 +12,7 @@
 #include "logic/alarm/alarm.h"
 #include "ui/alarm_set/alarm_set.h"
 #include "ui/alarm_view/alarm_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/param_set/param_set.h"
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
@@ -72,7 +73,8 @@ void updateDateView() {
   }
 
   if (!s_active) {
-    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isShiftSetActive() || isAlarmViewActive()) {
+    if (isTimeSetActive() || isParamSetActive() || isAlarmSetActive() || isShiftSetActive() || isAlarmViewActive() ||
+        isDailyExtremesActive()) {
       return;  // идёт настройка времени/параметров/будильника/расписания или
                // показ времени будильника — это не режим часов
     }

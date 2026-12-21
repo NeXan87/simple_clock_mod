@@ -2,9 +2,10 @@
 
 #include "config.h"
 
-#include "drivers/max72xx/max72xx.h"
-
 #include <Arduino.h>
+
+#include "drivers/max72xx/max72xx.h"
+#include "ui/daily_extremes/daily_extremes.h"
 
 // ---- состояние: последнее успешное чтение, только целые десятые ----
 static int16_t s_tempT = 0;  // сырые десятые доли °C последнего чтения
@@ -140,6 +141,7 @@ void updateDht22() {
     displaySetSecondaryError(SecondaryId::TEMP, false);
     displaySetSecondary(SecondaryId::HUMID, s_humAvgT);
     displaySetSecondaryError(SecondaryId::HUMID, false);
+    dailyExtremesObserve(s_tempAvgT + s_tempCompT, s_humAvgT);
   } else {
     s_tempValid = false;
     s_humValid = false;

@@ -15,6 +15,7 @@
 #include "logic/weather_forecast/weather_forecast.h"
 #include "ui/alarm_view/alarm_view.h"
 #include "ui/date_view/date_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "utils/eeprom_slot/eeprom_slot.h"
 
 #include "config.h"
@@ -105,6 +106,8 @@ static constexpr ParamDesc PARAMS[] = {
     {SETTINGS_ZAM_DEF, SETTINGS_ZAM_MIN, SETTINGS_ZAM_MAX, false, 1, 0, 0},     // Pr24: ZAM вкл/выкл
     {SETTINGS_SHIFTNOTIF_DEF, SETTINGS_SHIFTNOTIF_MIN, SETTINGS_SHIFTNOTIF_MAX, false, 1, 0,
      0},  // Pr25: уведомления расписания смен вкл/выкл
+    {SETTINGS_DAILY_EXTREMES_DEF, SETTINGS_DAILY_EXTREMES_MIN, SETTINGS_DAILY_EXTREMES_MAX, false, 1, 0,
+     0},  // Pr26: длительность кадра суточных экстремумов, секунд
 };
 #define PARAMS_COUNT (sizeof(PARAMS) / sizeof(PARAMS[0]))
 
@@ -115,7 +118,7 @@ static_assert(SHIFT_EEPROM_ADDR + SHIFT_EEPROM_SLOT_SIZE == ALARM_EEPROM_ADDR,
 static_assert(ALARM_EEPROM_ADDR + ALARM_EEPROM_SLOT_SIZE == AT24_CAPACITY_BYTES,
               "Alarm EEPROM slot must end at EEPROM capacity");
 
-// Дефолты секундных параметров (Pr13/Pr14, Pr16, Pr18–Pr20, Pr22) алиасят
+// Дефолты секундных параметров (Pr13/Pr14, Pr16, Pr18–Pr20, Pr22, Pr26) алиасят
 // миллисекундные константы config.h делением на 1000 — значения обязаны
 // быть целыми секундами
 static_assert(DISPLAY_ROTATE_MS % 1000 == 0, "DISPLAY_ROTATE_MS must be a whole number of seconds");
@@ -125,6 +128,8 @@ static_assert(BMP280_UPDATE_MS % 1000 == 0, "BMP280_UPDATE_MS must be a whole nu
 static_assert(DATE_VIEW_SHOW_MS % 1000 == 0, "DATE_VIEW_SHOW_MS must be a whole number of seconds");
 static_assert(DATE_VIEW_AUTO_SHOW_MS % 1000 == 0, "DATE_VIEW_AUTO_SHOW_MS must be a whole number of seconds");
 static_assert(ALARM_VIEW_SHOW_MS % 1000 == 0, "ALARM_VIEW_SHOW_MS must be a whole number of seconds");
+static_assert(DISPLAY_DAILY_EXTREMES_FRAME_MS % 1000 == 0,
+              "DISPLAY_DAILY_EXTREMES_FRAME_MS must be a whole number of seconds");
 
 // Индексы параметров в PARAMS (совпадают с номерами PrNN на табло);
 // используются точками применения значений (settingsApplyAll)
@@ -153,6 +158,7 @@ static constexpr uint8_t SETTINGS_PARAM_DATEAUTODUR = 22;  // Pr22: длител
 static constexpr uint8_t SETTINGS_PARAM_RAIN = 23;         // Pr23: индекс RAIN
 static constexpr uint8_t SETTINGS_PARAM_ZAM = 24;          // Pr24: индекс ZAM
 static constexpr uint8_t SETTINGS_PARAM_SHIFTNOTIF = 25;   // Pr25: уведомления расписания смен
+static constexpr uint8_t SETTINGS_PARAM_DAILY_EXTREMES = 26;  // Pr26: длительность кадра экстремумов
 
 // Кэш значений — только по реальным параметрам, не по 100 слотам:
 // пустая таблица не тратит ОЗУ
@@ -340,6 +346,7 @@ void settingsApplyAll() {
   weatherForecastSetZambrettiEnabled(settingsGetValue(SETTINGS_PARAM_ZAM) != 0);
   // Pr25: общий выключатель уведомлений расписания смен (и входа в его редактор)
   shiftSetNotificationsEnabled(settingsGetValue(SETTINGS_PARAM_SHIFTNOTIF) != 0);
+  dailyExtremesSetFrameDuration(static_cast<uint8_t>(settingsGetValue(SETTINGS_PARAM_DAILY_EXTREMES)));
 }
 
 void initSettings() {

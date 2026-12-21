@@ -19,6 +19,7 @@
 #include "logic/shift/shift.h"
 #include "logic/weather_forecast/weather_forecast.h"
 #include "ui/alarm_view/alarm_view.h"
+#include "ui/daily_extremes/daily_extremes.h"
 #include "ui/date_view/date_view.h"
 #include "ui/time_set/time_set.h"
 #include "utils/crc16/crc16.h"
@@ -413,6 +414,8 @@ static void resetFakes() {
   s_alarmSetActive = false;
   s_shiftSetActive = false;
   s_paramSetActive = false;
+  initDailyExtremes();
+  dailyExtremesSetFrameDuration(SETTINGS_DAILY_EXTREMES_DEF);
 }
 
 static void sampleLightSensor(int value) {
@@ -865,7 +868,8 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_TRUE(settingsIsDefined(23));
   TEST_ASSERT_TRUE(settingsIsDefined(24));
   TEST_ASSERT_TRUE(settingsIsDefined(25));
-  TEST_ASSERT_FALSE(settingsIsDefined(26));
+  TEST_ASSERT_TRUE(settingsIsDefined(26));
+  TEST_ASSERT_FALSE(settingsIsDefined(27));
   TEST_ASSERT_FALSE(settingsIsStored(1));
   TEST_ASSERT_FALSE(settingsIsStored(25));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
@@ -873,6 +877,7 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_RAIN_DEF, settingsGetValue(23));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_ZAM_DEF, settingsGetValue(24));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_DEF, settingsGetValue(25));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DAILY_EXTREMES_DEF, settingsGetValue(26));
   TEST_ASSERT_EQUAL_UINT16(1, settingsGetStep(1));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_DHTCOMP_STEP, settingsGetStep(17));
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_LIGHT_STEP, settingsGetStep(4));
@@ -904,6 +909,9 @@ void testSettingsExposeDefaultsRangesStepsBiasAndInvalidIndices() {
   settingsGetRange(25, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MIN, minValue);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, maxValue);
+  settingsGetRange(26, minValue, maxValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DAILY_EXTREMES_MIN, minValue);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DAILY_EXTREMES_MAX, maxValue);
   settingsGetRange(255, minValue, maxValue);
   TEST_ASSERT_EQUAL_UINT16(0, minValue);
   TEST_ASSERT_EQUAL_UINT16(0, maxValue);
@@ -923,7 +931,10 @@ void testSettingsSetValueClampsValuesAndIgnoresUndefinedParam() {
   settingsSetValue(25, 7);
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SHIFTNOTIF_MAX, settingsGetValue(25));
   settingsSetValue(26, 1);
-  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(26));
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DAILY_EXTREMES_MIN, settingsGetValue(26));
+  settingsSetValue(26, 255);
+  TEST_ASSERT_EQUAL_UINT16(SETTINGS_DAILY_EXTREMES_MAX, settingsGetValue(26));
+  TEST_ASSERT_EQUAL_UINT16(0, settingsGetValue(27));
 }
 
 void testSettingsParamsStaySequentialWithoutMigratingPr17() {
@@ -1022,7 +1033,7 @@ void testSettingsResetDefaultsWritesAllStorableParams() {
   TEST_ASSERT_TRUE(settingsResetDefaults());
   TEST_ASSERT_EQUAL_UINT16(SETTINGS_SOUND_DEF, settingsGetValue(1));
   TEST_ASSERT_FALSE(settingsIsStored(0));
-  for (uint8_t param = 1; param <= 25; ++param) {
+  for (uint8_t param = 1; param <= 26; ++param) {
     TEST_ASSERT_TRUE(settingsIsStored(param));
   }
   initSettings();
@@ -1055,6 +1066,7 @@ void testSettingsApplyAllDispatchesConfiguredValuesToConsumers() {
   settingsSetValue(23, 0);
   settingsSetValue(24, 1);
   settingsSetValue(25, 0);
+  settingsSetValue(26, 7);
   settingsApplyAll();
 
   TEST_ASSERT_FALSE(s_fakeBuzzerEnabled);
@@ -1347,6 +1359,127 @@ void testNumViewFormatsFourDigitsAndPairs() {
   TEST_ASSERT_EQUAL_STRING("9999", s_primaryOverride);
   numViewShowPair(5, 12);
   TEST_ASSERT_EQUAL_STRING("0512", s_primaryOverride);
+}
+
+static void singleClickUp() {
+  const uint8_t upIndex = static_cast<uint8_t>(ButtonId::UP);
+  s_multiClick[upIndex][1] = true;
+  updateDailyExtremes();
+  s_multiClick[upIndex][1] = false;
+}
+
+void testDailyExtremesShowsFourFramesAndReturnsToClock() {
+  rtcSync(2026, 1, 5, 12, 0, 0);
+  dailyExtremesObserve(260, 450);
+  dailyExtremesObserve(190, 550);
+  singleClickUp();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+  TEST_ASSERT_EQUAL_STRING("HI26", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("tEMP", s_secondaryText);
+  TEST_ASSERT_FALSE(s_dotsBlinking);
+
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("LO19", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("tEMP", s_secondaryText);
+
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("HI55", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("HUMI", s_secondaryText);
+
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("LO45", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("HUMI", s_secondaryText);
+
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  TEST_ASSERT_FALSE(isDailyExtremesActive());
+  TEST_ASSERT_EQUAL_STRING("", s_primaryOverride);
+  TEST_ASSERT_TRUE(s_dotsBlinking);
+}
+
+void testDailyExtremesIsNotEnteredOverOtherDisplayModes() {
+  rtcSync(2026, 1, 5, 12, 0, 0);
+  dailyExtremesObserve(260, 450);
+  s_alarmViewActive = true;
+  singleClickUp();
+  TEST_ASSERT_FALSE(isDailyExtremesActive());
+  TEST_ASSERT_EQUAL_STRING("", s_primaryOverride);
+  s_alarmViewActive = false;
+
+  singleClickUp();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+}
+
+void testDailyExtremesClampsHumidityToTwoDisplayedDigits() {
+  rtcSync(2026, 1, 5, 12, 0, 0);
+  dailyExtremesObserve(260, 1000);
+  singleClickUp();
+
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("HI99", s_primaryOverride);
+  TEST_ASSERT_EQUAL_STRING("HUMI", s_secondaryText);
+}
+
+void testDailyExtremesIgnoresTemperaturesBelowOperatingRange() {
+  rtcSync(2026, 1, 6, 12, 0, 0);
+  dailyExtremesObserve(-50, 450);
+  singleClickUp();
+  TEST_ASSERT_FALSE(isDailyExtremesActive());
+
+  dailyExtremesObserve(0, 450);
+  singleClickUp();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+  TEST_ASSERT_EQUAL_STRING("HI00", s_primaryOverride);
+}
+
+void testDailyExtremesRequiresSamplesAndResetsAtMidnight() {
+  rtcSync(2026, 1, 5, 23, 59, 59);
+  s_multiClick[static_cast<uint8_t>(ButtonId::UP)][1] = true;
+  updateDailyExtremes();
+  TEST_ASSERT_FALSE(isDailyExtremesActive());
+
+  dailyExtremesObserve(260, 450);
+  rtcSync(2026, 1, 6, 0, 0, 0);
+  updateDailyExtremes();
+  singleClickUp();
+  TEST_ASSERT_FALSE(isDailyExtremesActive());
+
+  dailyExtremesObserve(210, 500);
+  singleClickUp();
+  updateDailyExtremes();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+  TEST_ASSERT_EQUAL_STRING("HI21", s_primaryOverride);
+}
+
+void testDailyExtremesFrameDurationClampsAndApplies() {
+  rtcSync(2026, 1, 5, 12, 0, 0);
+  dailyExtremesObserve(260, 450);
+  dailyExtremesSetFrameDuration(1);
+  singleClickUp();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+  s_nowMs += (SETTINGS_DAILY_EXTREMES_MIN * 1000U) - 1U;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("HI26", s_primaryOverride);
+  s_nowMs++;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("LO26", s_primaryOverride);
+
+  initDailyExtremes();
+  dailyExtremesSetFrameDuration(255);
+  dailyExtremesObserve(260, 450);
+  singleClickUp();
+  s_nowMs += (SETTINGS_DAILY_EXTREMES_MAX * 1000U) - 1U;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("HI26", s_primaryOverride);
+  s_nowMs++;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("LO26", s_primaryOverride);
 }
 
 void testEditViewAppliesBlinkDotsAndDecimalPointByField() {
@@ -1681,6 +1814,12 @@ int main() {
   RUN_TEST(testAutoBrightRequiresValidStableDarknessAndCancelsReversal);
   RUN_TEST(testAutoBrightConfirmsDarknessAcrossMillisWrap);
   RUN_TEST(testNumViewFormatsFourDigitsAndPairs);
+  RUN_TEST(testDailyExtremesShowsFourFramesAndReturnsToClock);
+  RUN_TEST(testDailyExtremesRequiresSamplesAndResetsAtMidnight);
+  RUN_TEST(testDailyExtremesFrameDurationClampsAndApplies);
+  RUN_TEST(testDailyExtremesIsNotEnteredOverOtherDisplayModes);
+  RUN_TEST(testDailyExtremesClampsHumidityToTwoDisplayedDigits);
+  RUN_TEST(testDailyExtremesIgnoresTemperaturesBelowOperatingRange);
   RUN_TEST(testEditViewAppliesBlinkDotsAndDecimalPointByField);
   RUN_TEST(testTimeSetStartLoadsRtcAndPreventsDuplicateEntry);
   RUN_TEST(testTimeSetClampsLeapDayWhenChangingMonthAndYearThenSaves);
