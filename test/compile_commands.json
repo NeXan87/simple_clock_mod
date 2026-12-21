@@ -4,6 +4,57 @@
     "arguments": [
       "g++",
       "-o",
+      ".pio\\build\\native\\test\\test_logic\\wire_mock.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\wire_mock.cpp"
+    ],
+    "file": "test\\test_logic\\wire_mock.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_alarm.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_alarm.cpp"
+    ],
+    "file": "test\\test_logic\\test_alarm.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_ds3231.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_ds3231.cpp"
+    ],
+    "file": "test\\test_logic\\test_ds3231.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
       ".pio\\build\\native\\test\\test_logic\\test_main.cpp.o",
       "-c",
       "-DPLATFORMIO=60200",
@@ -21,7 +72,7 @@
     "arguments": [
       "g++",
       "-o",
-      ".pio\\build\\native\\test\\test_logic\\wire_mock.cpp.o",
+      ".pio\\build\\native\\test\\test_logic\\test_sensors.cpp.o",
       "-c",
       "-DPLATFORMIO=60200",
       "-DUNITY_INCLUDE_CONFIG_H",
@@ -29,8 +80,110 @@
       "-Itest\\support",
       "-Itest\\native_support",
       "-I.pio\\libdeps\\native\\Unity\\src",
-      "test\\test_logic\\wire_mock.cpp"
+      "test\\test_logic\\test_sensors.cpp"
     ],
-    "file": "test\\test_logic\\wire_mock.cpp"
+    "file": "test\\test_logic\\test_sensors.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_settings.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_settings.cpp"
+    ],
+    "file": "test\\test_logic\\test_settings.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_shift.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_shift.cpp"
+    ],
+    "file": "test\\test_logic\\test_shift.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_support.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_support.cpp"
+    ],
+    "file": "test\\test_logic\\test_support.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_ui.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_ui.cpp"
+    ],
+    "file": "test\\test_logic\\test_ui.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_utils.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_utils.cpp"
+    ],
+    "file": "test\\test_logic\\test_utils.cpp"
+  },
+  {
+    "directory": "D:\\GitHub_Projects\\simple_clock_mod",
+    "arguments": [
+      "g++",
+      "-o",
+      ".pio\\build\\native\\test\\test_logic\\test_weather.cpp.o",
+      "-c",
+      "-DPLATFORMIO=60200",
+      "-DUNITY_INCLUDE_CONFIG_H",
+      "-Isrc",
+      "-Itest\\support",
+      "-Itest\\native_support",
+      "-I.pio\\libdeps\\native\\Unity\\src",
+      "test\\test_logic\\test_weather.cpp"
+    ],
+    "file": "test\\test_logic\\test_weather.cpp"
   }
 ]

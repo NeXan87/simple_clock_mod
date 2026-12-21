@@ -52,6 +52,20 @@
             "problemMatcher": []
         },
         {
+            // Запуск всех native unit-тестов PlatformIO/Unity
+            "label": "Проверка тестов: PlatformIO Native",
+            "type": "shell",
+            "command": "pio",
+            "args": ["test", "-e", "native"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "test",
+            "icon": { "id": "beaker", "color": "terminal.ansiGreen" },
+            "problemMatcher": []
+        },
+        {
             // Перегенерация compile_commands.json + перезапуск clangd
             "label": "clangd: обновить базу компиляции",
             "type": "shell",
