@@ -1,0 +1,22 @@
+{
+    // Конфигурация Code Spell Checker для CLI (npx cspell) и расширения VS Code.
+    // Языки: английский + русский (словарь @cspell/dict-ru_ru).
+    // Локальная схема из node_modules — URL-схема с GitHub в VS Code блокируется
+    // настройкой доверия («не является доверенным», json(65538)).
+    "$schema": "./node_modules/@cspell/cspell-types/cspell.schema.json",
+    "language": "en,ru",
+    "dictionaries": ["ru-ru", "project-words"],
+    "import": ["@cspell/dict-ru_ru/cspell-ext.json"],
+    // Словарь проекта: сюда попадают все «незнакомые» слова проекта
+    // (заполняется автоматически скриптом scripts/update-cspell-dict).
+    "dictionaryDefinitions": [
+        {
+            "name": "project-words",
+            "path": "./.vscode/cspell-project-dict.txt",
+            "description": "Слова проекта (имена, термины, жаргон)",
+            "addWords": true
+        }
+    ],
+    "files": ["src/**", "test/**", "lib/**", "docs/**", "scripts/**", "*.md"],
+    "ignorePaths": ["node_modules/**", ".pio/**", ".cache/**", "photos/**", "datasheets/**", "electric/**", ".gigacode_vsc/**"]
+}

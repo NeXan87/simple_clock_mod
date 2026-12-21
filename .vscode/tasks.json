@@ -63,6 +63,20 @@
             "group": "build",
             "icon": { "id": "refresh", "color": "terminal.ansiGreen" },
             "problemMatcher": []
+        },
+        {
+            // Автопополнение словаря орфографии: собирает все слова, которые
+            // cspell подчёркивает как "Unknown word", в .vscode/cspell-project-dict.txt
+            "label": "Орфография: добавить слова в словарь (cspell)",
+            "type": "shell",
+            "command": "scripts\\update_cspell_dict.cmd",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "build",
+            "icon": { "id": "check-all", "color": "terminal.ansiGreen" },
+            "problemMatcher": []
         }
     ]
 }

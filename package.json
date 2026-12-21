@@ -1,0 +1,11 @@
+{
+    "name": "simple_clock_mod",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Node-зависимости инструментов разработки (не прошивка). Словарь @cspell/dict-ru_ru нужен cspell для проверки русских комментариев.",
+    "devDependencies": {
+        "@cspell/cspell-types": "^10.7.0",
+        "@cspell/dict-ru_ru": "^2.3.6",
+        "cspell": "^10.7.0"
+    }
+}
