@@ -20,10 +20,6 @@ void initButtons();
 /// их сбрасывает.
 void updateButtons();
 
-/// Включает или выключает выдачу событий кнопок для UI-модулей.
-/// @param suppressed true — события скрыты, false — события выдаются.
-void buttonsSetEventsSuppressed(bool suppressed);
-
 /// Возвращает true один раз на клик (нажал-отпустил).
 /// @param id Идентификатор кнопки (ButtonId).
 bool buttonClicked(ButtonId id);

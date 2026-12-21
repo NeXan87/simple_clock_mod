@@ -98,22 +98,36 @@
 // ================= DISPLAY =================
 // (8-разрядное табло на MAX7219/7221: ЧЧ:ММ + доп. 8888)
 
-#define DISPLAY_LOAD_PIN               10         // LOAD/CS драйвера
-#define DISPLAY_SPI_HZ                 1000000UL  // скорость SPI (лимит чипа 10 МГц)
-#define DISPLAY_TEST_MS                2000       // тест индикаторов при старте, мс
-#define DISPLAY_UPDATE_MS              100        // период пересчёта буфера, мс
-#define DISPLAY_ROTATE_MS              4000       // ротация вторичных показаний, мс (Pr13: параметр хранит секунды)
-#define DISPLAY_DAILY_EXTREMES_FRAME_MS 3000      // дефолт кадра суточных экстремумов, мс
-#define DISPLAY_SECONDARY_ROTATE_COUNT 5          // TEMP, HUMID, PRESSURE, RAIN и ZAM
-#define DISPLAY_BLINK_ON_MS            500        // мигание: свечение, мс
-#define DISPLAY_BLINK_OFF_MS           500        // мигание: гашение, мс
-#define DISPLAY_FADE_MS                500        // плавный переход яркости, мс
-#define DISPLAY_BRIGHT_DAY             15         // дневная яркость (Pr11: дефолт параметра, шкала чипа 0..15)
-#define DISPLAY_BRIGHT_NIGHT           3          // ночная яркость (Pr12: дефолт параметра, 0 — не полный отказ)
-#define DISPLAY_TEMP_DECIMALS          0          // знаков после точки: 0 = целое, 1 = X.Y
-#define DISPLAY_HUMID_DECIMALS         0          // знаков после точки при отображении влажности
-#define DISPLAY_PRESSURE_DECIMALS      0          // знаков после точки при отображении давления
-#define DISPLAY_PARAM_DECIMALS         0          // знаков после точки при отображении значения параметра
+#define DISPLAY_LOAD_PIN                    10         // LOAD/CS драйвера
+#define DISPLAY_SPI_HZ                      1000000UL  // скорость SPI (лимит чипа 10 МГц)
+#define DISPLAY_TEST_MS                     2000       // тест индикаторов при старте, мс
+#define DISPLAY_UPDATE_MS                   100        // период пересчёта буфера, мс
+#define DISPLAY_ROTATE_MS                   4000      // ротация вторичных показаний, мс (Pr13: параметр хранит секунды)
+#define DISPLAY_DAILY_EXTREMES_FRAME_MS     3000      // дефолт кадра суточных экстремумов, мс
+#define DAILY_EXTREMES_INVALID_DATE_KEY     0xFFFF    // sentinel даты до первого валидного RTC
+#define DAILY_EXTREMES_YEAR_KEY_MODULUS     100       // в RTC сохраняются две последние цифры года
+#define DAILY_EXTREMES_YEAR_KEY_MULTIPLIER  512       // множитель года в компактном ключе даты
+#define DAILY_EXTREMES_MONTH_KEY_MULTIPLIER 32        // множитель месяца в компактном ключе даты
+#define DAILY_EXTREMES_FRAME_COUNT          4         // HI/LO температуры и влажности
+#define DAILY_EXTREMES_TEMP_FRAME_COUNT     2         // сначала два кадра температуры
+#define DAILY_EXTREMES_HIGH_FRAME_INDEX     0         // индекс HI первого типа измерения
+#define DAILY_EXTREMES_HUMIDITY_HIGH_FRAME_INDEX 2    // индекс HI влажности
+#define DAILY_EXTREMES_SYMBOL_COUNT              4    // символа главного индикатора
+#define DAILY_EXTREMES_DECIMAL_BASE              10   // основание десятичной системы
+#define DAILY_EXTREMES_HUMIDITY_MAX              99   // предел отображения влажности, %
+#define DAILY_EXTREMES_ROUNDING_OFFSET_TENTHS    5    // округление десятых до целого
+#define DAILY_EXTREMES_HUMIDITY_MAX_TENTHS       985  // порог округления влажности до 99 %
+#define DAILY_EXTREMES_MS_PER_SECOND             1000UL  // миллисекунд в секунде
+#define DISPLAY_SECONDARY_ROTATE_COUNT           5       // TEMP, HUMID, PRESSURE, RAIN и ZAM
+#define DISPLAY_BLINK_ON_MS                      500     // мигание: свечение, мс
+#define DISPLAY_BLINK_OFF_MS                     500     // мигание: гашение, мс
+#define DISPLAY_FADE_MS                          500     // плавный переход яркости, мс
+#define DISPLAY_BRIGHT_DAY                       15      // дневная яркость (Pr11: дефолт параметра, шкала чипа 0..15)
+#define DISPLAY_BRIGHT_NIGHT                     3       // ночная яркость (Pr12: дефолт параметра, 0 — не полный отказ)
+#define DISPLAY_TEMP_DECIMALS                    0       // знаков после точки: 0 = целое, 1 = X.Y
+#define DISPLAY_HUMID_DECIMALS                   0       // знаков после точки при отображении влажности
+#define DISPLAY_PRESSURE_DECIMALS                0       // знаков после точки при отображении давления
+#define DISPLAY_PARAM_DECIMALS                   0       // знаков после точки при отображении значения параметра
 // маппинг ролей на физические разряды DIG0..DIG7
 #define DISPLAY_DIGIT_H1 0  // часы, старший
 #define DISPLAY_DIGIT_H2 1  // часы, младший
@@ -324,33 +338,33 @@
 #define SETTINGS_DHTCOMP_BIAS 70                                               // Pr17: на табло показывается value − 70
 #define SETTINGS_DHTCOMP_STEP 5                                                // шаг правки Pr17: 0,5 °C
 
-#define SETTINGS_BMP_DEF         (BMP280_UPDATE_MS / 1000)        // Pr18: опрос BMP280, секунд
-#define SETTINGS_BMP_MIN         1                                // мин. период опроса BMP280, секунд
-#define SETTINGS_BMP_MAX         99                               // макс. период опроса BMP280, секунд
-#define SETTINGS_DATEVIEW_DEF    (DATE_VIEW_SHOW_MS / 1000)       // Pr19: показ даты, секунд
-#define SETTINGS_DATEVIEW_MIN    1                                // мин. длительность показа даты, секунд
-#define SETTINGS_DATEVIEW_MAX    99                               // макс. длительность показа даты, секунд
-#define SETTINGS_ALARMVIEW_DEF   (ALARM_VIEW_SHOW_MS / 1000)      // Pr20: показ будильника, секунд
-#define SETTINGS_ALARMVIEW_MIN   1                                // мин. длительность показа будильника, секунд
-#define SETTINGS_ALARMVIEW_MAX   99                               // макс. длительность показа будильника, секунд
-#define SETTINGS_DATEAUTO_DEF    1                                // Pr21: автопоказ даты включён
-#define SETTINGS_DATEAUTO_MIN    0                                // Pr21: отключить автопоказ даты
-#define SETTINGS_DATEAUTO_MAX    1                                // Pr21: включить автопоказ даты
-#define SETTINGS_DATEAUTODUR_DEF (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr22: автопоказ даты, секунд
-#define SETTINGS_DATEAUTODUR_MIN 1                                // Pr22: мин. длительность автопоказа, секунд
-#define SETTINGS_DATEAUTODUR_MAX 10                               // Pr22: макс. длительность автопоказа, секунд
-#define SETTINGS_RAIN_DEF        1                                // Pr23: индекс RAIN включён
-#define SETTINGS_RAIN_MIN        0                                // Pr23: индекс RAIN выключен
-#define SETTINGS_RAIN_MAX        1                                // Pr23: индекс RAIN включён
-#define SETTINGS_ZAM_DEF         1                                // Pr24: индекс ZAM включён
-#define SETTINGS_ZAM_MIN         0                                // Pr24: индекс ZAM выключен
-#define SETTINGS_ZAM_MAX         1                                // Pr24: индекс ZAM включён
-#define SETTINGS_SHIFTNOTIF_DEF  1                                // Pr25: уведомления расписания включены
-#define SETTINGS_SHIFTNOTIF_MIN  0                                // Pr25: уведомления расписания выключены
-#define SETTINGS_SHIFTNOTIF_MAX  1                                // Pr25: уведомления расписания включены
+#define SETTINGS_BMP_DEF            (BMP280_UPDATE_MS / 1000)        // Pr18: опрос BMP280, секунд
+#define SETTINGS_BMP_MIN            1                                // мин. период опроса BMP280, секунд
+#define SETTINGS_BMP_MAX            99                               // макс. период опроса BMP280, секунд
+#define SETTINGS_DATEVIEW_DEF       (DATE_VIEW_SHOW_MS / 1000)       // Pr19: показ даты, секунд
+#define SETTINGS_DATEVIEW_MIN       1                                // мин. длительность показа даты, секунд
+#define SETTINGS_DATEVIEW_MAX       99                               // макс. длительность показа даты, секунд
+#define SETTINGS_ALARMVIEW_DEF      (ALARM_VIEW_SHOW_MS / 1000)      // Pr20: показ будильника, секунд
+#define SETTINGS_ALARMVIEW_MIN      1                                // мин. длительность показа будильника, секунд
+#define SETTINGS_ALARMVIEW_MAX      99                               // макс. длительность показа будильника, секунд
+#define SETTINGS_DATEAUTO_DEF       1                                // Pr21: автопоказ даты включён
+#define SETTINGS_DATEAUTO_MIN       0                                // Pr21: отключить автопоказ даты
+#define SETTINGS_DATEAUTO_MAX       1                                // Pr21: включить автопоказ даты
+#define SETTINGS_DATEAUTODUR_DEF    (DATE_VIEW_AUTO_SHOW_MS / 1000)  // Pr22: автопоказ даты, секунд
+#define SETTINGS_DATEAUTODUR_MIN    1                                // Pr22: мин. длительность автопоказа, секунд
+#define SETTINGS_DATEAUTODUR_MAX    10                               // Pr22: макс. длительность автопоказа, секунд
+#define SETTINGS_RAIN_DEF           1                                // Pr23: индекс RAIN включён
+#define SETTINGS_RAIN_MIN           0                                // Pr23: индекс RAIN выключен
+#define SETTINGS_RAIN_MAX           1                                // Pr23: индекс RAIN включён
+#define SETTINGS_ZAM_DEF            1                                // Pr24: индекс ZAM включён
+#define SETTINGS_ZAM_MIN            0                                // Pr24: индекс ZAM выключен
+#define SETTINGS_ZAM_MAX            1                                // Pr24: индекс ZAM включён
+#define SETTINGS_SHIFTNOTIF_DEF     1                                // Pr25: уведомления расписания включены
+#define SETTINGS_SHIFTNOTIF_MIN     0                                // Pr25: уведомления расписания выключены
+#define SETTINGS_SHIFTNOTIF_MAX     1                                // Pr25: уведомления расписания включены
 #define SETTINGS_DAILY_EXTREMES_DEF (DISPLAY_DAILY_EXTREMES_FRAME_MS / 1000)  // Pr26: длительность кадра, секунд
-#define SETTINGS_DAILY_EXTREMES_MIN 2                              // Pr26: минимум секунд на кадр
-#define SETTINGS_DAILY_EXTREMES_MAX 10                             // Pr26: максимум секунд на кадр
+#define SETTINGS_DAILY_EXTREMES_MIN 2                                         // Pr26: минимум секунд на кадр
+#define SETTINGS_DAILY_EXTREMES_MAX 10                                        // Pr26: максимум секунд на кадр
 
 // Pr15: часовой пояс, на табло отображается со знаком (UTC−12…UTC+14),
 // хранится со смещением SETTINGS_TIMEZONE_BIAS: 0 = UTC−12, 12 = UTC±0,

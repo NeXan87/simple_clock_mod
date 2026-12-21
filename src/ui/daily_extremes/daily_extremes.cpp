@@ -16,19 +16,8 @@
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
 
-static_assert(sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint8_t) == 4,
+static_assert(sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint8_t) == DAILY_EXTREMES_SYMBOL_COUNT,
               "Daily extremes must use exactly four bytes of value storage");
-
-static constexpr uint16_t DAILY_EXTREMES_INVALID_DATE_KEY = 0xFFFF;
-static constexpr uint16_t DAILY_EXTREMES_YEAR_KEY_MULTIPLIER = 512;
-static constexpr uint16_t DAILY_EXTREMES_MONTH_KEY_MULTIPLIER = 32;
-static constexpr uint8_t DAILY_EXTREMES_FRAME_COUNT = 4;
-static constexpr uint8_t DAILY_EXTREMES_SYMBOL_COUNT = 4;
-static constexpr uint8_t DAILY_EXTREMES_DECIMAL_BASE = 10;
-static constexpr uint8_t DAILY_EXTREMES_HUMIDITY_MAX = 99;
-static constexpr int16_t DAILY_EXTREMES_ROUNDING_OFFSET_TENTHS = 5;
-static constexpr int16_t DAILY_EXTREMES_HUMIDITY_MAX_TENTHS = 985;
-static constexpr uint32_t DAILY_EXTREMES_MS_PER_SECOND = 1000;
 
 // Все значения неотрицательны: температуры ниже 0 °C отсекаются при вводе
 // (вне рабочего диапазона часов), влажность при выводе ограничена 99.
@@ -75,17 +64,17 @@ void initDailyExtremes() {
   s_active = false;
   s_frame = 0;
   s_frameStartMs = 0;
-  buttonsSetEventsSuppressed(false);
 }
 
 static uint16_t currentDateKey() {
-  return static_cast<uint16_t>(((ds3231GetYear() % 100U) * DAILY_EXTREMES_YEAR_KEY_MULTIPLIER) +
-                               (ds3231GetMonth() * DAILY_EXTREMES_MONTH_KEY_MULTIPLIER) + ds3231GetDay());
+  return static_cast<uint16_t>(
+      ((ds3231GetYear() % DAILY_EXTREMES_YEAR_KEY_MODULUS) * DAILY_EXTREMES_YEAR_KEY_MULTIPLIER) +
+      (ds3231GetMonth() * DAILY_EXTREMES_MONTH_KEY_MULTIPLIER) + ds3231GetDay());
 }
 
 static void renderFrame() {
-  const bool temperature = (s_frame < 2);
-  const bool high = (s_frame == 0 || s_frame == 2);
+  const bool temperature = (s_frame < DAILY_EXTREMES_TEMP_FRAME_COUNT);
+  const bool high = (s_frame == DAILY_EXTREMES_HIGH_FRAME_INDEX || s_frame == DAILY_EXTREMES_HUMIDITY_HIGH_FRAME_INDEX);
   uint8_t value = 0;
   if (temperature) {
     value = high ? s_tempHi : s_tempLo;
@@ -114,7 +103,6 @@ static void exitView() {
   displaySetSecondaryActive(SecondaryId::TEMP);
   secondDotsBlinkOn();
   s_active = false;
-  buttonsSetEventsSuppressed(false);
 }
 
 static bool isClockMode() {
@@ -166,6 +154,9 @@ void updateDailyExtremes() {
     return;
   }
   if (alarmIsRinging() || alarmInputSuppressed()) {
+    if (s_active) {
+      exitView();
+    }
     return;
   }
   if (!s_active) {
@@ -175,7 +166,6 @@ void updateDailyExtremes() {
     s_frame = 0;
     s_frameStartMs = millis();
     s_active = true;
-    buttonsSetEventsSuppressed(true);
     secondDotsBlinkOff();
     renderFrame();
     return;
