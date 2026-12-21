@@ -11,6 +11,55 @@
     "version": "2.0.0",
     "tasks": [
         {
+            // Сборка прошивки для целевой платы Arduino Nano.
+            "label": "Прошивка: собрать",
+            "type": "shell",
+            "command": "pio",
+            "args": ["run", "-e", "nanoatmega328"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "build",
+            "icon": { "id": "tools", "color": "terminal.ansiBlue" },
+            "problemMatcher": []
+        },
+        {
+            // Загрузка собранной прошивки на плату.
+            "label": "Прошивка: загрузить",
+            "type": "shell",
+            "command": "pio",
+            "args": ["run", "-e", "nanoatmega328", "--target", "upload"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "build",
+            "icon": { "id": "arrow-up", "color": "terminal.ansiGreen" },
+            "problemMatcher": []
+        },
+        {
+            // Открывает последовательный монитор на скорости из platformio.ini.
+            "label": "Порт: открыть монитор",
+            "type": "shell",
+            "command": "pio",
+            "args": ["device", "monitor", "-e", "nanoatmega328"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "icon": { "id": "plug", "color": "terminal.ansiBlue" },
+            "problemMatcher": []
+        },
+        {
+            // Сначала загружает прошивку, затем открывает последовательный порт.
+            "label": "Прошивка: загрузить и открыть порт",
+            "dependsOn": ["Прошивка: загрузить", "Порт: открыть монитор"],
+            "dependsOrder": "sequence",
+            "icon": { "id": "rocket", "color": "terminal.ansiGreen" },
+            "problemMatcher": []
+        },
+        {
             // Сборка руководства: docs/руководство_по_эксплуатации.docx
             "label": "Документация: собрать руководство (docx)",
             "type": "shell",
