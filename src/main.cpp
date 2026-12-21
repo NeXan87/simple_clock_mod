@@ -19,6 +19,7 @@
 #include "ui/shift_set/shift_set.h"
 #include "ui/time_set/time_set.h"
 #include "utils/debug/debug.h"
+#include "utils/drivers_debug/drivers_debug.h"
 #include "utils/settings/settings.h"
 
 void setup() {
@@ -59,5 +60,6 @@ void loop() {
   updateAlarmSet();
   updateShiftSet();
   updateAlarmView();
+  updateDriversDebug();
   updateDisplay();
 }
