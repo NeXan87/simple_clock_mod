@@ -4,6 +4,11 @@ _build/*
 
 .pio/build/project.checksum
 
+# База компиляции clangd для прошивки — генерируется scripts/update_compiledb.cmd
+# (pio run -t compiledb) и в репозиторий не входит. Тестовая база
+# test/compile_commands.json ведётся вручную и хранится в репозитории.
+/compile_commands.json
+
 # Резервные копии файлов KiCad
 *.bak
 *-backups/
