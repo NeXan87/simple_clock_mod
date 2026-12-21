@@ -21,6 +21,7 @@
                 "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
             },
             "group": "build",
+            "icon": { "id": "book", "color": "terminal.ansiBlue" },
             "problemMatcher": []
         },
         {
@@ -34,6 +35,7 @@
                 "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
             },
             "group": "build",
+            "icon": { "id": "file-pdf", "color": "terminal.ansiBlue" },
             "problemMatcher": []
         },
         {
@@ -46,6 +48,7 @@
                 "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
             },
             "group": "test",
+            "icon": { "id": "shield", "color": "terminal.ansiYellow" },
             "problemMatcher": []
         },
         {
@@ -58,6 +61,7 @@
                 "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
             },
             "group": "build",
+            "icon": { "id": "refresh", "color": "terminal.ansiGreen" },
             "problemMatcher": []
         }
     ]
