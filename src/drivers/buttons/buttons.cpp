@@ -34,6 +34,7 @@ struct BtnState {
 };
 
 static BtnState s_st[BUTTONS_TOTAL] = {};
+static bool s_eventsSuppressed = false;
 
 void initButtons() {
   const uint32_t now = millis();
@@ -114,16 +115,33 @@ void updateButtons() {
   }
 }
 
+void buttonsSetEventsSuppressed(bool suppressed) {
+  s_eventsSuppressed = suppressed;
+  for (uint8_t i = 0; i < BUTTONS_TOTAL; i++) {
+    BtnState& state = s_st[i];
+    state.evClick = false;
+    state.evHold = false;
+    state.evStep = false;
+    state.clicks = 0;
+    state.multiCount = 0;
+    state.multiAvail = false;
+    state.waiting = false;
+    if (state.pressed) {
+      state.holdFired = true;
+    }
+  }
+}
+
 bool buttonClicked(ButtonId id) {
-  return s_st[static_cast<uint8_t>(id)].evClick;
+  return !s_eventsSuppressed && s_st[static_cast<uint8_t>(id)].evClick;
 }
 
 bool buttonHeld(ButtonId id) {
-  return s_st[static_cast<uint8_t>(id)].evHold;
+  return !s_eventsSuppressed && s_st[static_cast<uint8_t>(id)].evHold;
 }
 
 bool buttonStep(ButtonId id) {
-  return s_st[static_cast<uint8_t>(id)].evStep;
+  return !s_eventsSuppressed && s_st[static_cast<uint8_t>(id)].evStep;
 }
 
 bool isButtonPressed(ButtonId id) {
@@ -132,5 +150,5 @@ bool isButtonPressed(ButtonId id) {
 
 bool buttonMultiClicked(ButtonId id, uint8_t clicks) {
   const BtnState& s = s_st[static_cast<uint8_t>(id)];
-  return s.multiAvail && (s.multiCount == clicks);
+  return !s_eventsSuppressed && s.multiAvail && (s.multiCount == clicks);
 }

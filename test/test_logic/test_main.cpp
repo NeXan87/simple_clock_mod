@@ -51,6 +51,7 @@ int main() {
   RUN_TEST(testAutoBrightConfirmsDarknessAcrossMillisWrap);
   RUN_TEST(testNumViewFormatsFourDigitsAndPairs);
   RUN_TEST(testDailyExtremesShowsFourFramesAndReturnsToClock);
+  RUN_TEST(testDailyExtremesIgnoresAllButtonsDuringShow);
   RUN_TEST(testDailyExtremesRequiresSamplesAndResetsAtMidnight);
   RUN_TEST(testDailyExtremesFrameDurationClampsAndApplies);
   RUN_TEST(testDailyExtremesIsNotEnteredOverOtherDisplayModes);

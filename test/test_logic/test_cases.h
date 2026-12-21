@@ -1,7 +1,5 @@
 #pragma once
 
-#include "test_support.h"
-
 void testCrc16ModbusMatchesStandardCheckValue();
 void testCrc16ModbusReturnsInitialValueForEmptyInput();
 void testCycleValueIncrementsDecrementsAndPreservesValue();
@@ -49,6 +47,7 @@ void testAutoBrightRequiresValidStableDarknessAndCancelsReversal();
 void testAutoBrightConfirmsDarknessAcrossMillisWrap();
 void testNumViewFormatsFourDigitsAndPairs();
 void testDailyExtremesShowsFourFramesAndReturnsToClock();
+void testDailyExtremesIgnoresAllButtonsDuringShow();
 void testDailyExtremesIsNotEnteredOverOtherDisplayModes();
 void testDailyExtremesClampsHumidityToTwoDisplayedDigits();
 void testDailyExtremesIgnoresTemperaturesBelowOperatingRange();

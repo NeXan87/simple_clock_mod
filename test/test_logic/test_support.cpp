@@ -58,7 +58,6 @@ bool s_alarmSetActive = false;
 bool s_shiftSetActive = false;
 bool s_paramSetActive = false;
 
-
 unsigned long millis() {
   return s_nowMs;
 }
@@ -111,6 +110,10 @@ bool isButtonPressed(ButtonId id) {
 
 bool buttonMultiClicked(ButtonId id, uint8_t clicks) {
   return clicks < 4 && s_multiClick[static_cast<uint8_t>(id)][clicks];
+}
+
+void buttonsSetEventsSuppressed(bool suppressed) {
+  (void)suppressed;
 }
 
 void buzzerAlarmOn() {

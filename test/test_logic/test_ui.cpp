@@ -52,6 +52,27 @@ void testDailyExtremesShowsFourFramesAndReturnsToClock() {
   TEST_ASSERT_TRUE(s_dotsBlinking);
 }
 
+void testDailyExtremesIgnoresAllButtonsDuringShow() {
+  rtcSync(2026, 1, 5, 12, 0, 0);
+  dailyExtremesObserve(260, 450);
+  singleClickUp();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+
+  for (uint8_t i = 0; i < 3; ++i) {
+    s_buttonPressed[i] = true;
+    s_buttonClick[i] = true;
+    s_buttonHeld[i] = true;
+    s_buttonStep[i] = true;
+    s_multiClick[i][1] = true;
+  }
+  updateDailyExtremes();
+  TEST_ASSERT_TRUE(isDailyExtremesActive());
+
+  s_nowMs += DISPLAY_DAILY_EXTREMES_FRAME_MS;
+  updateDailyExtremes();
+  TEST_ASSERT_EQUAL_STRING("LO26", s_primaryOverride);
+}
+
 void testDailyExtremesIsNotEnteredOverOtherDisplayModes() {
   rtcSync(2026, 1, 5, 12, 0, 0);
   dailyExtremesObserve(260, 450);
