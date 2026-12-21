@@ -1,0 +1,65 @@
+{
+    // Запуск служебных скриптов проекта через GUI:
+    //   Ctrl+Shift+P -> "Tasks: Run Task" (Задачи: Запустить задачу),
+    //   либо Terminal -> "+ -> Run Task...", либо кнопки в строке статуса
+    //   (расширение Task Buttons).
+    //
+    // Оболочка задач явно задана как cmd.exe: задачи type: shell выполняются
+    // в терминале по умолчанию (например, Git Bash), который не запускает
+    // .cmd-файлы и не понимает обратные слэши в путях. С cmd.exe задачи
+    // работают независимо от выбранного в VS Code терминала.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // Сборка руководства: docs/руководство_по_эксплуатации.docx
+            "label": "Документация: собрать руководство (docx)",
+            "type": "shell",
+            "command": "python",
+            "args": ["scripts\\build_manual.py"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            // Сборка печатной брошюры A5 (нужен готовый docx + MS Word + pywin32/pypdf)
+            "label": "Документация: собрать брошюру A5 (pdf)",
+            "type": "shell",
+            "command": "python",
+            "args": ["scripts\\build_booklet.py"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            // Полная проверка src/ через clang-tidy (обёртка над lint.ps1)
+            "label": "Проверка кода: clang-tidy (lint)",
+            "type": "shell",
+            "command": "scripts\\lint.cmd",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            // Перегенерация compile_commands.json + перезапуск clangd
+            "label": "clangd: обновить базу компиляции",
+            "type": "shell",
+            "command": "scripts\\update_compiledb.cmd",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "group": "build",
+            "problemMatcher": []
+        }
+    ]
+}
+
